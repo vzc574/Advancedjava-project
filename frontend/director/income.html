@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Income | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Club Income</h1>
+    <p>All money received by the club, by source</p>
+  </div>
+</div>
+
+<div class="cards" id="incomeCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Income records</h2>
+      <select id="sourceFilter" style="max-width: 180px">
+        <option value="">All sources</option>
+        <option value="Tickets">Tickets</option>
+        <option value="Sponsor">Sponsor</option>
+        <option value="Government">Government</option>
+        <option value="TV">TV</option>
+        <option value="Merchandise">Merchandise</option>
+      </select>
+    </div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Source</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+        <tbody id="incomeBody"></tbody>
+        <tfoot><tr><td colspan="3">Total shown</td><td class="num" id="incomeTotal"></td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Add income</h2></div>
+    <div class="panel-body">
+      <form id="incomeForm" action="IncomeServlet" method="post" novalidate>
+        <input type="hidden" name="clubId" id="clubId">
+        <div class="form-group">
+          <label for="source">Source</label>
+          <select id="source" name="source" required>
+            <option value="">Choose source</option>
+            <option value="Tickets">Tickets</option>
+            <option value="Sponsor">Sponsor</option>
+            <option value="Government">Government</option>
+            <option value="TV">TV</option>
+            <option value="Merchandise">Merchandise</option>
+          </select>
+        </div>
+        <div class="form-group mt">
+          <label for="amount">Amount (ETB)</label>
+          <input type="number" id="amount" name="amount" min="1" step="1" required>
+        </div>
+        <div class="form-group mt">
+          <label for="date">Date received</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div class="form-group mt">
+          <label for="reference">Reference / receipt number</label>
+          <input type="text" id="reference" name="reference" placeholder="e.g. TKT-STG-1206" required>
+          <span class="form-hint">Every income needs a bank or receipt reference.</span>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save income</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var clubId = user.clubId;
+document.getElementById("clubId").value = clubId;
+document.getElementById("date").value = DEMO_TODAY;
+var SOURCES = ["Tickets", "Sponsor", "Government", "TV", "Merchandise"];
+
+function drawIncome() {
+  var mine = incomes.filter(function (i) { return i.clubId === clubId; });
+  var filter = document.getElementById("sourceFilter").value;
+  var shown = mine.filter(function (i) { return !filter || i.source === filter; }).slice().reverse();
+
+  document.getElementById("incomeCards").innerHTML = statCard("Total income", formatMoney(sumBy(mine, "amount")), mine.length + " records") +
+    SOURCES.map(function (s, i) {
+      return statCard(s, formatMoney(sumBy(mine.filter(function (r) { return r.source === s; }), "amount")), "",
+        ["stat-blue", "stat-yellow", "stat-grey", "stat-blue", "stat-yellow"][i]);
+    }).join("");
+
+  renderRows("incomeBody", shown, function (i) {
+    return [formatDate(i.date), badge(i.source, "blue"), "<code>" + escapeHtml(i.reference) + "</code>", num(formatMoney(i.amount))];
+  }, "No income for this source.");
+  document.getElementById("incomeTotal").textContent = formatMoney(sumBy(shown, "amount"));
+}
+document.getElementById("sourceFilter").addEventListener("change", drawIncome);
+drawIncome();
+
+handleDemoForm(document.getElementById("incomeForm"), function (data) {
+  if (Number(data.amount) <= 0) return { type: "danger", text: "Amount must be more than 0." };
+  incomes.push({ id: incomes.length + 1, clubId: clubId, source: data.source, amount: Number(data.amount),
+    date: data.date, reference: data.reference });
+  drawIncome();
+  document.getElementById("incomeForm").reset();
+  document.getElementById("date").value = DEMO_TODAY;
+  return { text: formatMoney(data.amount) + " from " + escapeHtml(data.source) + " saved (demo). The audit log records who added it." };
+});
+</script>
+</body>
+</html>

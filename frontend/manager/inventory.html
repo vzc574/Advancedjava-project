@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Equipment Inventory</h1>
+    <p>Balls, kits, boots, medical and training equipment</p>
+  </div>
+  <div class="form-group">
+    <label for="categoryFilter">Category</label>
+    <select id="categoryFilter">
+      <option value="">All</option>
+      <option value="Balls">Balls</option>
+      <option value="Kits">Kits</option>
+      <option value="Boots">Boots</option>
+      <option value="Medical">Medical</option>
+      <option value="Training">Training</option>
+    </select>
+  </div>
+</div>
+
+<div class="cards" id="inventoryCards"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Stock</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Item</th><th>Category</th><th class="num">Quantity</th><th class="num">Minimum</th><th>Stock</th></tr></thead>
+      <tbody id="stockBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Record items issued / returned</h2></div>
+    <div class="panel-body">
+      <form id="movementForm" action="InventoryMovementServlet" method="post" novalidate>
+        <div class="form-group">
+          <label for="itemId">Item</label>
+          <select id="itemId" name="itemId" required></select>
+        </div>
+        <div class="form-grid mt">
+          <div class="form-group">
+            <label for="movementType">Type</label>
+            <select id="movementType" name="movementType" required>
+              <option value="Issued">Issued</option>
+              <option value="Returned">Returned</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="quantity">Quantity</label>
+            <input type="number" id="quantity" name="quantity" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="issuedTo">Issued to / returned by</label>
+            <input type="text" id="issuedTo" name="issuedTo" placeholder="e.g. U-20 team" required>
+          </div>
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Recent movements</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Item</th><th>Type</th><th class="num">Qty</th><th>To / from</th></tr></thead>
+        <tbody id="movementBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["manager"]);
+var items = inventoryItems.filter(function (i) { return i.clubId === user.clubId; });
+document.getElementById("date").value = DEMO_TODAY;
+fillSelect(document.getElementById("itemId"), items, function (i) { return i.itemName + " (" + i.quantity + " in stock)"; }, "Choose item");
+
+function drawInventory() {
+  var cat = document.getElementById("categoryFilter").value;
+  var low = items.filter(function (i) { return i.quantity < i.minQuantity; });
+  document.getElementById("inventoryCards").innerHTML =
+    statCard("Items tracked", items.length) +
+    statCard("Units in stock", sumBy(items, "quantity"), "", "stat-blue") +
+    statCard("Low stock", low.length, "below minimum", low.length ? "stat-red" : "stat-grey");
+
+  renderRows("stockBody", items.filter(function (i) { return !cat || i.category === cat; }), function (i) {
+    var pct = (i.quantity / i.minQuantity) * 100;
+    return [escapeHtml(i.itemName), i.category, num("<strong>" + i.quantity + "</strong>"), num(i.minQuantity),
+      i.quantity < i.minQuantity ? badge("Low stock") : progressBar(Math.min(pct, 100), pct < 120 ? "yellow" : "")];
+  }, "No items in this category.", function (i) { return i.quantity < i.minQuantity ? "row-danger" : ""; });
+
+  var moves = inventoryMovements.filter(function (m) {
+    return items.some(function (i) { return i.id === m.itemId; });
+  }).slice().reverse();
+  renderRows("movementBody", moves, function (m) {
+    var item = findById(inventoryItems, m.itemId);
+    return [formatDate(m.date), escapeHtml(item.itemName), badge(m.movementType, m.movementType === "Issued" ? "yellow" : "green"),
+      num(m.quantity), escapeHtml(m.issuedTo)];
+  }, "No movements recorded.");
+}
+document.getElementById("categoryFilter").addEventListener("change", drawInventory);
+drawInventory();
+
+handleDemoForm(document.getElementById("movementForm"), function (data) {
+  var item = findById(inventoryItems, data.itemId);
+  var qty = Number(data.quantity);
+  if (qty <= 0) return { type: "danger", text: "Quantity must be at least 1." };
+  if (data.movementType === "Issued" && qty > item.quantity) {
+    return { type: "danger", text: "Only " + item.quantity + " in stock - cannot issue " + qty + "." };
+  }
+  item.quantity += data.movementType === "Issued" ? -qty : qty;
+  inventoryMovements.push({ id: inventoryMovements.length + 1, itemId: item.id, movementType: data.movementType,
+    quantity: qty, issuedTo: data.issuedTo, date: data.date });
+  fillSelect(document.getElementById("itemId"), items, function (i) { return i.itemName + " (" + i.quantity + " in stock)"; }, "Choose item");
+  drawInventory();
+  return { text: "Saved: " + qty + " x " + escapeHtml(item.itemName) + " " + data.movementType.toLowerCase() + " (demo)." };
+});
+</script>
+</body>
+</html>

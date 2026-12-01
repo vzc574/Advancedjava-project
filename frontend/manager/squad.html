@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Squad | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Squad</h1>
+    <p id="squadLine"></p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <div class="toolbar">
+      <div class="form-group">
+        <label for="positionFilter">Position</label>
+        <select id="positionFilter">
+          <option value="">All positions</option>
+          <option value="Goalkeeper">Goalkeeper</option>
+          <option value="Defender">Defender</option>
+          <option value="Midfielder">Midfielder</option>
+          <option value="Forward">Forward</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter">
+          <option value="">All</option>
+          <option value="Active">Active</option>
+          <option value="Injured">Injured</option>
+          <option value="Suspended">Suspended</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="search">Search</label>
+        <input type="search" id="search" placeholder="Player name">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Players</h2><span class="muted small" id="countLabel"></span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Position</th><th class="num">Age</th><th>Nationality</th><th>Status</th><th>Contract end</th></tr>
+      </thead>
+      <tbody id="squadBody"></tbody>
+    </table>
+  </div>
+</section>
+<p class="small muted"><span class="legend-dot" style="background: var(--yellow-light); border: 1px solid #f3e08a"></span>Contract ends within 90 days</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["manager"]);
+var squad = players.filter(function (p) {
+  return p.clubId === user.clubId && p.status !== "Pending" && p.status !== "Rejected";
+});
+var positionOrder = { Goalkeeper: 1, Defender: 2, Midfielder: 3, Forward: 4 };
+squad.sort(function (a, b) { return positionOrder[a.position] - positionOrder[b.position] || a.jerseyNumber - b.jerseyNumber; });
+document.getElementById("squadLine").textContent = clubName(user.clubId) + " - " + squad.length + " registered players";
+
+function drawSquad() {
+  var pos = document.getElementById("positionFilter").value;
+  var status = document.getElementById("statusFilter").value;
+  var text = document.getElementById("search").value.toLowerCase();
+  var list = squad.filter(function (p) {
+    return (!pos || p.position === pos) && (!status || p.status === status) &&
+      (p.firstName + " " + p.lastName).toLowerCase().indexOf(text) >= 0;
+  });
+  document.getElementById("countLabel").textContent = list.length + " shown";
+  renderRows("squadBody", list, function (p) {
+    var c = contractForPlayer(p.id);
+    return [p.jerseyNumber, escapeHtml(p.firstName + " " + p.lastName), p.position, num(calcAge(p.dateOfBirth)),
+      escapeHtml(p.nationality), badge(p.status), c ? formatDate(c.endDate) : "-"];
+  }, "No players match the filter.", function (p) {
+    var c = contractForPlayer(p.id);
+    return c && daysUntil(c.endDate) <= 90 ? "row-warning" : "";
+  });
+}
+["positionFilter", "statusFilter"].forEach(function (id) { document.getElementById(id).addEventListener("change", drawSquad); });
+document.getElementById("search").addEventListener("input", drawSquad);
+drawSquad();
+</script>
+</body>
+</html>

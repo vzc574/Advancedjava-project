@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Contract | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>My Contract</h1>
+    <p>The contract registered with the league</p>
+  </div>
+  <a class="btn btn-outline" href="player-complaint.html">Report a problem</a>
+</div>
+
+<div id="contractAlert"></div>
+
+<div class="cards" id="contractCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Contract details</h2><span id="contractStatus"></span></div>
+    <div class="panel-body"><dl class="info-list" id="contractInfo"></dl></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Player details</h2></div>
+    <div class="panel-body"><dl class="info-list" id="playerInfo"></dl></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Contract period</h2></div>
+  <div class="panel-body" id="contractProgress"></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["player"]);
+var player = findById(players, user.playerId);
+var contract = contractForPlayer(player.id);
+var daysLeft = daysUntil(contract.endDate);
+
+if (daysLeft <= 90) {
+  document.getElementById("contractAlert").innerHTML =
+    '<div class="alert alert-warning">Your contract ends in <strong>' + daysLeft + " days</strong>. Talk to your club about renewal.</div>";
+}
+
+document.getElementById("contractCards").innerHTML =
+  statCard("Monthly wage", formatMoney(contract.monthlyWage)) +
+  statCard("Bonus", formatMoney(contract.bonus), "Per season", "stat-blue") +
+  statCard("Release clause", formatMoney(contract.releaseClause), "", "stat-yellow") +
+  statCard("Days remaining", daysLeft, "Ends " + formatDate(contract.endDate), daysLeft <= 90 ? "stat-red" : "stat-grey");
+
+document.getElementById("contractStatus").innerHTML = badge(contract.status);
+document.getElementById("contractInfo").innerHTML =
+  "<dt>Contract number</dt><dd>#" + contract.id + "</dd>" +
+  "<dt>Club</dt><dd>" + escapeHtml(clubName(contract.clubId)) + "</dd>" +
+  "<dt>Start date</dt><dd>" + formatDate(contract.startDate) + "</dd>" +
+  "<dt>End date</dt><dd>" + formatDate(contract.endDate) + "</dd>" +
+  "<dt>Monthly wage</dt><dd>" + formatMoney(contract.monthlyWage) + "</dd>" +
+  "<dt>Bonus</dt><dd>" + formatMoney(contract.bonus) + "</dd>" +
+  "<dt>Release clause</dt><dd>" + formatMoney(contract.releaseClause) + "</dd>";
+
+document.getElementById("playerInfo").innerHTML =
+  "<dt>Name</dt><dd>" + escapeHtml(player.firstName + " " + player.lastName) + "</dd>" +
+  "<dt>Date of birth</dt><dd>" + formatDate(player.dateOfBirth) + " (" + calcAge(player.dateOfBirth) + " years)</dd>" +
+  "<dt>National ID</dt><dd>" + escapeHtml(player.nationalId) + "</dd>" +
+  "<dt>Nationality</dt><dd>" + escapeHtml(player.nationality) + "</dd>" +
+  "<dt>Position</dt><dd>" + player.position + "</dd>" +
+  "<dt>Jersey number</dt><dd>" + player.jerseyNumber + "</dd>";
+
+var total = toDate(contract.endDate) - toDate(contract.startDate);
+var done = today() - toDate(contract.startDate);
+document.getElementById("contractProgress").innerHTML =
+  '<div class="price-row" style="display:flex;justify-content:space-between"><span>' + formatDate(contract.startDate) +
+  "</span><span>" + formatDate(contract.endDate) + "</span></div>" +
+  progressBar((done / total) * 100, daysLeft <= 90 ? "red" : "");
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff & Users | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Staff &amp; Users</h1>
+    <p>Accounts that can log in for this club</p>
+  </div>
+  <div class="form-group">
+    <label for="roleFilter">Role</label>
+    <select id="roleFilter">
+      <option value="">All roles</option>
+      <option value="player">Player</option>
+      <option value="manager">Manager / staff</option>
+      <option value="director">Director</option>
+    </select>
+  </div>
+</div>
+
+<div class="cards" id="userCards"></div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Title</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead>
+      <tbody id="userBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Create user</h2></div>
+  <div class="panel-body">
+    <form id="userForm" action="UserServlet" method="post" novalidate>
+      <input type="hidden" name="clubId" id="clubId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" name="fullName" required>
+        </div>
+        <div class="form-group">
+          <label for="role">Role</label>
+          <select id="role" name="role" required>
+            <option value="">Choose role</option>
+            <option value="player">Player</option>
+            <option value="manager">Manager / staff</option>
+            <option value="director">Director</option>
+          </select>
+        </div>
+        <div class="form-group hidden" id="playerGroup">
+          <label for="playerId">Player record</label>
+          <select id="playerId" name="playerId"></select>
+          <span class="form-hint">Players without an account yet.</span>
+        </div>
+        <div class="form-group">
+          <label for="title">Job title</label>
+          <input type="text" id="title" name="title" placeholder="e.g. Assistant Coach">
+        </div>
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Temporary password</label>
+          <input type="password" id="password" name="password" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email">
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone" placeholder="+251 9..">
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Create user</button></div>
+      <div class="form-message"></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var clubId = user.clubId;
+document.getElementById("clubId").value = clubId;
+
+function drawUsers() {
+  var mine = users.filter(function (u) { return u.clubId === clubId; });
+  var role = document.getElementById("roleFilter").value;
+  var count = function (r) { return mine.filter(function (u) { return u.role === r; }).length; };
+  document.getElementById("userCards").innerHTML =
+    statCard("Users", mine.length) + statCard("Players", count("player"), "", "stat-blue") +
+    statCard("Managers / staff", count("manager"), "", "stat-yellow") + statCard("Directors", count("director"), "", "stat-grey");
+  renderRows("userBody", mine.filter(function (u) { return !role || u.role === role; }), function (u) {
+    return ["<strong>" + escapeHtml(u.fullName) + "</strong>", "<code>" + escapeHtml(u.username) + "</code>",
+      '<span style="text-transform:capitalize">' + u.role + "</span>", escapeHtml(u.title), escapeHtml(u.email),
+      escapeHtml(u.phone), badge(u.status)];
+  }, "No users.");
+
+  var withAccount = users.map(function (u) { return u.playerId; });
+  fillSelect(document.getElementById("playerId"), players.filter(function (p) {
+    return p.clubId === clubId && p.status !== "Pending" && withAccount.indexOf(p.id) < 0;
+  }), function (p) { return p.firstName + " " + p.lastName + " (#" + p.jerseyNumber + ")"; }, "Choose player");
+}
+document.getElementById("roleFilter").addEventListener("change", drawUsers);
+drawUsers();
+
+document.getElementById("role").addEventListener("change", function () {
+  var isPlayer = this.value === "player";
+  document.getElementById("playerGroup").classList.toggle("hidden", !isPlayer);
+  document.getElementById("playerId").required = isPlayer;
+});
+document.getElementById("playerId").addEventListener("change", function () {
+  var p = findById(players, this.value);
+  if (p) document.getElementById("fullName").value = p.firstName + " " + p.lastName;
+});
+
+handleDemoForm(document.getElementById("userForm"), function (data) {
+  var name = data.username.trim().toLowerCase();
+  if (users.some(function (u) { return u.username.toLowerCase() === name; })) {
+    return { type: "danger", text: "Username \"" + escapeHtml(name) + "\" is already taken." };
+  }
+  if (data.password.length < 6) return { type: "danger", text: "Password must be at least 6 characters." };
+  users.push({ id: users.length + 1, username: name, password: data.password, fullName: data.fullName, role: data.role,
+    clubId: clubId, playerId: data.role === "player" ? Number(data.playerId) : null,
+    title: data.title || (data.role === "player" ? "Player" : ""), email: data.email, phone: data.phone,
+    status: "Active", createdAt: DEMO_TODAY });
+  document.getElementById("userForm").reset();
+  document.getElementById("playerGroup").classList.add("hidden");
+  drawUsers();
+  return { text: "User " + escapeHtml(name) + " created (demo). The user must change the password at first login." };
+});
+</script>
+</body>
+</html>

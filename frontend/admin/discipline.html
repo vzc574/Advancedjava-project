@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discipline | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Discipline</h1>
+    <p>Yellow and red cards and suspensions</p>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong>Automatic rules:</strong> every <strong>5 yellow cards = 1 match suspension</strong>.
+  A <strong>red card = suspension</strong> (at least 1 match, the disciplinary committee can add more).
+</div>
+
+<div class="cards" id="disciplineCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Currently suspended</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Player</th><th>Club</th><th>Reason</th><th class="num">Matches</th></tr></thead>
+        <tbody id="suspendedBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Record a card</h2></div>
+    <div class="panel-body">
+      <form id="cardForm" action="DisciplineServlet" method="post" novalidate>
+        <div class="form-group">
+          <label for="fixtureId">Match</label>
+          <select id="fixtureId" name="fixtureId" required></select>
+        </div>
+        <div class="form-group mt">
+          <label for="playerId">Player</label>
+          <select id="playerId" name="playerId" required><option value="">Choose a match first</option></select>
+        </div>
+        <div class="form-grid mt">
+          <div class="form-group">
+            <label for="cardType">Card</label>
+            <select id="cardType" name="cardType" required>
+              <option value="Yellow">Yellow</option>
+              <option value="Red">Red</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="suspensionMatches">Suspension (matches)</label>
+            <input type="number" id="suspensionMatches" name="suspensionMatches" min="0" max="10" value="0" required>
+            <span class="form-hint" id="suspensionHint">Set automatically for 5th yellow / red.</span>
+          </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save card</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>All cards</h2>
+    <div class="action-cell">
+      <select id="clubFilter" style="max-width: 200px"></select>
+      <select id="cardFilter" style="max-width: 140px">
+        <option value="">All cards</option>
+        <option value="Yellow">Yellow</option>
+        <option value="Red">Red</option>
+      </select>
+    </div>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Player</th><th>Club</th><th>Match</th><th>Card</th><th class="num">Yellow total</th><th class="num">Suspension</th></tr></thead>
+      <tbody id="cardBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+
+function yellowCount(playerId) {
+  return disciplineRecords.filter(function (d) { return d.playerId === playerId && d.cardType === "Yellow"; }).length;
+}
+function cardBadge(type) { return badge(type, type === "Yellow" ? "yellow" : "red"); }
+function matchLabel(f) { return clubName(f.homeClubId) + " vs " + clubName(f.awayClubId); }
+
+fillSelect(document.getElementById("clubFilter"), clubs, function (c) { return c.name; }, "All clubs");
+fillSelect(document.getElementById("fixtureId"), fixtures.filter(function (f) { return f.status === "Played"; }).slice().reverse(),
+  function (f) { return "Week " + f.matchWeek + ": " + matchLabel(f); }, "Choose match");
+
+function draw() {
+  var suspended = players.filter(function (p) { return p.status === "Suspended"; });
+  var atRisk = players.filter(function (p) { return yellowCount(p.id) % 5 === 4; });
+  document.getElementById("disciplineCards").innerHTML =
+    statCard("Yellow cards", disciplineRecords.filter(function (d) { return d.cardType === "Yellow"; }).length, "This season", "stat-yellow") +
+    statCard("Red cards", disciplineRecords.filter(function (d) { return d.cardType === "Red"; }).length, "", "stat-red") +
+    statCard("Suspended now", suspended.length, "players", "stat-red") +
+    statCard("One yellow from a ban", atRisk.length, atRisk.map(function (p) { return escapeHtml(playerName(p.id)); }).join(", ") || "-", "stat-grey");
+
+  renderRows("suspendedBody", suspended, function (p) {
+    var recs = disciplineRecords.filter(function (d) { return d.playerId === p.id && d.suspensionMatches > 0; });
+    var last = recs[recs.length - 1];
+    return ["<strong>" + escapeHtml(playerName(p.id)) + "</strong>", escapeHtml(clubName(p.clubId)),
+      last ? (last.cardType === "Red" ? cardBadge("Red") + " Red card" : cardBadge("Yellow") + " 5 yellow cards") : "Committee decision",
+      num(last ? last.suspensionMatches : 1)];
+  }, "No suspended players.");
+
+  var club = Number(document.getElementById("clubFilter").value);
+  var card = document.getElementById("cardFilter").value;
+  var list = disciplineRecords.filter(function (d) {
+    return (!club || findById(players, d.playerId).clubId === club) && (!card || d.cardType === card);
+  }).slice().reverse();
+  renderRows("cardBody", list, function (d) {
+    var f = findById(fixtures, d.fixtureId);
+    var p = findById(players, d.playerId);
+    return [formatDate(f.matchDate), escapeHtml(playerName(p.id)), escapeHtml(clubName(p.clubId)),
+      "Wk " + f.matchWeek + ": " + escapeHtml(matchLabel(f)), cardBadge(d.cardType), num(yellowCount(p.id)),
+      num(d.suspensionMatches ? '<span class="text-red">' + d.suspensionMatches + " match(es)</span>" : "-")];
+  }, "No cards recorded.", function (d) { return d.suspensionMatches ? "row-danger" : ""; });
+}
+document.getElementById("clubFilter").addEventListener("change", draw);
+document.getElementById("cardFilter").addEventListener("change", draw);
+draw();
+
+/* players of the two clubs in the chosen match */
+document.getElementById("fixtureId").addEventListener("change", function () {
+  var f = findById(fixtures, this.value);
+  var list = f ? players.filter(function (p) {
+    return (p.clubId === f.homeClubId || p.clubId === f.awayClubId) && p.status !== "Pending" && p.status !== "Rejected";
+  }) : [];
+  fillSelect(document.getElementById("playerId"), list, function (p) {
+    return p.firstName + " " + p.lastName + " (" + clubName(p.clubId) + ", " + yellowCount(p.id) + " yellows)";
+  }, f ? "Choose player" : "Choose a match first");
+});
+
+/* automatic suspension suggestion */
+function suggest() {
+  var pid = Number(document.getElementById("playerId").value);
+  var type = document.getElementById("cardType").value;
+  var hint = document.getElementById("suspensionHint");
+  var input = document.getElementById("suspensionMatches");
+  if (type === "Red") { input.value = Math.max(1, Number(input.value)); hint.textContent = "Red card: at least 1 match."; return; }
+  if (pid && (yellowCount(pid) + 1) % 5 === 0) { input.value = 1; hint.textContent = "This is the player's 5th yellow: 1 match ban."; return; }
+  input.value = 0;
+  hint.textContent = "No automatic suspension.";
+}
+document.getElementById("playerId").addEventListener("change", suggest);
+document.getElementById("cardType").addEventListener("change", suggest);
+
+handleDemoForm(document.getElementById("cardForm"), function (data) {
+  var pid = Number(data.playerId);
+  var matches = Number(data.suspensionMatches);
+  if (data.cardType === "Red" && matches < 1) return { type: "danger", text: "A red card needs at least 1 match suspension." };
+  disciplineRecords.push({ id: disciplineRecords.length + 1, playerId: pid, fixtureId: Number(data.fixtureId),
+    cardType: data.cardType, suspensionMatches: matches });
+  if (matches > 0) findById(players, pid).status = "Suspended";
+  document.getElementById("cardForm").reset();
+  document.getElementById("playerId").innerHTML = '<option value="">Choose a match first</option>';
+  draw();
+  return { text: data.cardType + " card saved for " + escapeHtml(playerName(pid)) + (matches ? " - suspended for " + matches + " match(es)." : ".") };
+});
+</script>
+</body>
+</html>

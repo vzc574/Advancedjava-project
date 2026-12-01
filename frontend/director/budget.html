@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Season Budget</h1>
+    <p>Planned vs actual spending by category</p>
+  </div>
+  <div class="form-group">
+    <label for="season">Season</label>
+    <select id="season"></select>
+  </div>
+</div>
+
+<div class="cards" id="budgetCards"></div>
+<div id="overAlert"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Budget by category</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Category</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Difference</th><th>Used</th></tr></thead>
+      <tbody id="budgetBody"></tbody>
+      <tfoot><tr><td>Total</td><td class="num" id="totPlanned"></td><td class="num" id="totActual"></td><td class="num" id="totDiff"></td><td></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Planned vs actual</h2></div>
+  <div class="panel-body">
+    <div class="chart-legend">
+      <span><span class="legend-dot" style="background:#9aa5b1"></span>Planned</span>
+      <span><span class="legend-dot" style="background:var(--green)"></span>Actual</span>
+      <span><span class="legend-dot" style="background:var(--red)"></span>Actual - over budget</span>
+    </div>
+    <div class="bar-chart" id="budgetChart"></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var mine = budgets.filter(function (b) { return b.clubId === user.clubId; });
+var seasons = [];
+mine.forEach(function (b) { if (seasons.indexOf(b.season) < 0) seasons.push(b.season); });
+document.getElementById("season").innerHTML = seasons.map(function (s) { return "<option>" + s + "</option>"; }).join("");
+
+function drawBudget() {
+  var rows = mine.filter(function (b) { return b.season === document.getElementById("season").value; });
+  var planned = sumBy(rows, "plannedAmount"), actual = sumBy(rows, "actualAmount");
+  var over = rows.filter(function (b) { return b.actualAmount > b.plannedAmount; });
+
+  document.getElementById("budgetCards").innerHTML =
+    statCard("Planned", formatMoney(planned), rows.length + " categories") +
+    statCard("Actual so far", formatMoney(actual), Math.round((actual / planned) * 100) + "% used", "stat-blue") +
+    statCard("Remaining", formatMoney(planned - actual), "", "stat-yellow") +
+    statCard("Over budget", over.length, "categories", over.length ? "stat-red" : "stat-grey");
+
+  document.getElementById("overAlert").innerHTML = over.length
+    ? '<div class="alert alert-danger"><strong>Overspending:</strong> ' + over.map(function (b) {
+        return escapeHtml(b.category) + " (" + formatMoney(b.actualAmount - b.plannedAmount) + " over)";
+      }).join(", ") + "</div>" : "";
+
+  renderRows("budgetBody", rows, function (b) {
+    var diff = b.plannedAmount - b.actualAmount;
+    var pct = (b.actualAmount / b.plannedAmount) * 100;
+    return ["<strong>" + escapeHtml(b.category) + "</strong>", num(formatMoney(b.plannedAmount)), num(formatMoney(b.actualAmount)),
+      num(diff < 0 ? '<span class="text-red">' + formatMoney(diff) + "</span>" : formatMoney(diff)),
+      progressBar(pct, pct > 100 ? "red" : pct > 85 ? "yellow" : "")];
+  }, "No budget for this season.", function (b) { return b.actualAmount > b.plannedAmount ? "row-danger" : ""; });
+  document.getElementById("totPlanned").textContent = formatMoney(planned);
+  document.getElementById("totActual").textContent = formatMoney(actual);
+  document.getElementById("totDiff").textContent = formatMoney(planned - actual);
+
+  /* bar chart with plain HTML/CSS: widths are % of the biggest amount */
+  var max = 0;
+  rows.forEach(function (b) { max = Math.max(max, b.plannedAmount, b.actualAmount); });
+  document.getElementById("budgetChart").innerHTML = rows.map(function (b) {
+    var overCls = b.actualAmount > b.plannedAmount ? " over" : "";
+    return '<div class="bar-row"><div class="bar-label">' + escapeHtml(b.category) + '</div><div class="bar-tracks">' +
+      '<div class="bar-track"><div class="bar-fill planned" style="width:' + (b.plannedAmount / max) * 100 + '%"></div></div>' +
+      '<div class="bar-track"><div class="bar-fill actual' + overCls + '" style="width:' + (b.actualAmount / max) * 100 + '%"></div></div>' +
+      '<div class="bar-value">' + formatMoney(b.actualAmount) + " of " + formatMoney(b.plannedAmount) + "</div></div></div>";
+  }).join("");
+}
+document.getElementById("season").addEventListener("change", drawBudget);
+drawBudget();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commercial | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Commercial Contracts</h1>
+    <p>Sponsors, advertising, TV rights and kit supplier</p>
+  </div>
+</div>
+
+<div class="cards" id="commercialCards"></div>
+<div id="overdueAlert"></div>
+
+<div class="tabs" id="commercialTabs">
+  <button type="button" class="tab-btn active" data-tab="tab-sponsorship">Sponsorship</button>
+  <button type="button" class="tab-btn" data-tab="tab-advertising">Advertising</button>
+  <button type="button" class="tab-btn" data-tab="tab-tv">TV</button>
+  <button type="button" class="tab-btn" data-tab="tab-kit">Kit Supplier</button>
+</div>
+
+<div class="tab-panel active" id="tab-sponsorship">
+  <section class="panel"><div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th>Sponsor</th><th>Type</th><th class="num">Value</th><th class="num">Received</th><th>Progress</th><th>Period</th><th>Schedule</th><th>Next payment</th></tr></thead>
+    <tbody id="sponsorshipBody"></tbody></table>
+  </div></section>
+</div>
+
+<div class="tab-panel" id="tab-advertising">
+  <section class="panel"><div class="panel-header"><h2>Advertising contracts</h2></div><div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th>Sponsor</th><th>Type</th><th class="num">Value</th><th class="num">Received</th><th>Progress</th><th>Period</th><th>Schedule</th><th>Next payment</th></tr></thead>
+    <tbody id="advertisingBody"></tbody></table>
+  </div></section>
+  <section class="panel"><div class="panel-header"><h2>Advertising spaces</h2><span class="small muted" id="adSummary"></span></div><div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th>Location</th><th class="num">Price</th><th>Buyer</th><th>Status</th></tr></thead>
+    <tbody id="adSpaceBody"></tbody></table>
+  </div></section>
+</div>
+
+<div class="tab-panel" id="tab-tv">
+  <section class="panel"><div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th>Broadcaster</th><th>Type</th><th class="num">Value</th><th class="num">Received</th><th>Progress</th><th>Period</th><th>Schedule</th><th>Next payment</th></tr></thead>
+    <tbody id="tvBody"></tbody></table>
+  </div></section>
+</div>
+
+<div class="tab-panel" id="tab-kit">
+  <section class="panel"><div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th>Supplier</th><th>Type</th><th class="num">Value</th><th class="num">Received</th><th>Progress</th><th>Period</th><th>Schedule</th><th>Next payment</th></tr></thead>
+    <tbody id="kitBody"></tbody></table>
+  </div></section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+setupTabs("commercialTabs");
+var mine = sponsorshipContracts.filter(function (s) { return s.clubId === user.clubId; });
+
+function isOverdue(s) { return s.amountReceived < s.value && daysUntil(s.nextPaymentDate) < 0; }
+
+function contractRow(s) {
+  var pct = (s.amountReceived / s.value) * 100;
+  var next = s.amountReceived >= s.value ? badge("Paid") :
+    formatDate(s.nextPaymentDate) + (isOverdue(s) ? "<br>" + badge("Overdue") : "");
+  return ["<strong>" + escapeHtml(s.sponsorName) + "</strong>", s.type, num(formatMoney(s.value)),
+    num(formatMoney(s.amountReceived)), progressBar(pct, isOverdue(s) ? "red" : ""),
+    '<span class="nowrap">' + formatDate(s.startDate) + " -</span><br>" + formatDate(s.endDate), s.paymentSchedule, next];
+}
+
+function drawType(tbodyId, types) {
+  renderRows(tbodyId, mine.filter(function (s) { return types.indexOf(s.type) >= 0; }), contractRow,
+    "No contracts of this type.", function (s) { return isOverdue(s) ? "row-danger" : ""; });
+}
+drawType("sponsorshipBody", ["Shirt", "Stadium"]);
+drawType("advertisingBody", ["Advertising"]);
+drawType("tvBody", ["TV"]);
+drawType("kitBody", ["Kit Supplier"]);
+
+var spaces = adSpaces.filter(function (a) { return a.clubId === user.clubId; });
+var sold = spaces.filter(function (a) { return a.status === "Sold"; });
+document.getElementById("adSummary").textContent = sold.length + " of " + spaces.length + " sold - " + formatMoney(sumBy(sold, "price"));
+renderRows("adSpaceBody", spaces, function (a) {
+  return [a.location, num(formatMoney(a.price)), a.buyer ? escapeHtml(a.buyer) : '<span class="muted">-</span>', badge(a.status)];
+});
+
+var overdue = mine.filter(isOverdue);
+var totalValue = sumBy(mine, "value"), received = sumBy(mine, "amountReceived");
+document.getElementById("commercialCards").innerHTML =
+  statCard("Contract value", formatMoney(totalValue), mine.length + " contracts") +
+  statCard("Received", formatMoney(received), Math.round((received / totalValue) * 100) + "% of value", "stat-blue") +
+  statCard("Outstanding", formatMoney(totalValue - received), "Still to be paid", "stat-yellow") +
+  statCard("Overdue payments", overdue.length, "", overdue.length ? "stat-red" : "stat-grey");
+
+if (overdue.length) {
+  document.getElementById("overdueAlert").innerHTML = '<div class="alert alert-danger"><strong>Payment overdue:</strong> ' +
+    overdue.map(function (s) {
+      return escapeHtml(s.sponsorName) + " (due " + formatDate(s.nextPaymentDate) + ")";
+    }).join(", ") + ". Overdue sponsor money is reported to the government auditor.</div>";
+}
+</script>
+</body>
+</html>

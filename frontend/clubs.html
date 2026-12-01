@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clubs | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Clubs</h1>
+    <p>All 16 clubs in the Ethiopian Premier League 2026/27</p>
+  </div>
+  <div class="form-group">
+    <label for="clubSearch">Search</label>
+    <input type="search" id="clubSearch" placeholder="Club name or city">
+  </div>
+</div>
+
+<div class="club-grid" id="clubGrid"></div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+function drawClubs(filter) {
+  var text = (filter || "").toLowerCase();
+  var list = clubs.filter(function (c) {
+    return c.name.toLowerCase().indexOf(text) >= 0 || c.city.toLowerCase().indexOf(text) >= 0;
+  });
+  document.getElementById("clubGrid").innerHTML = list.length ? list.map(function (c) {
+    return '<a class="club-card" href="club.html?id=' + c.id + '">' + clubLogo(c) +
+      "<strong>" + escapeHtml(c.name) + '</strong><span class="muted">' + escapeHtml(c.city) + "</span>" +
+      '<span class="small muted">' + escapeHtml(stadiumName(c.stadiumId)) + "</span></a>";
+  }).join("") : '<p class="muted">No club matches your search.</p>';
+}
+
+drawClubs("");
+document.getElementById("clubSearch").addEventListener("input", function () { drawClubs(this.value); });
+</script>
+</body>
+</html>

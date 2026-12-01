@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Government Funding | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Government Funding</h1>
+    <p>Record public money given to clubs</p>
+  </div>
+</div>
+
+<div class="cards" id="fundingCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Record funding</h2></div>
+    <div class="panel-body">
+      <form id="fundingForm" action="GovernmentFundingServlet" method="post" novalidate>
+        <div class="form-group">
+          <label for="clubId">Club</label>
+          <select id="clubId" name="clubId" required></select>
+        </div>
+        <div class="form-grid mt">
+          <div class="form-group">
+            <label for="amount">Amount (ETB)</label>
+            <input type="number" id="amount" name="amount" min="1" step="1000" required>
+          </div>
+          <div class="form-group">
+            <label for="date">Date paid</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="form-group">
+            <label for="budgetYear">Budget year</label>
+            <select id="budgetYear" name="budgetYear" required>
+              <option value="2026/27">2026/27</option>
+              <option value="2025/26">2025/26</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="purpose">Purpose</label>
+            <input type="text" id="purpose" name="purpose" placeholder="e.g. Away travel support" required>
+          </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save funding</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Total per club</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Club</th><th class="num">Payments</th><th class="num">Total</th></tr></thead>
+        <tbody id="totalsBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Funding history</h2>
+    <select id="historyFilter" style="max-width: 220px"></select>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Club</th><th>Budget year</th><th>Purpose</th><th class="num">Amount</th></tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["government"]);
+fillSelect(document.getElementById("clubId"), clubs, function (c) { return c.name; }, "Choose club");
+fillSelect(document.getElementById("historyFilter"), clubs, function (c) { return c.name; }, "All clubs");
+document.getElementById("date").value = DEMO_TODAY;
+
+function draw() {
+  document.getElementById("fundingCards").innerHTML =
+    statCard("Total given", formatMoney(sumBy(governmentFunding, "amount")), "Season 2026/27") +
+    statCard("Payments", governmentFunding.length, "", "stat-blue") +
+    statCard("Average per club", formatMoney(sumBy(governmentFunding, "amount") / clubs.length), "", "stat-yellow");
+
+  renderRows("totalsBody", clubs.map(function (c) {
+    var list = governmentFunding.filter(function (g) { return g.clubId === c.id; });
+    return { club: c, count: list.length, total: sumBy(list, "amount") };
+  }).sort(function (a, b) { return b.total - a.total; }), function (r) {
+    return ['<a href="gov-club-finance.html?id=' + r.club.id + '">' + escapeHtml(r.club.name) + "</a>", num(r.count), num(formatMoney(r.total))];
+  });
+
+  var club = Number(document.getElementById("historyFilter").value);
+  renderRows("historyBody", governmentFunding.filter(function (g) { return !club || g.clubId === club; }).slice().reverse(), function (g) {
+    return [formatDate(g.date), escapeHtml(clubName(g.clubId)), g.budgetYear, escapeHtml(g.purpose), num(formatMoney(g.amount))];
+  }, "No funding recorded.");
+}
+document.getElementById("historyFilter").addEventListener("change", draw);
+draw();
+
+handleDemoForm(document.getElementById("fundingForm"), function (data) {
+  if (Number(data.amount) <= 0) return { type: "danger", text: "Amount must be more than 0." };
+  governmentFunding.push({ id: governmentFunding.length + 1, clubId: Number(data.clubId), amount: Number(data.amount),
+    date: data.date, budgetYear: data.budgetYear, purpose: data.purpose });
+  document.getElementById("fundingForm").reset();
+  document.getElementById("date").value = DEMO_TODAY;
+  draw();
+  return { text: formatMoney(data.amount) + " recorded for " + escapeHtml(clubName(Number(data.clubId))) +
+    " (demo). The club must record the same amount as Government income." };
+});
+</script>
+</body>
+</html>

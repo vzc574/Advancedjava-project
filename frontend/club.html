@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Club | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div id="clubNotFound" class="hidden">
+  <div class="alert alert-danger">Club not found. <a href="clubs.html">Back to all clubs</a>.</div>
+</div>
+
+<div id="clubPage">
+  <div class="page-header">
+    <div class="club-hero">
+      <div id="clubLogo"></div>
+      <div>
+        <h1 id="clubName">Club</h1>
+        <p id="clubMeta"></p>
+      </div>
+    </div>
+    <a class="btn btn-outline" href="clubs.html">All clubs</a>
+  </div>
+
+  <div class="cards" id="clubCards"></div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-header"><h2>Stadium</h2></div>
+      <div class="panel-body"><dl class="info-list" id="stadiumInfo"></dl></div>
+    </section>
+    <section class="panel">
+      <div class="panel-header"><h2>Club information</h2></div>
+      <div class="panel-body"><dl class="info-list" id="clubInfo"></dl></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Sponsors</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Sponsor</th><th>Type</th><th>Start</th><th>End</th></tr></thead>
+        <tbody id="sponsorBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Squad</h2><span class="muted small" id="squadCount"></span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Name</th><th>Position</th><th class="num">Age</th><th>Nationality</th><th>Status</th></tr></thead>
+        <tbody id="squadBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Recent and upcoming matches</h2></div>
+    <div class="panel-body"><div class="match-list" id="clubMatches"></div></div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+/* JSP later: ClubServlet reads ?id=, loads the club with ClubDAO and forwards to club.jsp */
+var club = findById(clubs, getParam("id"));
+
+if (!club) {
+  document.getElementById("clubPage").classList.add("hidden");
+  document.getElementById("clubNotFound").classList.remove("hidden");
+} else {
+  document.title = club.name + " | EPL Manager";
+  var stadium = findById(stadiums, club.stadiumId);
+  var squad = players.filter(function (p) {
+    return p.clubId === club.id && p.status !== "Pending" && p.status !== "Rejected";
+  });
+  var standing = computeStandings().filter(function (r) { return r.clubId === club.id; })[0];
+
+  document.getElementById("clubLogo").innerHTML = clubLogo(club, true);
+  document.getElementById("clubName").textContent = club.name;
+  document.getElementById("clubMeta").textContent = club.city + " - founded " + club.foundedYear;
+
+  document.getElementById("clubCards").innerHTML =
+    statCard("League position", standing.position, standing.points + " points from " + standing.played + " matches") +
+    statCard("Squad size", squad.length, "Registered players", "stat-blue") +
+    statCard("Head coach", escapeHtml(club.coachName), "", "stat-yellow") +
+    statCard("Home stadium", escapeHtml(stadium.name), stadium.capacity.toLocaleString("en-US") + " seats", "stat-grey");
+
+  document.getElementById("stadiumInfo").innerHTML =
+    "<dt>Name</dt><dd>" + escapeHtml(stadium.name) + "</dd>" +
+    "<dt>City</dt><dd>" + escapeHtml(stadium.city) + "</dd>" +
+    "<dt>Capacity</dt><dd>" + stadium.capacity.toLocaleString("en-US") + "</dd>" +
+    "<dt>Owner</dt><dd>" + escapeHtml(stadium.ownerName) + "</dd>";
+
+  document.getElementById("clubInfo").innerHTML =
+    "<dt>President</dt><dd>" + escapeHtml(club.president) + "</dd>" +
+    "<dt>Head coach</dt><dd>" + escapeHtml(club.coachName) + "</dd>" +
+    "<dt>Founded</dt><dd>" + club.foundedYear + "</dd>" +
+    "<dt>Email</dt><dd>" + escapeHtml(club.email) + "</dd>" +
+    "<dt>Phone</dt><dd>" + escapeHtml(club.phone) + "</dd>";
+
+  /* public page: sponsor names only, no contract values */
+  renderRows("sponsorBody", sponsorshipContracts.filter(function (s) { return s.clubId === club.id; }), function (s) {
+    return [escapeHtml(s.sponsorName), escapeHtml(s.type), formatDate(s.startDate), formatDate(s.endDate)];
+  }, "No sponsors recorded.");
+
+  document.getElementById("squadCount").textContent = squad.length + " players";
+  renderRows("squadBody", squad, function (p) {
+    return [p.jerseyNumber, escapeHtml(p.firstName + " " + p.lastName), p.position, num(calcAge(p.dateOfBirth)),
+      escapeHtml(p.nationality), badge(p.status)];
+  }, "No players registered.");
+
+  var clubFixtures = fixtures.filter(function (f) { return f.homeClubId === club.id || f.awayClubId === club.id; });
+  var lastPlayed = clubFixtures.filter(function (f) { return f.status === "Played"; }).slice(-3);
+  var next = clubFixtures.filter(function (f) { return f.status === "Scheduled"; }).slice(0, 2);
+  document.getElementById("clubMatches").innerHTML = lastPlayed.concat(next).map(matchRowHtml).join("");
+}
+</script>
+</body>
+</html>

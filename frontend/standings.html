@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>League Table | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>League Table</h1>
+    <p id="tableNote">Calculated from all played fixtures</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Pos</th><th>Club</th><th class="num">Played</th><th class="num">Won</th><th class="num">Drawn</th>
+          <th class="num">Lost</th><th class="num">GF</th><th class="num">GA</th><th class="num">GD</th><th class="num">Points</th>
+        </tr>
+      </thead>
+      <tbody id="standingsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<p class="small muted">
+  <span class="legend-dot" style="background: var(--green-light); border: 1px solid #b9e0c5"></span>League leader
+  &nbsp;&nbsp;
+  <span class="legend-dot" style="background: var(--red-light); border: 1px solid #f5b8bb"></span>Relegation zone (bottom 2)
+  &nbsp;&nbsp; Sorted by points, then goal difference, then goals scored.
+</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+/* Java later: StandingsServlet reads a SQL view built from the fixtures table */
+var rows = computeStandings();
+var played = fixtures.filter(function (f) { return f.status === "Played"; });
+document.getElementById("tableNote").textContent =
+  "Calculated from " + played.length + " played fixtures (up to week " + played[played.length - 1].matchWeek + ")";
+
+renderRows("standingsBody", rows, function (r) {
+  return ["<strong>" + r.position + "</strong>",
+    '<a href="club.html?id=' + r.clubId + '">' + escapeHtml(clubName(r.clubId)) + "</a>",
+    num(r.played), num(r.won), num(r.drawn), num(r.lost), num(r.goalsFor), num(r.goalsAgainst),
+    num((r.goalDifference > 0 ? "+" : "") + r.goalDifference), num("<strong>" + r.points + "</strong>")];
+}, "", function (r) {
+  if (r.position === 1) return "row-highlight";
+  if (r.position > rows.length - 2) return "row-danger";
+  return "";
+});
+</script>
+</body>
+</html>

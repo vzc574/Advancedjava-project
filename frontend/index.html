@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Ethiopian Premier League</h1>
+    <p>Season 2026/27 &middot; results, league table and news</p>
+  </div>
+  <a class="btn btn-primary" href="standings.html">Full league table</a>
+</div>
+
+<div class="cards" id="summaryCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header">
+      <h2 id="latestTitle">Latest results</h2>
+      <a href="fixtures.html">All fixtures</a>
+    </div>
+    <div class="panel-body">
+      <div class="match-list" id="latestResults"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>League table - top 5</h2>
+      <a href="standings.html">Full table</a>
+    </div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Club</th><th class="num">P</th><th class="num">GD</th><th class="num">Pts</th></tr>
+        </thead>
+        <tbody id="topFiveBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2>League news</h2></div>
+  <div class="panel-body">
+    <div class="news-grid" id="newsGrid"></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+var played = fixtures.filter(function (f) { return f.status === "Played"; });
+var scheduled = fixtures.filter(function (f) { return f.status === "Scheduled"; });
+var lastWeek = played.length ? played[played.length - 1].matchWeek : 0;
+var goals = 0;
+played.forEach(function (f) { goals += f.homeScore + f.awayScore; });
+
+document.getElementById("summaryCards").innerHTML =
+  statCard("Clubs", clubs.length, "Season 2026/27") +
+  statCard("Matches played", played.length, "Up to week " + lastWeek, "stat-blue") +
+  statCard("Goals scored", goals, (played.length ? (goals / played.length).toFixed(2) : 0) + " per match", "stat-yellow") +
+  statCard("Next match week", scheduled.length ? "Week " + scheduled[0].matchWeek : "-",
+    scheduled.length ? formatDate(scheduled[0].matchDate) : "Season finished", "stat-grey");
+
+/* latest results = the last played week */
+document.getElementById("latestTitle").textContent = "Latest results - week " + lastWeek;
+document.getElementById("latestResults").innerHTML = played
+  .filter(function (f) { return f.matchWeek === lastWeek; })
+  .map(matchRowHtml).join("");
+
+/* top 5 of the table */
+renderRows("topFiveBody", computeStandings().slice(0, 5), function (r) {
+  return [r.position, '<a href="club.html?id=' + r.clubId + '">' + escapeHtml(clubName(r.clubId)) + "</a>",
+    num(r.played), num(r.goalDifference), num("<strong>" + r.points + "</strong>")];
+});
+
+/* news cards */
+document.getElementById("newsGrid").innerHTML = news.map(function (n) {
+  return '<article class="news-card"><div class="news-band"></div><div class="news-body">' +
+    '<div class="news-date">' + formatDate(n.date) + " &middot; " + escapeHtml(n.category) + "</div>" +
+    "<h3>" + escapeHtml(n.title) + "</h3><p class=\"muted\">" + escapeHtml(n.summary) + "</p></div></article>";
+}).join("");
+</script>
+</body>
+</html>

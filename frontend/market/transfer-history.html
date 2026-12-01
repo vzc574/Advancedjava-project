@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transfer History | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Transfer History</h1>
+    <p>Completed transfers approved by the league</p>
+  </div>
+  <div class="toolbar">
+    <div class="form-group">
+      <label for="clubFilter">Club</label>
+      <select id="clubFilter"></select>
+    </div>
+    <div class="form-group">
+      <label for="search">Search</label>
+      <input type="search" id="search" placeholder="Player or agent">
+    </div>
+  </div>
+</div>
+
+<div class="cards" id="historyCards"></div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Player</th><th>From club</th><th>To club</th><th class="num">Fee</th><th>Agent</th><th class="num">Commission</th></tr></thead>
+      <tbody id="historyBody"></tbody>
+      <tfoot><tr><td colspan="4">Total shown</td><td class="num" id="feeTotal"></td><td></td><td class="num" id="commTotal"></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director", "manager", "admin", "government"]);
+var done = transfers.filter(function (t) { return t.status === "Approved"; });
+fillSelect(document.getElementById("clubFilter"), clubs, function (c) { return c.name; }, "All clubs");
+if (user.clubId) document.getElementById("clubFilter").value = "";
+
+document.getElementById("historyCards").innerHTML =
+  statCard("Completed transfers", done.length, "This season") +
+  statCard("Total fees", formatMoney(sumBy(done, "fee")), "", "stat-blue") +
+  statCard("Agent commissions", formatMoney(sumBy(done, "agentCommission")), "", "stat-yellow") +
+  statCard("Free / zero-fee", done.filter(function (t) { return t.fee === 0; }).length, "Checked by government", "stat-red");
+
+function drawHistory() {
+  var clubId = Number(document.getElementById("clubFilter").value);
+  var text = document.getElementById("search").value.toLowerCase();
+  var list = done.filter(function (t) {
+    return (!clubId || t.fromClubId === clubId || t.toClubId === clubId) &&
+      (playerName(t.playerId) + " " + t.agentName).toLowerCase().indexOf(text) >= 0;
+  }).slice().reverse();
+  renderRows("historyBody", list, function (t) {
+    return [formatDate(t.date), "<strong>" + escapeHtml(playerName(t.playerId)) + "</strong>", escapeHtml(clubName(t.fromClubId)),
+      escapeHtml(clubName(t.toClubId)), num(t.fee === 0 ? '<span class="text-red">' + formatMoney(0) + "</span>" : formatMoney(t.fee)),
+      escapeHtml(t.agentName), num(formatMoney(t.agentCommission))];
+  }, "No transfers found.");
+  document.getElementById("feeTotal").textContent = formatMoney(sumBy(list, "fee"));
+  document.getElementById("commTotal").textContent = formatMoney(sumBy(list, "agentCommission"));
+}
+document.getElementById("clubFilter").addEventListener("change", drawHistory);
+document.getElementById("search").addEventListener("input", drawHistory);
+drawHistory();
+</script>
+</body>
+</html>

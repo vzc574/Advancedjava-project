@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Director Dashboard | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Club Finance Dashboard</h1>
+    <p id="clubLine"></p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-outline" href="income.html">Add income</a>
+    <a class="btn btn-primary" href="expenses.html">Approvals</a>
+  </div>
+</div>
+
+<div class="cards" id="financeCards"></div>
+<div id="alerts"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Pending approvals</h2><a href="expenses.html">All expenses</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Requested by</th><th class="num">Amount</th></tr></thead>
+        <tbody id="pendingBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Income by source</h2><a href="income.html">Details</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Source</th><th class="num">Amount</th><th>Share</th></tr></thead>
+        <tbody id="sourceBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var clubId = user.clubId;
+
+/* Java later: DirectorDashboardServlet gets these totals with SUM() queries */
+var clubIncomes = incomes.filter(function (i) { return i.clubId === clubId; });
+var clubExpenses = expenses.filter(function (e) { return e.clubId === clubId; });
+var spent = clubExpenses.filter(function (e) { return e.status === "PAID" || e.status === "APPROVED"; });
+var pending = clubExpenses.filter(function (e) { return e.status === "PENDING"; });
+var clubContractIds = contracts.filter(function (c) { return c.clubId === clubId; }).map(function (c) { return c.id; });
+var unpaidWages = wagePayments.filter(function (w) { return w.status === "Unpaid" && clubContractIds.indexOf(w.contractId) >= 0; });
+var unpaidTotal = 0;
+unpaidWages.forEach(function (w) { unpaidTotal += w.amountDue - w.amountPaid; });
+var totalIncome = sumBy(clubIncomes, "amount");
+var totalSpent = sumBy(spent, "amount");
+var balance = totalIncome - totalSpent;
+
+document.getElementById("clubLine").textContent = clubName(clubId) + " - season 2026/27";
+document.getElementById("financeCards").innerHTML =
+  statCard("Total income", formatMoney(totalIncome), clubIncomes.length + " records") +
+  statCard("Total expenses", formatMoney(totalSpent), "Approved + paid", "stat-blue") +
+  statCard("Balance", formatMoney(balance), "Income - expenses", balance < 0 ? "stat-red" : "") +
+  statCard("Pending approvals", pending.length, formatMoney(sumBy(pending, "amount")), pending.length ? "stat-yellow" : "stat-grey") +
+  statCard("Unpaid wages", formatMoney(unpaidTotal), unpaidWages.length + " player-months", unpaidTotal ? "stat-red" : "stat-grey");
+
+var alerts = "";
+if (unpaidTotal) {
+  alerts += '<div class="alert alert-danger"><strong>Unpaid wages:</strong> ' + formatMoney(unpaidTotal) +
+    " owed to players. Unpaid wages for 2+ months are reported to the government automatically.</div>";
+}
+var ending = contracts.filter(function (c) { return c.clubId === clubId && daysUntil(c.endDate) <= 90; });
+if (ending.length) {
+  alerts += '<div class="alert alert-warning"><strong>' + ending.length +
+    ' contracts end within 90 days.</strong> <a href="contracts.html">Review contracts</a>.</div>';
+}
+var overdue = sponsorshipContracts.filter(function (s) {
+  return s.clubId === clubId && s.amountReceived < s.value && daysUntil(s.nextPaymentDate) < 0;
+});
+if (overdue.length) {
+  alerts += '<div class="alert alert-warning"><strong>' + overdue.length + " sponsor payments overdue:</strong> " +
+    overdue.map(function (s) { return escapeHtml(s.sponsorName); }).join(", ") + '. <a href="commercial.html">Commercial</a>.</div>';
+}
+document.getElementById("alerts").innerHTML = alerts;
+
+renderRows("pendingBody", pending, function (e) {
+  return [formatDate(e.date), escapeHtml(e.description), escapeHtml(userName(e.requestedBy)), num(formatMoney(e.amount))];
+}, "Nothing waiting for approval.");
+
+var sources = ["Tickets", "Sponsor", "Government", "TV", "Merchandise"];
+renderRows("sourceBody", sources.map(function (s) {
+  return { source: s, amount: sumBy(clubIncomes.filter(function (i) { return i.source === s; }), "amount") };
+}), function (r) {
+  return [r.source, num(formatMoney(r.amount)), progressBar(totalIncome ? (r.amount / totalIncome) * 100 : 0)];
+});
+</script>
+</body>
+</html>

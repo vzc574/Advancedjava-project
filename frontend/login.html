@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="login-wrap">
+  <div class="login-card">
+    <h1>Sign in</h1>
+    <p class="muted">Use your EPL Manager account. You will be sent to the dashboard for your role.</p>
+    <div id="loginNotice"></div>
+
+    <!-- Java later: LoginServlet checks the username and BCrypt password hash,
+         stores the user in the HttpSession and redirects by role. -->
+    <form id="loginForm" action="LoginServlet" method="post" novalidate>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Login</button>
+      <div class="form-message"></div>
+    </form>
+
+    <div class="demo-users">
+      <p><strong>Demo accounts</strong> (password <code>1234</code>) - click a name to fill the form:</p>
+      <table><tbody id="demoUsers"></tbody></table>
+    </div>
+  </div>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+var notice = document.getElementById("loginNotice");
+
+if (getParam("error") === "login") showMessage(notice, "warning", "Please log in to open that page.");
+if (getParam("error") === "role") showMessage(notice, "danger", "Your account does not have access to that page. Log in with the right account.");
+if (user && !getParam("error")) {
+  showMessage(notice, "info", "You are already logged in as <strong>" + escapeHtml(user.fullName) +
+    '</strong>. <a href="' + DASHBOARDS[user.role] + '">Go to your dashboard</a>.');
+}
+
+/* demo account list (from the users array) */
+var demoNames = ["player1", "manager1", "director1", "finance1", "admin", "gov"];
+var demoList = users.filter(function (u) { return demoNames.indexOf(u.username) >= 0; });
+document.getElementById("demoUsers").innerHTML = demoList.map(function (u) {
+  return '<tr><td><a href="#" data-username="' + u.username + '">' + u.username + "</a></td>" +
+    "<td>" + escapeHtml(u.title) + '</td><td class="muted">' + u.role + "</td></tr>";
+}).join("");
+document.getElementById("demoUsers").addEventListener("click", function (e) {
+  var link = e.target.closest("a[data-username]");
+  if (!link) return;
+  e.preventDefault();
+  document.getElementById("username").value = link.getAttribute("data-username");
+  document.getElementById("password").value = "1234";
+});
+
+/* demo login - the real check happens in LoginServlet */
+handleDemoForm(document.getElementById("loginForm"), function (data) {
+  var found = users.filter(function (u) {
+    return u.username === data.username.trim() && u.password === data.password;
+  })[0];
+  if (!found) return { type: "danger", text: "Wrong username or password." };
+  if (found.status !== "Active") return { type: "danger", text: "This account is not active. Contact your club." };
+  saveCurrentUser(found);
+  CURRENT_USER = found;
+  goTo(DASHBOARDS[found.role]);
+  return { type: "success", text: "Welcome " + escapeHtml(found.fullName) + "..." };
+});
+</script>
+</body>
+</html>

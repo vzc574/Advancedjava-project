@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Dashboard | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 id="welcome">Welcome</h1>
+    <p id="playerMeta"></p>
+  </div>
+</div>
+
+<div id="unpaidAlert"></div>
+
+<div class="cards" id="playerCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Next match</h2><a href="../fixtures.html">All fixtures</a></div>
+    <div class="panel-body" id="nextMatch"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Recent wage payments</h2><a href="player-payments.html">All payments</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Month</th><th class="num">Amount due</th><th>Status</th></tr></thead>
+        <tbody id="recentPayments"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["player"]);
+
+/* Java later: PlayerDashboardServlet loads the player, contract and wage payments for session user */
+var player = findById(players, user.playerId);
+var contract = contractForPlayer(player.id);
+var payments = wagePayments.filter(function (w) { return w.contractId === contract.id; });
+var unpaid = payments.filter(function (w) { return w.status === "Unpaid"; });
+var unpaidTotal = 0;
+unpaid.forEach(function (w) { unpaidTotal += w.amountDue - w.amountPaid; });
+var daysLeft = daysUntil(contract.endDate);
+
+document.getElementById("welcome").textContent = "Welcome, " + player.firstName;
+document.getElementById("playerMeta").textContent = clubName(player.clubId) + " - " + player.position + " - #" + player.jerseyNumber;
+
+if (unpaid.length) {
+  document.getElementById("unpaidAlert").innerHTML =
+    '<div class="alert alert-danger"><strong>Unpaid wages: ' + formatMoney(unpaidTotal) + "</strong> for " +
+    unpaid.map(function (w) { return formatMonth(w.month); }).join(", ") +
+    '. You can <a href="player-complaint.html">report this to the league</a>.</div>';
+}
+
+document.getElementById("playerCards").innerHTML =
+  statCard("Monthly wage", formatMoney(contract.monthlyWage), "Contract #" + contract.id) +
+  statCard("Contract ends", formatDate(contract.endDate), daysLeft + " days left", daysLeft <= 90 ? "stat-yellow" : "stat-blue") +
+  statCard("Unpaid wages", formatMoney(unpaidTotal), unpaid.length + " month(s) unpaid", unpaid.length ? "stat-red" : "") +
+  statCard("Status", badge(player.status), "Registered " + formatDate(player.registeredDate), "stat-grey");
+
+var next = fixtures.filter(function (f) {
+  return f.status === "Scheduled" && (f.homeClubId === player.clubId || f.awayClubId === player.clubId);
+})[0];
+document.getElementById("nextMatch").innerHTML = next
+  ? '<div class="next-match"><div class="muted">Week ' + next.matchWeek + "</div>" +
+    '<div class="teams">' + escapeHtml(clubName(next.homeClubId)) + " vs " + escapeHtml(clubName(next.awayClubId)) + "</div>" +
+    "<div>" + formatDateTime(next.matchDate) + '</div><div class="muted">' + escapeHtml(stadiumName(next.stadiumId)) + "</div>" +
+    '<div class="mt">' + badge(next.homeClubId === player.clubId ? "Home" : "Away", "blue") + "</div></div>"
+  : '<p class="muted">No scheduled matches.</p>';
+
+renderRows("recentPayments", payments.slice(-4).reverse(), function (w) {
+  return [formatMonth(w.month), num(formatMoney(w.amountDue)), badge(w.status)];
+}, "No payments recorded.");
+</script>
+</body>
+</html>

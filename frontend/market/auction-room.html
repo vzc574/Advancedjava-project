@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auction Room | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div id="notFound" class="hidden">
+  <div class="alert alert-danger">Auction not found. <a href="transfer-market.html">Back to the transfer market</a>.</div>
+</div>
+
+<div id="auctionPage">
+  <div class="page-header">
+    <div>
+      <h1 id="auctionTitle">Auction</h1>
+      <p><span class="live-dot" id="liveDot"></span><span id="liveText">Live auction - bids update automatically</span></p>
+    </div>
+    <a class="btn btn-outline" href="transfer-market.html">Back to market</a>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-header"><h2>Player</h2><span id="sellerBadge"></span></div>
+      <div class="panel-body">
+        <div class="club-hero mb">
+          <div class="club-logo large" id="playerInitials"></div>
+          <div>
+            <h2 id="playerName"></h2>
+            <div class="muted" id="playerMeta"></div>
+          </div>
+        </div>
+        <dl class="info-list" id="playerInfo"></dl>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><h2>Current highest bid</h2><span data-end="" id="countdown" class="countdown big"></span></div>
+      <div class="panel-body">
+        <div class="highest-bid" id="highestBid"></div>
+        <p class="muted" id="highestBy"></p>
+        <div id="bidNotice"></div>
+
+        <!-- Real system: BidServlet saves the bid inside a DB transaction and checks the amount again. -->
+        <form id="bidForm" action="BidServlet" method="post" novalidate>
+          <input type="hidden" name="listingId" id="listingId">
+          <input type="hidden" name="biddingClubId" id="biddingClubId">
+          <div class="form-group">
+            <label for="amount">Your bid (ETB)</label>
+            <input type="number" id="amount" name="amount" step="10000" required>
+            <span class="form-hint" id="minHint"></span>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary" id="bidButton">Place bid</button></div>
+          <div class="form-message"></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Bid history</h2><span class="muted small" id="bidCount"></span></div>
+    <div class="panel-body"><ul class="bid-history" id="bidHistory"></ul></div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+/* highest bid of an auction, or null when nobody has bid yet */
+function highestBid(listingId) {
+  var top = null;
+  bids.forEach(function (b) {
+    if (b.listingId === listingId && (!top || b.amount > top.amount)) top = b;
+  });
+  return top;
+}
+function currentPrice(listing) {
+  var top = highestBid(listing.id);
+  return top ? top.amount : listing.startingPrice;
+}
+function auctionEnded(listing) {
+  return listing.status === "Closed" || new Date(listing.endTime) <= new Date();
+}
+/* update every <span data-end="..."> countdown once per second */
+function startCountdowns() {
+  function tick() {
+    document.querySelectorAll("[data-end]").forEach(function (el) {
+      var info = countdownInfo(el.getAttribute("data-end"));
+      el.textContent = info.text;
+      el.className = info.cls + (el.classList.contains("big") ? " big" : "");
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+var user = initPage(["director", "manager"]);
+var listing = findById(transferListings, getParam("id"));
+var MIN_STEP = 10000;
+var lastBidCount = 0;
+
+if (!listing) {
+  document.getElementById("auctionPage").classList.add("hidden");
+  document.getElementById("notFound").classList.remove("hidden");
+} else {
+  var player = findById(players, listing.playerId);
+  var contract = contractForPlayer(player.id);
+  var own = listing.sellingClubId === user.clubId;
+  document.title = "Auction: " + player.firstName + " " + player.lastName + " | EPL Manager";
+  document.getElementById("listingId").value = listing.id;
+  document.getElementById("biddingClubId").value = user.clubId;
+  document.getElementById("countdown").setAttribute("data-end", listing.endTime);
+
+  document.getElementById("auctionTitle").textContent = "Auction #" + listing.id + ": " + player.firstName + " " + player.lastName;
+  document.getElementById("playerInitials").textContent = player.firstName.charAt(0) + player.lastName.charAt(0);
+  document.getElementById("playerName").textContent = player.firstName + " " + player.lastName;
+  document.getElementById("playerMeta").textContent = player.position + " - #" + player.jerseyNumber;
+  document.getElementById("sellerBadge").innerHTML = own ? badge("Your club", "blue") : "";
+  document.getElementById("playerInfo").innerHTML =
+    "<dt>Selling club</dt><dd>" + escapeHtml(clubName(listing.sellingClubId)) + "</dd>" +
+    "<dt>Age</dt><dd>" + calcAge(player.dateOfBirth) + " years</dd>" +
+    "<dt>Nationality</dt><dd>" + escapeHtml(player.nationality) + "</dd>" +
+    "<dt>Status</dt><dd>" + badge(player.status) + "</dd>" +
+    "<dt>Contract ends</dt><dd>" + (contract ? formatDate(contract.endDate) : "-") + "</dd>" +
+    "<dt>Starting price</dt><dd>" + formatMoney(listing.startingPrice) + "</dd>" +
+    "<dt>Auction ends</dt><dd>" + formatDateTime(listing.endTime) + "</dd>";
+
+  drawAuction();
+  startCountdowns();
+
+  /* =================================================================
+     LIVE BIDDING SIMULATION
+     Every few seconds we re-read the bids array and sometimes add a bid
+     from another club so the page feels live.
+     Will use Jakarta WebSocket in the backend: the server pushes each new
+     bid to every open auction room (@ServerEndpoint("/auction/{id}")).
+     ================================================================= */
+  setInterval(function () {
+    if (auctionEnded(listing)) { drawAuction(); return; }
+    if (Math.random() < 0.35) {
+      var others = clubs.filter(function (c) { return c.id !== listing.sellingClubId && c.id !== user.clubId; });
+      var club = others[Math.floor(Math.random() * others.length)];
+      bids.push({ id: bids.length + 1, listingId: listing.id, biddingClubId: club.id,
+        amount: currentPrice(listing) + MIN_STEP * (1 + Math.floor(Math.random() * 5)),
+        bidTime: new Date().toISOString().substring(0, 19) });
+    }
+    drawAuction();
+  }, 6000);
+}
+
+function drawAuction() {
+  var list = bids.filter(function (b) { return b.listingId === listing.id; })
+    .sort(function (a, b) { return b.amount - a.amount; });
+  var top = list[0];
+  var ended = auctionEnded(listing);
+  var minBid = currentPrice(listing) + (top ? MIN_STEP : 0);
+
+  document.getElementById("highestBid").textContent = top ? formatMoney(top.amount) : formatMoney(listing.startingPrice);
+  document.getElementById("highestBy").innerHTML = top
+    ? "by <strong>" + escapeHtml(clubName(top.biddingClubId)) + "</strong>" +
+      (top.biddingClubId === user.clubId ? " " + badge("Winning") : "")
+    : "Starting price - no bids yet";
+  document.getElementById("bidCount").textContent = list.length + " bids";
+  document.getElementById("minHint").textContent = "Minimum bid: " + formatMoney(minBid);
+  document.getElementById("amount").min = minBid;
+
+  var history = document.getElementById("bidHistory");
+  history.innerHTML = list.map(function (b, i) {
+    var isNew = i === 0 && list.length > lastBidCount && lastBidCount > 0;
+    return '<li class="' + (i === 0 ? "top" : "") + (isNew ? " new" : "") + '"><span>' + escapeHtml(clubName(b.biddingClubId)) +
+      (b.biddingClubId === user.clubId ? " (you)" : "") + '<br><span class="small muted">' + formatDateTime(b.bidTime) +
+      "</span></span><strong>" + formatMoney(b.amount) + "</strong></li>";
+  }).join("") || '<li class="muted">No bids yet. Be the first.</li>';
+  lastBidCount = list.length;
+
+  /* who may bid: directors of other clubs, while the auction is open */
+  var reason = "";
+  if (ended) reason = "This auction has ended." + (top ? " Winner: <strong>" + escapeHtml(clubName(top.biddingClubId)) + "</strong> - transfer waits for league approval." : "");
+  else if (listing.sellingClubId === user.clubId) reason = "This is your own club's player - you cannot bid.";
+  else if (user.role !== "director") reason = "Only a club director can place bids. Managers can follow the auction.";
+  document.getElementById("bidNotice").innerHTML = reason ? '<div class="alert alert-' + (ended ? "info" : "warning") + '">' + reason + "</div>" : "";
+  document.getElementById("bidForm").classList.toggle("hidden", !!reason);
+  if (ended) {
+    document.getElementById("liveDot").classList.add("hidden");
+    document.getElementById("liveText").textContent = "Auction closed";
+  }
+}
+
+if (listing) {
+  handleDemoForm(document.getElementById("bidForm"), function (data) {
+    var amount = Number(data.amount);
+    var minBid = currentPrice(listing) + (highestBid(listing.id) ? MIN_STEP : 0);
+    if (auctionEnded(listing)) return { type: "danger", text: "The auction has ended." };
+    if (amount < minBid) return { type: "danger", text: "Your bid must be at least " + formatMoney(minBid) + " (higher than the current bid)." };
+    bids.push({ id: bids.length + 1, listingId: listing.id, biddingClubId: user.clubId, amount: amount,
+      bidTime: new Date().toISOString().substring(0, 19) });
+    drawAuction();
+    document.getElementById("amount").value = "";
+    return { text: "Bid of " + formatMoney(amount) + " placed (demo - BidServlet in the real system)." };
+  });
+}
+</script>
+</body>
+</html>

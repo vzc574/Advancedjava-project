@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expenses & Approvals | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Expenses &amp; Approvals</h1>
+    <p>Spending requests and their approval status</p>
+  </div>
+  <a class="btn btn-primary" href="#newExpense">New spending request</a>
+</div>
+
+<div class="alert alert-info">
+  <strong>Approval rule:</strong> the person who requested a spending <strong>cannot approve it</strong>.
+  Another director must approve or reject. Every decision is written to the audit log.
+</div>
+
+<div class="cards" id="expenseCards"></div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Spending requests</h2>
+    <select id="statusFilter" style="max-width: 180px">
+      <option value="">All statuses</option>
+      <option value="PENDING">PENDING</option>
+      <option value="APPROVED">APPROVED</option>
+      <option value="REJECTED">REJECTED</option>
+      <option value="PAID">PAID</option>
+    </select>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="expenseTable">
+      <thead>
+        <tr><th>Date</th><th>Description</th><th>Category</th><th>Method</th><th class="num">Amount</th>
+          <th>Requested by</th><th>Approved by</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody id="expenseBody"></tbody>
+    </table>
+  </div>
+</section>
+<div id="decisionMessage"></div>
+
+<section class="panel" id="newExpense">
+  <div class="panel-header"><h2>New spending request</h2></div>
+  <div class="panel-body">
+    <form id="expenseForm" action="ExpenseServlet" method="post" novalidate>
+      <input type="hidden" name="clubId" id="clubId">
+      <input type="hidden" name="requestedBy" id="requestedBy">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="description">Description</label>
+          <input type="text" id="description" name="description" maxlength="200" required>
+        </div>
+        <div class="form-group">
+          <label for="category">Category</label>
+          <select id="category" name="category" required>
+            <option value="">Choose category</option>
+            <option>Wages</option><option>Travel</option><option>Accommodation</option><option>Equipment</option>
+            <option>Medical</option><option>Stadium Rent</option><option>Nutrition</option><option>Administration</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="amount">Amount (ETB)</label>
+          <input type="number" id="amount" name="amount" min="1" required>
+        </div>
+        <div class="form-group">
+          <label for="paymentMethod">Payment method</label>
+          <select id="paymentMethod" name="paymentMethod" required>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Cash">Cash</option>
+          </select>
+          <span class="form-hint" id="cashHint"></span>
+        </div>
+        <div class="form-group">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Submit request</button></div>
+      <div class="form-message"></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var clubId = user.clubId;
+document.getElementById("clubId").value = clubId;
+document.getElementById("requestedBy").value = user.id;
+document.getElementById("date").value = DEMO_TODAY;
+
+/* Approve / Reject buttons. Each is a small form posting to ExpenseApprovalServlet.
+   The servlet MUST check again that approvedBy != requestedBy (never trust the browser). */
+function actionCell(e) {
+  var form = function (inner) {
+    return '<form class="inline-form approval-form" action="ExpenseApprovalServlet" method="post">' +
+      '<input type="hidden" name="id" value="' + e.id + '">' + inner + "</form>";
+  };
+  if (e.status === "PENDING") {
+    if (e.requestedBy === user.id) {
+      return '<div class="action-cell"><button class="btn btn-sm btn-primary" disabled>Approve</button>' +
+        '<button class="btn btn-sm btn-danger" disabled>Reject</button></div>' +
+        '<div class="small text-red">You requested this - another director must approve.</div>';
+    }
+    return form('<div class="action-cell"><button type="submit" class="btn btn-sm btn-primary" name="decision" value="APPROVED">Approve</button>' +
+      '<button type="submit" class="btn btn-sm btn-danger" name="decision" value="REJECTED">Reject</button></div>');
+  }
+  if (e.status === "APPROVED") {
+    return form('<button type="submit" class="btn btn-sm btn-outline" name="decision" value="PAID">Mark as paid</button>');
+  }
+  return '<span class="muted small">-</span>';
+}
+
+function drawExpenses() {
+  var mine = expenses.filter(function (e) { return e.clubId === clubId; });
+  var filter = document.getElementById("statusFilter").value;
+  var count = function (s) { return mine.filter(function (e) { return e.status === s; }); };
+
+  document.getElementById("expenseCards").innerHTML =
+    statCard("Pending", count("PENDING").length, formatMoney(sumBy(count("PENDING"), "amount")), "stat-yellow") +
+    statCard("Approved", count("APPROVED").length, formatMoney(sumBy(count("APPROVED"), "amount")), "stat-blue") +
+    statCard("Paid", count("PAID").length, formatMoney(sumBy(count("PAID"), "amount"))) +
+    statCard("Rejected", count("REJECTED").length, formatMoney(sumBy(count("REJECTED"), "amount")), "stat-red");
+
+  renderRows("expenseBody", mine.filter(function (e) { return !filter || e.status === filter; }).slice().reverse(), function (e) {
+    return [formatDate(e.date), escapeHtml(e.description), e.category,
+      e.paymentMethod === "Cash" ? badge("Cash", "yellow") : escapeHtml(e.paymentMethod),
+      num(formatMoney(e.amount)), escapeHtml(userName(e.requestedBy)),
+      e.approvedBy ? escapeHtml(userName(e.approvedBy)) : '<span class="muted">-</span>', badge(e.status), actionCell(e)];
+  }, "No expenses with this status.");
+}
+document.getElementById("statusFilter").addEventListener("change", drawExpenses);
+drawExpenses();
+
+/* demo: handle the approve / reject / paid forms */
+document.getElementById("expenseTable").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var form = ev.target;
+  var expense = findById(expenses, form.querySelector('[name="id"]').value);
+  var decision = ev.submitter.value;
+  if (expense.requestedBy === user.id && decision !== "PAID") {
+    showMessage(document.getElementById("decisionMessage"), "danger", "You cannot approve your own request.");
+    return;
+  }
+  expense.status = decision;
+  if (decision !== "PAID") expense.approvedBy = user.id;
+  drawExpenses();
+  showMessage(document.getElementById("decisionMessage"), decision === "REJECTED" ? "warning" : "success",
+    "Expense #" + expense.id + " is now " + decision + " (demo - ExpenseApprovalServlet in the real system).");
+});
+
+document.getElementById("paymentMethod").addEventListener("change", function () {
+  document.getElementById("cashHint").textContent = this.value === "Cash"
+    ? "Cash payments of ETB 100,000 or more are flagged to the government." : "";
+});
+
+handleDemoForm(document.getElementById("expenseForm"), function (data) {
+  if (Number(data.amount) <= 0) return { type: "danger", text: "Amount must be more than 0." };
+  expenses.push({ id: expenses.length + 1, clubId: clubId, description: data.description, category: data.category,
+    amount: Number(data.amount), paymentMethod: data.paymentMethod, requestedBy: user.id, approvedBy: null,
+    status: "PENDING", date: data.date });
+  document.getElementById("statusFilter").value = "";
+  drawExpenses();
+  document.getElementById("expenseForm").reset();
+  document.getElementById("date").value = DEMO_TODAY;
+  return { text: "Request submitted as PENDING. Another director must approve it (demo)." };
+});
+</script>
+</body>
+</html>

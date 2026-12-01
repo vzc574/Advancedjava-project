@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Away Travel</h1>
+    <p>Trips, hotels, transport and player per diems</p>
+  </div>
+  <a class="btn btn-primary" href="#newTrip">New trip request</a>
+</div>
+
+<div class="cards" id="travelCards"></div>
+<div id="tripList"></div>
+
+<section class="panel" id="newTrip">
+  <div class="panel-header"><h2>New trip booking request</h2><span class="badge badge-yellow">Needs director approval</span></div>
+  <div class="panel-body">
+    <form id="tripForm" action="TripServlet" method="post" novalidate>
+      <input type="hidden" name="clubId" id="clubId">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="fixtureId">Away match</label>
+          <select id="fixtureId" name="fixtureId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="destination">Destination</label>
+          <input type="text" id="destination" name="destination" required>
+        </div>
+        <div class="form-group">
+          <label for="departureDate">Departure date</label>
+          <input type="date" id="departureDate" name="departureDate" required>
+        </div>
+        <div class="form-group">
+          <label for="returnDate">Return date</label>
+          <input type="date" id="returnDate" name="returnDate" required>
+        </div>
+        <div class="form-group">
+          <label for="hotelName">Hotel</label>
+          <input type="text" id="hotelName" name="hotelName" placeholder="e.g. Haile Resort Hawassa" required>
+        </div>
+        <div class="form-group">
+          <label for="nights">Nights</label>
+          <input type="number" id="nights" name="nights" min="1" value="2" required>
+        </div>
+        <div class="form-group">
+          <label for="rooms">Rooms</label>
+          <input type="number" id="rooms" name="rooms" min="1" value="14" required>
+        </div>
+        <div class="form-group">
+          <label for="hotelCost">Hotel cost (ETB)</label>
+          <input type="number" id="hotelCost" name="hotelCost" min="0" step="100" required>
+        </div>
+        <div class="form-group">
+          <label for="type">Transport</label>
+          <select id="type" name="type" required>
+            <option value="Bus">Bus</option>
+            <option value="Flight">Flight</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="provider">Provider</label>
+          <input type="text" id="provider" name="provider" placeholder="e.g. Selam Bus / Ethiopian Airlines" required>
+        </div>
+        <div class="form-group">
+          <label for="transportCost">Transport cost (ETB)</label>
+          <input type="number" id="transportCost" name="transportCost" min="0" step="100" required>
+        </div>
+        <div class="form-group">
+          <label for="dailyAmount">Per diem per player per day (ETB)</label>
+          <input type="number" id="dailyAmount" name="dailyAmount" min="0" step="50" value="1200" required>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Send request</button></div>
+      <div class="form-message"></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["manager"]);
+var clubId = user.clubId;
+document.getElementById("clubId").value = clubId;
+
+function tripCost(t) {
+  return sumBy(hotelBookings.filter(function (h) { return h.tripId === t.id; }), "cost") +
+    sumBy(transportBookings.filter(function (b) { return b.tripId === t.id; }), "cost") +
+    perDiems.filter(function (p) { return p.tripId === t.id; })
+      .reduce(function (s, p) { return s + p.dailyAmount * p.days; }, 0);
+}
+
+function drawTrips() {
+  var myTrips = trips.filter(function (t) { return t.clubId === clubId; }).slice().reverse();
+  var unpaidDiems = perDiems.filter(function (p) {
+    return p.status === "Unpaid" && myTrips.some(function (t) { return t.id === p.tripId; });
+  });
+  var total = 0;
+  myTrips.forEach(function (t) { total += tripCost(t); });
+
+  document.getElementById("travelCards").innerHTML =
+    statCard("Trips this season", myTrips.length) +
+    statCard("Pending approval", myTrips.filter(function (t) { return t.status === "Pending Approval"; }).length, "", "stat-yellow") +
+    statCard("Travel cost", formatMoney(total), "Hotel + transport + per diem", "stat-blue") +
+    statCard("Unpaid per diems", unpaidDiems.length, "player payments", unpaidDiems.length ? "stat-red" : "stat-grey");
+
+  document.getElementById("tripList").innerHTML = myTrips.map(function (t) {
+    var f = findById(fixtures, t.fixtureId);
+    var hotel = hotelBookings.filter(function (h) { return h.tripId === t.id; });
+    var transport = transportBookings.filter(function (b) { return b.tripId === t.id; });
+    var diems = perDiems.filter(function (p) { return p.tripId === t.id; });
+    var rows = "";
+    hotel.forEach(function (h) {
+      rows += "<tr><td>Hotel</td><td>" + escapeHtml(h.hotelName) + "<div class=\"small muted\">" + h.nights + " nights, " +
+        h.rooms + ' rooms</div></td><td class="num">' + formatMoney(h.cost) + "</td><td>" + (h.receiptNo || "-") + "</td><td>" + badge(h.status) + "</td></tr>";
+    });
+    transport.forEach(function (b) {
+      rows += "<tr><td>" + b.type + "</td><td>" + escapeHtml(b.provider) + '</td><td class="num">' + formatMoney(b.cost) +
+        "</td><td>" + (b.receiptNo || "-") + "</td><td>" + badge(b.status) + "</td></tr>";
+    });
+    diems.forEach(function (p) {
+      rows += "<tr><td>Per diem</td><td>" + escapeHtml(playerName(p.playerId)) + '<div class="small muted">' +
+        formatMoney(p.dailyAmount) + " x " + p.days + ' days</div></td><td class="num">' + formatMoney(p.dailyAmount * p.days) +
+        "</td><td>-</td><td>" + badge(p.status) + "</td></tr>";
+    });
+    return '<section class="panel"><div class="panel-header"><div><h2>' + escapeHtml(t.destination) +
+      (f ? " - vs " + escapeHtml(clubName(f.homeClubId)) : "") + '</h2><span class="small muted">' + formatDate(t.departureDate) +
+      " to " + formatDate(t.returnDate) + (f ? " &middot; match " + formatDateTime(f.matchDate) : "") + "</span></div>" +
+      "<div>" + badge(t.status) + ' <strong class="nowrap">' + formatMoney(tripCost(t)) + "</strong></div></div>" +
+      '<div class="panel-body flush table-wrap"><table class="data-table"><thead><tr><th>Item</th><th>Details</th>' +
+      '<th class="num">Cost</th><th>Receipt no.</th><th>Status</th></tr></thead><tbody>' +
+      (rows || '<tr><td class="empty" colspan="5">No bookings yet.</td></tr>') + "</tbody></table></div></section>";
+  }).join("") || '<div class="alert alert-info">No trips recorded.</div>';
+}
+drawTrips();
+
+/* scheduled away matches that have no trip yet */
+var fixtureSelect = document.getElementById("fixtureId");
+var awayMatches = fixtures.filter(function (f) {
+  return f.status === "Scheduled" && f.awayClubId === clubId &&
+    !trips.some(function (t) { return t.fixtureId === f.id; });
+});
+fillSelect(fixtureSelect, awayMatches, function (f) {
+  return "Week " + f.matchWeek + ": at " + clubName(f.homeClubId) + " (" + formatDate(f.matchDate) + ")";
+}, "Choose an away match");
+fixtureSelect.addEventListener("change", function () {
+  var f = findById(fixtures, this.value);
+  if (!f) return;
+  document.getElementById("destination").value = findById(stadiums, f.stadiumId).city;
+  var d = toDate(f.matchDate);
+  var iso = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+  document.getElementById("departureDate").value = iso(new Date(d.getTime() - 2 * 86400000));
+  document.getElementById("returnDate").value = iso(new Date(d.getTime() + 86400000));
+});
+
+handleDemoForm(document.getElementById("tripForm"), function (data) {
+  if (data.returnDate < data.departureDate) return { type: "danger", text: "Return date must be after departure date." };
+  var id = trips.length + 1;
+  trips.push({ id: id, clubId: clubId, fixtureId: Number(data.fixtureId), destination: data.destination,
+    departureDate: data.departureDate, returnDate: data.returnDate, status: "Pending Approval" });
+  hotelBookings.push({ id: hotelBookings.length + 1, tripId: id, hotelName: data.hotelName, nights: Number(data.nights),
+    rooms: Number(data.rooms), cost: Number(data.hotelCost), receiptNo: null, status: "Requested" });
+  transportBookings.push({ id: transportBookings.length + 1, tripId: id, type: data.type, provider: data.provider,
+    cost: Number(data.transportCost), receiptNo: null, status: "Requested" });
+  drawTrips();
+  document.getElementById("tripForm").reset();
+  return { text: "Trip request sent to the director for approval (demo)." };
+});
+</script>
+</body>
+</html>

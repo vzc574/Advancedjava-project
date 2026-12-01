@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Payments | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>My Wage Payments</h1>
+    <p>Every monthly wage the club has recorded for you</p>
+  </div>
+  <div class="form-group">
+    <label for="statusFilter">Status</label>
+    <select id="statusFilter">
+      <option value="">All</option>
+      <option value="Paid">Paid</option>
+      <option value="Late">Late</option>
+      <option value="Unpaid">Unpaid</option>
+    </select>
+  </div>
+</div>
+
+<div id="unpaidAlert"></div>
+<div class="cards" id="paymentCards"></div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Month</th><th class="num">Amount due</th><th class="num">Amount paid</th><th>Payment date</th><th>Status</th></tr>
+      </thead>
+      <tbody id="paymentsBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["player"]);
+var contract = contractForPlayer(user.playerId);
+var payments = wagePayments.filter(function (w) { return w.contractId === contract.id; }).reverse();
+
+function countStatus(s) { return payments.filter(function (w) { return w.status === s; }).length; }
+var unpaidTotal = 0;
+payments.forEach(function (w) { if (w.status === "Unpaid") unpaidTotal += w.amountDue - w.amountPaid; });
+
+document.getElementById("paymentCards").innerHTML =
+  statCard("Paid on time", countStatus("Paid"), "months") +
+  statCard("Paid late", countStatus("Late"), "months", "stat-yellow") +
+  statCard("Unpaid", countStatus("Unpaid"), "months", countStatus("Unpaid") ? "stat-red" : "stat-grey") +
+  statCard("Total unpaid", formatMoney(unpaidTotal), "", unpaidTotal ? "stat-red" : "stat-grey");
+
+if (unpaidTotal) {
+  document.getElementById("unpaidAlert").innerHTML = '<div class="alert alert-danger">You are owed <strong>' +
+    formatMoney(unpaidTotal) + '</strong>. <a href="player-complaint.html">Report unpaid wages to the league</a>.</div>';
+}
+
+function drawPayments() {
+  var status = document.getElementById("statusFilter").value;
+  renderRows("paymentsBody", payments.filter(function (w) { return !status || w.status === status; }), function (w) {
+    return [formatMonth(w.month), num(formatMoney(w.amountDue)), num(formatMoney(w.amountPaid)),
+      formatDate(w.paymentDate), badge(w.status)];
+  }, "No payments with this status.", function (w) {
+    return w.status === "Unpaid" ? "row-danger" : w.status === "Late" ? "row-warning" : "";
+  });
+}
+document.getElementById("statusFilter").addEventListener("change", drawPayments);
+drawPayments();
+</script>
+</body>
+</html>

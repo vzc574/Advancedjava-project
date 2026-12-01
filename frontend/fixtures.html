@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fixtures & Results | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Fixtures &amp; Results</h1>
+    <p>All matches of the 2026/27 season</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <div class="toolbar">
+      <div class="form-group">
+        <label for="clubFilter">Club</label>
+        <select id="clubFilter"></select>
+      </div>
+      <div class="form-group">
+        <label for="weekFilter">Match week</label>
+        <select id="weekFilter"></select>
+      </div>
+      <div class="form-group">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter">
+          <option value="">All</option>
+          <option value="Played">Played</option>
+          <option value="Scheduled">Scheduled</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="fixtureWeeks"></div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+var clubFilter = document.getElementById("clubFilter");
+var weekFilter = document.getElementById("weekFilter");
+var statusFilter = document.getElementById("statusFilter");
+
+fillSelect(clubFilter, clubs, function (c) { return c.name; }, "All clubs");
+var weeks = [];
+fixtures.forEach(function (f) { if (weeks.indexOf(f.matchWeek) < 0) weeks.push(f.matchWeek); });
+weekFilter.innerHTML = '<option value="">All weeks</option>' + weeks.map(function (w) {
+  return '<option value="' + w + '">Week ' + w + "</option>";
+}).join("");
+
+if (getParam("club")) clubFilter.value = getParam("club");
+
+function drawFixtures() {
+  var clubId = Number(clubFilter.value);
+  var week = Number(weekFilter.value);
+  var status = statusFilter.value;
+  var list = fixtures.filter(function (f) {
+    return (!clubId || f.homeClubId === clubId || f.awayClubId === clubId) &&
+      (!week || f.matchWeek === week) && (!status || f.status === status);
+  });
+  var html = "";
+  weeks.forEach(function (w) {
+    var inWeek = list.filter(function (f) { return f.matchWeek === w; });
+    if (!inWeek.length) return;
+    var allPlayed = inWeek.every(function (f) { return f.status === "Played"; });
+    html += '<section class="panel"><div class="panel-header"><h2>Week ' + w + "</h2>" +
+      badge(allPlayed ? "Played" : "Scheduled") + '</div><div class="panel-body"><div class="match-list">' +
+      inWeek.map(matchRowHtml).join("") + "</div></div></section>";
+  });
+  document.getElementById("fixtureWeeks").innerHTML = html || '<div class="alert alert-info">No fixtures match the filter.</div>';
+}
+
+[clubFilter, weekFilter, statusFilter].forEach(function (el) { el.addEventListener("change", drawFixtures); });
+drawFixtures();
+</script>
+</body>
+</html>

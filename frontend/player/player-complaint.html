@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Unpaid Wages | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Report Unpaid Wages</h1>
+    <p>Your report goes directly to the league, not to your club</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>New complaint</h2></div>
+    <div class="panel-body">
+      <div id="owedHint"></div>
+      <form id="complaintForm" action="ComplaintServlet" method="post" novalidate>
+        <input type="hidden" name="playerId" id="playerId">
+        <div class="form-group">
+          <label for="subject">Subject</label>
+          <input type="text" id="subject" name="subject" maxlength="120" placeholder="e.g. Unpaid wage for November 2026" required>
+        </div>
+        <div class="form-group mt">
+          <label for="amountOwed">Amount owed (ETB)</label>
+          <input type="number" id="amountOwed" name="amountOwed" min="0" step="1000" required>
+        </div>
+        <div class="form-group mt">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" placeholder="Which months, what the club told you ..." required></textarea>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-danger">Send to league</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>How it works</h2></div>
+    <div class="panel-body">
+      <ol>
+        <li>Your complaint is saved with status <span class="badge badge-yellow">Open</span>.</li>
+        <li>The league admin checks the wage records of your club: <span class="badge badge-yellow">In Review</span>.</li>
+        <li>The club must pay or explain. Then it is <span class="badge badge-green">Resolved</span>.</li>
+      </ol>
+      <p class="muted small">Your club cannot see who reported until the league starts the review.</p>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2>My complaints</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Subject</th><th>Description</th><th class="num">Amount owed</th><th>Status</th></tr></thead>
+      <tbody id="complaintsBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["player"]);
+var contract = contractForPlayer(user.playerId);
+document.getElementById("playerId").value = user.playerId;
+
+var unpaid = wagePayments.filter(function (w) { return w.contractId === contract.id && w.status === "Unpaid"; });
+var owed = 0;
+unpaid.forEach(function (w) { owed += w.amountDue - w.amountPaid; });
+if (owed) {
+  document.getElementById("owedHint").innerHTML = '<div class="alert alert-warning">The club records show <strong>' +
+    formatMoney(owed) + "</strong> unpaid (" + unpaid.map(function (w) { return formatMonth(w.month); }).join(", ") + ").</div>";
+  document.getElementById("amountOwed").value = owed;
+}
+
+function drawComplaints() {
+  var mine = complaints.filter(function (c) { return c.playerId === user.playerId; });
+  renderRows("complaintsBody", mine.slice().reverse(), function (c) {
+    return [formatDate(c.date), escapeHtml(c.subject), escapeHtml(c.description), num(formatMoney(c.amountOwed)), badge(c.status)];
+  }, "You have not sent any complaints.");
+}
+drawComplaints();
+
+handleDemoForm(document.getElementById("complaintForm"), function (data) {
+  if (Number(data.amountOwed) <= 0) return { type: "danger", text: "Amount owed must be more than 0." };
+  complaints.push({
+    id: complaints.length + 1, playerId: user.playerId, subject: data.subject, description: data.description,
+    amountOwed: Number(data.amountOwed), status: "Open", date: DEMO_TODAY
+  });
+  drawComplaints();
+  document.getElementById("complaintForm").reset();
+  return { text: "Complaint sent to the league (demo - posted to ComplaintServlet in the real system)." };
+});
+</script>
+</body>
+</html>

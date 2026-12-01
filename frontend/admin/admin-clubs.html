@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clubs | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Clubs</h1>
+    <p>Add a new club or edit club details</p>
+  </div>
+  <a class="btn btn-primary" href="#clubFormPanel" id="newClubBtn">Add club</a>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="clubTable">
+      <thead><tr><th>Club</th><th>City</th><th>Stadium</th><th>President</th><th class="num">Founded</th><th class="num">Players</th><th>Status</th><th></th></tr></thead>
+      <tbody id="clubBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="clubFormPanel">
+  <div class="panel-header"><h2 id="formTitle">Add club</h2></div>
+  <div class="panel-body">
+    <form id="clubForm" action="ClubServlet" method="post" novalidate>
+      <input type="hidden" name="id" id="id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name">Club name</label>
+          <input type="text" id="name" name="name" required>
+        </div>
+        <div class="form-group">
+          <label for="shortName">Short name</label>
+          <input type="text" id="shortName" name="shortName" maxlength="3" placeholder="e.g. STG" required>
+        </div>
+        <div class="form-group">
+          <label for="city">City</label>
+          <input type="text" id="city" name="city" required>
+        </div>
+        <div class="form-group">
+          <label for="stadiumId">Home stadium</label>
+          <select id="stadiumId" name="stadiumId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="president">President</label>
+          <input type="text" id="president" name="president" required>
+        </div>
+        <div class="form-group">
+          <label for="foundedYear">Founded year</label>
+          <input type="number" id="foundedYear" name="foundedYear" min="1900" max="2026" required>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save club</button>
+        <button type="button" class="btn btn-outline" id="cancelEdit">Clear</button>
+      </div>
+      <div class="form-message"></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+fillSelect(document.getElementById("stadiumId"), stadiums, function (s) { return s.name + " (" + s.city + ")"; }, "Choose stadium");
+
+function drawClubs() {
+  renderRows("clubBody", clubs, function (c) {
+    var count = players.filter(function (p) { return p.clubId === c.id && p.status !== "Pending" && p.status !== "Rejected"; }).length;
+    return ['<a href="../club.html?id=' + c.id + '">' + escapeHtml(c.name) + "</a>", escapeHtml(c.city), escapeHtml(stadiumName(c.stadiumId)),
+      escapeHtml(c.president), num(c.foundedYear), num(count), badge(c.status),
+      '<button type="button" class="btn btn-sm btn-outline" data-edit="' + c.id + '">Edit</button>'];
+  });
+}
+drawClubs();
+
+function clearForm() {
+  document.getElementById("clubForm").reset();
+  document.getElementById("id").value = "";
+  document.getElementById("formTitle").textContent = "Add club";
+}
+
+document.getElementById("clubTable").addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-edit]");
+  if (!btn) return;
+  var c = findById(clubs, btn.getAttribute("data-edit"));
+  ["id", "name", "shortName", "city", "stadiumId", "president", "foundedYear"].forEach(function (f) {
+    document.getElementById(f).value = c[f];
+  });
+  document.getElementById("formTitle").textContent = "Edit club: " + c.name;
+  document.getElementById("clubFormPanel").scrollIntoView({ behavior: "smooth" });
+});
+document.getElementById("cancelEdit").addEventListener("click", clearForm);
+document.getElementById("newClubBtn").addEventListener("click", clearForm);
+
+handleDemoForm(document.getElementById("clubForm"), function (data) {
+  var year = Number(data.foundedYear);
+  if (year < 1900 || year > 2026) return { type: "danger", text: "Founded year must be between 1900 and 2026." };
+  var duplicate = clubs.some(function (c) {
+    return c.name.toLowerCase() === data.name.trim().toLowerCase() && String(c.id) !== data.id;
+  });
+  if (duplicate) return { type: "danger", text: "A club with this name already exists." };
+  var values = { name: data.name.trim(), shortName: data.shortName.toUpperCase(), city: data.city, stadiumId: Number(data.stadiumId),
+    president: data.president, foundedYear: year };
+  var text;
+  if (data.id) {
+    var c = findById(clubs, data.id);
+    Object.keys(values).forEach(function (k) { c[k] = values[k]; });
+    text = "Club updated (demo).";
+  } else {
+    values.id = clubs.length + 1;
+    values.coachName = "-";
+    values.email = "";
+    values.phone = "";
+    values.status = "Active";
+    clubs.push(values);
+    text = "Club added (demo).";
+  }
+  drawClubs();
+  clearForm();
+  return { text: text };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bids & Listings | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>My Bids &amp; Listings</h1>
+    <p id="clubLine"></p>
+  </div>
+  <a class="btn btn-primary" href="transfer-market.html">Transfer market</a>
+</div>
+
+<div class="cards" id="bidCards"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Our bids</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Player</th><th>Selling club</th><th class="num">Our best bid</th><th class="num">Highest bid</th><th>Status</th><th>Ends</th><th></th></tr></thead>
+      <tbody id="myBidsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Our players on the market</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Player</th><th>Position</th><th class="num">Starting price</th><th class="num">Highest bid</th><th class="num">Bids</th><th>Leading club</th><th>Ends</th><th>Status</th></tr></thead>
+      <tbody id="listingsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>List a player for transfer</h2></div>
+  <div class="panel-body">
+    <form id="listingForm" action="TransferListingServlet" method="post" novalidate>
+      <input type="hidden" name="sellingClubId" id="sellingClubId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="playerId">Player</label>
+          <select id="playerId" name="playerId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="startingPrice">Starting price (ETB)</label>
+          <input type="number" id="startingPrice" name="startingPrice" min="10000" step="10000" required>
+        </div>
+        <div class="form-group">
+          <label for="endTime">Auction ends</label>
+          <input type="datetime-local" id="endTime" name="endTime" required>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="listButton">List player</button></div>
+      <div class="form-message"></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+/* highest bid of an auction, or null when nobody has bid yet */
+function highestBid(listingId) {
+  var top = null;
+  bids.forEach(function (b) {
+    if (b.listingId === listingId && (!top || b.amount > top.amount)) top = b;
+  });
+  return top;
+}
+function currentPrice(listing) {
+  var top = highestBid(listing.id);
+  return top ? top.amount : listing.startingPrice;
+}
+function auctionEnded(listing) {
+  return listing.status === "Closed" || new Date(listing.endTime) <= new Date();
+}
+/* update every <span data-end="..."> countdown once per second */
+function startCountdowns() {
+  function tick() {
+    document.querySelectorAll("[data-end]").forEach(function (el) {
+      var info = countdownInfo(el.getAttribute("data-end"));
+      el.textContent = info.text;
+      el.className = info.cls + (el.classList.contains("big") ? " big" : "");
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+var user = initPage(["director", "manager"]);
+var clubId = user.clubId;
+document.getElementById("clubLine").textContent = clubName(clubId) + " - auctions we bid on and players we sell";
+document.getElementById("sellingClubId").value = clubId;
+
+function draw() {
+  /* our best bid per auction */
+  var mine = {};
+  bids.forEach(function (b) {
+    if (b.biddingClubId === clubId && (!mine[b.listingId] || b.amount > mine[b.listingId].amount)) mine[b.listingId] = b;
+  });
+  var rows = Object.keys(mine).map(function (id) { return mine[id]; });
+  var winning = 0;
+  renderRows("myBidsBody", rows, function (b) {
+    var l = findById(transferListings, b.listingId);
+    var top = highestBid(l.id);
+    var leading = top.biddingClubId === clubId;
+    var ended = auctionEnded(l);
+    if (leading && !ended) winning++;
+    var status = ended ? (leading ? "Won" : "Lost") : (leading ? "Winning" : "Outbid");
+    return [escapeHtml(playerName(l.playerId)), escapeHtml(clubName(l.sellingClubId)), num(formatMoney(b.amount)),
+      num(formatMoney(top.amount)), badge(status, status === "Lost" ? "grey" : ""),
+      '<span data-end="' + l.endTime + '" class="countdown"></span>',
+      '<a class="btn btn-sm btn-outline" href="auction-room.html?id=' + l.id + '">Open</a>'];
+  }, "We have not placed any bids.", function (b) {
+    var top = highestBid(b.listingId);
+    return top.biddingClubId !== clubId && !auctionEnded(findById(transferListings, b.listingId)) ? "row-danger" : "";
+  });
+
+  var listings = transferListings.filter(function (l) { return l.sellingClubId === clubId; });
+  renderRows("listingsBody", listings, function (l) {
+    var p = findById(players, l.playerId);
+    var top = highestBid(l.id);
+    var count = bids.filter(function (b) { return b.listingId === l.id; }).length;
+    return ['<a href="auction-room.html?id=' + l.id + '">' + escapeHtml(playerName(l.playerId)) + "</a>", p.position,
+      num(formatMoney(l.startingPrice)), num(top ? formatMoney(top.amount) : "-"), num(count),
+      top ? escapeHtml(clubName(top.biddingClubId)) : "-", '<span data-end="' + l.endTime + '" class="countdown"></span>',
+      badge(auctionEnded(l) ? "Closed" : "Open", auctionEnded(l) ? "grey" : "green")];
+  }, "No players listed.");
+
+  document.getElementById("bidCards").innerHTML =
+    statCard("Auctions we bid on", rows.length) +
+    statCard("Currently winning", winning, "", "stat-blue") +
+    statCard("Outbid", rows.filter(function (b) {
+      return highestBid(b.listingId).biddingClubId !== clubId && !auctionEnded(findById(transferListings, b.listingId));
+    }).length, "Raise your bid", "stat-red") +
+    statCard("Our listed players", listings.length, "", "stat-yellow");
+
+  var listed = transferListings.map(function (l) { return l.playerId; });
+  fillSelect(document.getElementById("playerId"), players.filter(function (p) {
+    return p.clubId === clubId && p.status === "Active" && listed.indexOf(p.id) < 0;
+  }), function (p) { return p.firstName + " " + p.lastName + " - " + p.position; }, "Choose player");
+}
+draw();
+startCountdowns();
+
+if (user.role !== "director") {
+  document.getElementById("listButton").disabled = true;
+  showMessage(document.querySelector("#listingForm .form-message"), "info", "Only a director can list players for transfer.");
+}
+
+handleDemoForm(document.getElementById("listingForm"), function (data) {
+  if (user.role !== "director") return { type: "danger", text: "Only a director can list players." };
+  if (new Date(data.endTime) <= new Date()) return { type: "danger", text: "The end time must be in the future." };
+  transferListings.push({ id: transferListings.length + 1, playerId: Number(data.playerId), sellingClubId: clubId,
+    startingPrice: Number(data.startingPrice), endTime: data.endTime + ":00", status: "Open" });
+  document.getElementById("listingForm").reset();
+  draw();
+  return { text: "Player listed on the transfer market (demo)." };
+});
+</script>
+</body>
+</html>

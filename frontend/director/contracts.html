@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contracts | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Player Contracts</h1>
+    <p>All contracts registered with the league</p>
+  </div>
+  <div class="toolbar">
+    <div class="form-group">
+      <label for="search">Search</label>
+      <input type="search" id="search" placeholder="Player name">
+    </div>
+    <div class="form-group">
+      <label for="endingOnly">Show</label>
+      <select id="endingOnly">
+        <option value="">All contracts</option>
+        <option value="90">Ending within 90 days</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="cards" id="contractCards"></div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Player</th><th>Position</th><th>Start</th><th>End</th><th class="num">Days left</th>
+          <th class="num">Monthly wage</th><th class="num">Bonus</th><th class="num">Release clause</th><th>Status</th></tr>
+      </thead>
+      <tbody id="contractBody"></tbody>
+    </table>
+  </div>
+</section>
+<p class="small muted"><span class="legend-dot" style="background: var(--yellow-light); border: 1px solid #f3e08a"></span>Contract ends within 90 days</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["director"]);
+var list = contracts.filter(function (c) { return c.clubId === user.clubId; });
+list.sort(function (a, b) { return a.endDate < b.endDate ? -1 : a.endDate > b.endDate ? 1 : 0; });
+var ending = list.filter(function (c) { return daysUntil(c.endDate) <= 90; });
+
+document.getElementById("contractCards").innerHTML =
+  statCard("Active contracts", list.length) +
+  statCard("Monthly wage bill", formatMoney(sumBy(list, "monthlyWage")), "All contracts", "stat-blue") +
+  statCard("Ending within 90 days", ending.length, "Renew or release", ending.length ? "stat-yellow" : "stat-grey");
+
+function drawContracts() {
+  var text = document.getElementById("search").value.toLowerCase();
+  var onlyEnding = document.getElementById("endingOnly").value === "90";
+  renderRows("contractBody", list.filter(function (c) {
+    return playerName(c.playerId).toLowerCase().indexOf(text) >= 0 && (!onlyEnding || daysUntil(c.endDate) <= 90);
+  }), function (c) {
+    var p = findById(players, c.playerId);
+    var days = daysUntil(c.endDate);
+    return [escapeHtml(playerName(c.playerId)), p.position, formatDate(c.startDate), formatDate(c.endDate),
+      num(days <= 90 ? '<span class="text-red">' + days + "</span>" : days), num(formatMoney(c.monthlyWage)),
+      num(formatMoney(c.bonus)), num(formatMoney(c.releaseClause)), badge(days <= 90 ? "Ending soon" : c.status)];
+  }, "No contracts found.", function (c) { return daysUntil(c.endDate) <= 90 ? "row-warning" : ""; });
+}
+document.getElementById("search").addEventListener("input", drawContracts);
+document.getElementById("endingOnly").addEventListener("change", drawContracts);
+drawContracts();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Log | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Audit Log</h1>
+    <p>Every change in the system - read only</p>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  The audit log is written by the backend on every insert, update, delete, approval and login.
+  Nobody can edit or delete it - not even the league admin.
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <div class="toolbar">
+      <div class="form-group" style="flex: 1">
+        <label for="search">Search</label>
+        <input type="search" id="search" placeholder="User, table, value ...">
+      </div>
+      <div class="form-group">
+        <label for="actionFilter">Action</label>
+        <select id="actionFilter"></select>
+      </div>
+      <div class="form-group">
+        <label for="tableFilter">Table</label>
+        <select id="tableFilter"></select>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Entries</h2><span class="muted small" id="countLabel"></span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date / time</th><th>User</th><th>Action</th><th>Table</th><th>Old value</th><th>New value</th></tr></thead>
+      <tbody id="auditBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+
+function uniqueOptions(field, label) {
+  var vals = [];
+  auditLogs.forEach(function (a) { if (vals.indexOf(a[field]) < 0) vals.push(a[field]); });
+  return '<option value="">' + label + "</option>" + vals.sort().map(function (v) { return "<option>" + v + "</option>"; }).join("");
+}
+document.getElementById("actionFilter").innerHTML = uniqueOptions("action", "All actions");
+document.getElementById("tableFilter").innerHTML = uniqueOptions("tableName", "All tables");
+
+var ACTION_COLORS = { INSERT: "blue", UPDATE: "yellow", DELETE: "red", APPROVE: "green", REJECT: "red", LOGIN: "grey" };
+
+function draw() {
+  var text = document.getElementById("search").value.toLowerCase();
+  var action = document.getElementById("actionFilter").value;
+  var table = document.getElementById("tableFilter").value;
+  var list = auditLogs.filter(function (a) {
+    var u = findById(users, a.userId);
+    var hay = [u ? u.fullName + " " + u.username : "", a.action, a.tableName, a.oldValue, a.newValue].join(" ").toLowerCase();
+    return hay.indexOf(text) >= 0 && (!action || a.action === action) && (!table || a.tableName === table);
+  });
+  document.getElementById("countLabel").textContent = list.length + " of " + auditLogs.length + " entries";
+  renderRows("auditBody", list, function (a) {
+    var u = findById(users, a.userId);
+    return ['<span class="nowrap">' + formatDateTime(a.timestamp) + "</span>",
+      (u ? escapeHtml(u.fullName) + '<div class="small muted">' + escapeHtml(u.username) + "</div>" : "-"),
+      badge(a.action, ACTION_COLORS[a.action]), "<code>" + escapeHtml(a.tableName) + "</code>",
+      a.oldValue ? "<code>" + escapeHtml(a.oldValue) + "</code>" : '<span class="muted">-</span>',
+      a.newValue ? "<code>" + escapeHtml(a.newValue) + "</code>" : '<span class="muted">-</span>'];
+  }, "No entries match your search.", function (a) { return a.action === "DELETE" ? "row-danger" : ""; });
+}
+document.getElementById("search").addEventListener("input", draw);
+document.getElementById("actionFilter").addEventListener("change", draw);
+document.getElementById("tableFilter").addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>

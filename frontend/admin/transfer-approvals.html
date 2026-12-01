@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transfer Approvals | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Transfer Approvals</h1>
+    <p>Every transfer must be approved by the league before the player can play</p>
+  </div>
+</div>
+
+<div class="cards" id="transferCards"></div>
+<div id="decisionMessage"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Pending transfers</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="transferTable">
+      <thead><tr><th>Date</th><th>Player</th><th>From</th><th>To</th><th class="num">Fee</th><th>Agent</th><th class="num">Commission</th><th>Warnings</th><th>Decision</th></tr></thead>
+      <tbody id="pendingBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Registered agents</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Licence</th><th>Phone</th><th>Status</th></tr></thead>
+      <tbody id="agentBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+
+function agentRegistered(name) {
+  return agents.some(function (a) { return a.fullName === name && a.status === "Registered"; });
+}
+
+function warnings(t) {
+  var w = [];
+  if (t.fee === 0) w.push("Transfer fee is ETB 0");
+  if (!agentRegistered(t.agentName)) w.push("Agent \"" + t.agentName + "\" is not registered");
+  if (t.fee > 0 && t.agentCommission > t.fee * 0.1) w.push("Commission is over 10% of the fee");
+  return w;
+}
+
+function draw() {
+  var pending = transfers.filter(function (t) { return t.status === "Pending"; });
+  var flagged = pending.filter(function (t) { return warnings(t).length; });
+  document.getElementById("transferCards").innerHTML =
+    statCard("Pending", pending.length, formatMoney(sumBy(pending, "fee")) + " in fees", "stat-yellow") +
+    statCard("With warnings", flagged.length, "Check carefully", flagged.length ? "stat-red" : "stat-grey") +
+    statCard("Approved this season", transfers.filter(function (t) { return t.status === "Approved"; }).length) +
+    statCard("Rejected", transfers.filter(function (t) { return t.status === "Rejected"; }).length, "", "stat-grey");
+
+  renderRows("pendingBody", pending, function (t) {
+    var w = warnings(t);
+    return [formatDate(t.date), "<strong>" + escapeHtml(playerName(t.playerId)) + "</strong>", escapeHtml(clubName(t.fromClubId)),
+      escapeHtml(clubName(t.toClubId)), num(t.fee === 0 ? '<span class="text-red">' + formatMoney(0) + "</span>" : formatMoney(t.fee)),
+      escapeHtml(t.agentName) + (agentRegistered(t.agentName) ? "" : "<br>" + badge("Unregistered", "red")),
+      num(formatMoney(t.agentCommission)),
+      w.length ? w.map(function (x) { return '<div class="small text-red">&#9888; ' + escapeHtml(x) + "</div>"; }).join("") : badge("OK", "green"),
+      '<form class="inline-form" action="TransferApprovalServlet" method="post"><input type="hidden" name="id" value="' + t.id + '">' +
+      '<div class="action-cell"><button type="submit" class="btn btn-sm btn-primary" name="decision" value="Approved">Approve</button>' +
+      '<button type="submit" class="btn btn-sm btn-danger" name="decision" value="Rejected">Reject</button></div></form>'];
+  }, "No transfers waiting for approval.", function (t) { return warnings(t).length ? "row-warning" : ""; });
+
+  renderRows("agentBody", agents, function (a) {
+    return [escapeHtml(a.fullName), "<code>" + a.licenseNo + "</code>", a.phone, badge(a.status)];
+  });
+}
+draw();
+
+document.getElementById("transferTable").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var t = findById(transfers, e.target.querySelector('[name="id"]').value);
+  var decision = e.submitter.value;
+  if (decision === "Approved" && warnings(t).length &&
+      !window.confirm("This transfer has warnings:\n- " + warnings(t).join("\n- ") + "\n\nApprove anyway?")) {
+    return;
+  }
+  t.status = decision;
+  if (decision === "Approved") findById(players, t.playerId).clubId = t.toClubId;
+  draw();
+  showMessage(document.getElementById("decisionMessage"), decision === "Approved" ? "success" : "warning",
+    "Transfer of " + escapeHtml(playerName(t.playerId)) + " " + decision.toLowerCase() + " (demo - TransferApprovalServlet in the real system).");
+});
+</script>
+</body>
+</html>

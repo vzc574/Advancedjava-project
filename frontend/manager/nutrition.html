@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nutrition | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Nutrition</h1>
+    <p>Weekly meal plan for the first-team squad</p>
+  </div>
+</div>
+
+<div class="cards" id="nutritionCards"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Weekly meal plan</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Day</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th class="num">Cost per player</th><th class="num">Cost for squad</th></tr></thead>
+      <tbody id="mealBody"></tbody>
+      <tfoot><tr><td colspan="4">Week total</td><td class="num" id="weekPerPlayer"></td><td class="num" id="weekSquad"></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Season food budget</h2></div>
+  <div class="panel-body" id="foodBudget"></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["manager"]);
+var clubId = user.clubId;
+var plan = mealPlans.filter(function (m) { return m.clubId === clubId; });
+var squadSize = players.filter(function (p) {
+  return p.clubId === clubId && p.status !== "Pending" && p.status !== "Rejected";
+}).length;
+var weekPerPlayer = sumBy(plan, "costPerPlayer");
+var budget = budgets.filter(function (b) { return b.clubId === clubId && b.category === "Nutrition"; })[0];
+
+document.getElementById("nutritionCards").innerHTML =
+  statCard("Squad size", squadSize, "players fed") +
+  statCard("Average per player per day", formatMoney(plan.length ? weekPerPlayer / plan.length : 0), "", "stat-blue") +
+  statCard("Weekly food cost", formatMoney(weekPerPlayer * squadSize), "Whole squad", "stat-yellow") +
+  statCard("Food budget used", budget ? formatMoney(budget.actualAmount) : "-",
+    budget ? "of " + formatMoney(budget.plannedAmount) + " planned" : "", "stat-grey");
+
+renderRows("mealBody", plan, function (m) {
+  return ["<strong>" + m.day + "</strong>", escapeHtml(m.breakfast), escapeHtml(m.lunch), escapeHtml(m.dinner),
+    num(formatMoney(m.costPerPlayer)), num(formatMoney(m.costPerPlayer * squadSize))];
+}, "No meal plan yet.");
+document.getElementById("weekPerPlayer").textContent = formatMoney(weekPerPlayer);
+document.getElementById("weekSquad").textContent = formatMoney(weekPerPlayer * squadSize);
+
+if (budget) {
+  var pct = (budget.actualAmount / budget.plannedAmount) * 100;
+  document.getElementById("foodBudget").innerHTML =
+    "<p>Season " + budget.season + ": <strong>" + formatMoney(budget.actualAmount) + "</strong> used of " +
+    formatMoney(budget.plannedAmount) + " planned. Remaining: <strong>" +
+    formatMoney(budget.plannedAmount - budget.actualAmount) + "</strong>.</p>" +
+    progressBar(pct, pct > 100 ? "red" : pct > 80 ? "yellow" : "");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Dashboard | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Team Dashboard</h1>
+    <p id="clubLine"></p>
+  </div>
+  <a class="btn btn-primary" href="squad.html">View squad</a>
+</div>
+
+<div class="cards" id="managerCards"></div>
+<div id="stockAlert"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Upcoming match</h2><a href="../fixtures.html">Fixtures</a></div>
+    <div class="panel-body" id="upcomingMatch"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Next away trip</h2><a href="travel.html">Travel</a></div>
+    <div class="panel-body" id="nextTrip"></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Injured and suspended players</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Player</th><th>Position</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody id="unavailableBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["manager"]);
+var clubId = user.clubId;
+var squad = players.filter(function (p) { return p.clubId === clubId && p.status !== "Pending" && p.status !== "Rejected"; });
+var injured = squad.filter(function (p) { return p.status === "Injured"; });
+var suspended = squad.filter(function (p) { return p.status === "Suspended"; });
+var lowStock = inventoryItems.filter(function (i) { return i.clubId === clubId && i.quantity < i.minQuantity; });
+
+document.getElementById("clubLine").textContent = clubName(clubId) + " - " + user.title;
+document.getElementById("managerCards").innerHTML =
+  statCard("Squad size", squad.length, "Registered players") +
+  statCard("Available", squad.length - injured.length - suspended.length, "Fit and eligible", "stat-blue") +
+  statCard("Injured", injured.length, "", injured.length ? "stat-yellow" : "stat-grey") +
+  statCard("Suspended", suspended.length, "", suspended.length ? "stat-red" : "stat-grey");
+
+if (lowStock.length) {
+  document.getElementById("stockAlert").innerHTML = '<div class="alert alert-warning"><strong>' + lowStock.length +
+    ' items are low in stock</strong> (' + lowStock.map(function (i) { return escapeHtml(i.itemName); }).join(", ") +
+    '). <a href="inventory.html">Open inventory</a>.</div>';
+}
+
+var next = fixtures.filter(function (f) {
+  return f.status === "Scheduled" && (f.homeClubId === clubId || f.awayClubId === clubId);
+})[0];
+document.getElementById("upcomingMatch").innerHTML = next
+  ? '<div class="next-match"><div class="muted">Week ' + next.matchWeek + '</div><div class="teams">' +
+    escapeHtml(clubName(next.homeClubId)) + " vs " + escapeHtml(clubName(next.awayClubId)) + "</div><div>" +
+    formatDateTime(next.matchDate) + '</div><div class="muted">' + escapeHtml(stadiumName(next.stadiumId)) + "</div></div>"
+  : '<p class="muted">No scheduled matches.</p>';
+
+var trip = trips.filter(function (t) { return t.clubId === clubId && t.status !== "Completed"; })[0];
+document.getElementById("nextTrip").innerHTML = trip
+  ? '<dl class="info-list"><dt>Destination</dt><dd>' + escapeHtml(trip.destination) + "</dd><dt>Departure</dt><dd>" +
+    formatDate(trip.departureDate) + "</dd><dt>Return</dt><dd>" + formatDate(trip.returnDate) + "</dd><dt>Status</dt><dd>" +
+    badge(trip.status) + "</dd></dl>"
+  : '<p class="muted">No upcoming trips.</p>';
+
+/* reason for suspension from discipline records */
+function suspensionNote(p) {
+  var recs = disciplineRecords.filter(function (d) { return d.playerId === p.id && d.suspensionMatches > 0; });
+  if (!recs.length) return "-";
+  var last = recs[recs.length - 1];
+  return (last.cardType === "Red" ? "Red card" : "5 yellow cards") + " - " + last.suspensionMatches + " match ban";
+}
+renderRows("unavailableBody", injured.concat(suspended), function (p) {
+  return [p.jerseyNumber, escapeHtml(p.firstName + " " + p.lastName), p.position, badge(p.status),
+    p.status === "Suspended" ? suspensionNote(p) : "Medical team follow-up"];
+}, "All players are available.");
+</script>
+</body>
+</html>

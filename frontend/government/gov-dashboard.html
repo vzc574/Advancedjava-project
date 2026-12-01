@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Government Dashboard | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Government Oversight</h1>
+    <p>Public money given to clubs and how it is spent - season 2026/27</p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-outline" href="gov-funding.html">Record funding</a>
+    <a class="btn btn-danger" href="gov-reports.html">View alerts</a>
+  </div>
+</div>
+
+<div class="cards" id="govCards"></div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>All clubs</h2>
+    <select id="flagFilter" style="max-width: 200px">
+      <option value="">All clubs</option>
+      <option value="flag">Only clubs with warnings</option>
+    </select>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Club</th><th class="num">Government money</th><th class="num">Total income</th><th class="num">Total spent</th>
+          <th class="num">Balance</th><th class="num">Unpaid wages</th><th>Warning</th><th></th></tr>
+      </thead>
+      <tbody id="clubBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+/* club totals: government money, income, spent (approved + paid) */
+function clubTotals(clubId) {
+  var gov = sumBy(governmentFunding.filter(function (g) { return g.clubId === clubId; }), "amount");
+  var income = sumBy(incomes.filter(function (i) { return i.clubId === clubId; }), "amount");
+  var spent = sumBy(expenses.filter(function (e) {
+    return e.clubId === clubId && (e.status === "PAID" || e.status === "APPROVED");
+  }), "amount");
+  return { gov: gov, income: income, spent: spent, balance: income - spent };
+}
+
+/* list of suspicious activity. Each alert: { clubId, type, title, details, amount, date } */
+var LARGE_CASH = 100000;
+function findAlerts() {
+  var alerts = [];
+  expenses.forEach(function (e) {
+    if (e.approvedBy && e.approvedBy === e.requestedBy) {
+      alerts.push({ clubId: e.clubId, type: "Self-approved expense", amount: e.amount, date: e.date,
+        title: e.description, details: "Requested and approved by " + userName(e.requestedBy) });
+    }
+    if (e.paymentMethod === "Cash" && e.amount >= LARGE_CASH && e.status !== "REJECTED") {
+      alerts.push({ clubId: e.clubId, type: "Large cash expense", amount: e.amount, date: e.date,
+        title: e.description, details: "Cash payment, status " + e.status + ", requested by " + userName(e.requestedBy) });
+    }
+  });
+  contracts.forEach(function (c) {
+    var unpaid = wagePayments.filter(function (w) { return w.contractId === c.id && w.status === "Unpaid"; });
+    if (unpaid.length >= 2) {
+      alerts.push({ clubId: c.clubId, type: "Unpaid wages 2+ months", amount: sumBy(unpaid, "amountDue") - sumBy(unpaid, "amountPaid"),
+        date: unpaid[unpaid.length - 1].month + "-28", title: playerName(c.playerId),
+        details: unpaid.length + " months unpaid: " + unpaid.map(function (w) { return formatMonth(w.month); }).join(", ") });
+    }
+  });
+  transfers.forEach(function (t) {
+    if (t.fee === 0 && t.status !== "Rejected") {
+      alerts.push({ clubId: t.fromClubId, type: "Transfer with 0 fee", amount: 0, date: t.date,
+        title: playerName(t.playerId) + " to " + clubName(t.toClubId),
+        details: "Agent: " + t.agentName + ", status " + t.status });
+    }
+  });
+  sponsorshipContracts.forEach(function (s) {
+    if (s.amountReceived < s.value && daysUntil(s.nextPaymentDate) < 0) {
+      alerts.push({ clubId: s.clubId, type: "Sponsor payment not received", amount: s.value - s.amountReceived,
+        date: s.nextPaymentDate, title: s.sponsorName + " (" + s.type + ")",
+        details: "Payment due " + formatDate(s.nextPaymentDate) + ", received " + formatMoney(s.amountReceived) + " of " + formatMoney(s.value) });
+    }
+  });
+  return alerts;
+}
+var ALERT_TYPES = ["Self-approved expense", "Large cash expense", "Unpaid wages 2+ months", "Transfer with 0 fee", "Sponsor payment not received"];
+
+var user = initPage(["government"]);
+var alerts = findAlerts();
+
+var rows = clubs.map(function (c) {
+  var t = clubTotals(c.id);
+  var ids = contracts.filter(function (x) { return x.clubId === c.id; }).map(function (x) { return x.id; });
+  var unpaid = wagePayments.filter(function (w) { return w.status === "Unpaid" && ids.indexOf(w.contractId) >= 0; });
+  t.unpaid = sumBy(unpaid, "amountDue") - sumBy(unpaid, "amountPaid");
+  t.club = c;
+  t.alerts = alerts.filter(function (a) { return a.clubId === c.id; });
+  return t;
+});
+
+var flagged = rows.filter(function (r) { return r.alerts.length || r.balance < 0; });
+document.getElementById("govCards").innerHTML =
+  statCard("Government money given", formatMoney(sumBy(rows, "gov")), governmentFunding.length + " payments to " + clubs.length + " clubs") +
+  statCard("Total spent by clubs", formatMoney(sumBy(rows, "spent")), "Approved + paid expenses", "stat-blue") +
+  statCard("Unpaid player wages", formatMoney(sumBy(rows, "unpaid")), "All clubs", "stat-yellow") +
+  statCard("Clubs with warnings", flagged.length, alerts.length + " alerts in total", flagged.length ? "stat-red" : "stat-grey");
+
+function draw() {
+  var onlyFlag = document.getElementById("flagFilter").value === "flag";
+  renderRows("clubBody", rows.filter(function (r) { return !onlyFlag || r.alerts.length || r.balance < 0; }), function (r) {
+    var flag = r.alerts.length || r.balance < 0;
+    var types = [];
+    r.alerts.forEach(function (a) { if (types.indexOf(a.type) < 0) types.push(a.type); });
+    if (r.balance < 0) types.push("Spent more than income");
+    return ["<strong>" + escapeHtml(r.club.name) + '</strong><div class="small muted">' + escapeHtml(r.club.city) + "</div>",
+      num(formatMoney(r.gov)), num(formatMoney(r.income)), num(formatMoney(r.spent)),
+      num(r.balance < 0 ? '<span class="text-red">' + formatMoney(r.balance) + "</span>" : formatMoney(r.balance)),
+      num(r.unpaid ? '<span class="text-red">' + formatMoney(r.unpaid) + "</span>" : "-"),
+      flag ? badge("Warning", "red") +
+        '<div class="small muted">' + escapeHtml(types.join(", ")) + "</div>" : badge("OK", "green"),
+      '<a class="btn btn-sm btn-outline" href="gov-club-finance.html?id=' + r.club.id + '">Finance</a>'];
+  }, "No clubs.", function (r) { return r.alerts.length || r.balance < 0 ? "row-danger" : ""; });
+}
+document.getElementById("flagFilter").addEventListener("change", draw);
+draw();
+</script>
+</body>
+</html>

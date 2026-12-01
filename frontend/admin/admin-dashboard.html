@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>League Administration</h1>
+    <p>Ethiopian Premier League 2026/27</p>
+  </div>
+</div>
+
+<div class="cards" id="adminCards"></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Pending registrations</h2><a href="player-approvals.html">Review</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Player</th><th>Club</th><th>Position</th><th>Registered</th></tr></thead>
+        <tbody id="pendingPlayers"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Pending transfers</h2><a href="transfer-approvals.html">Review</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Player</th><th>From - To</th><th class="num">Fee</th></tr></thead>
+        <tbody id="pendingTransfers"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Player complaints (unpaid wages)</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Player</th><th>Club</th><th>Subject</th><th class="num">Amount owed</th><th>Status</th></tr></thead>
+      <tbody id="complaintBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+var registered = players.filter(function (p) { return p.status !== "Pending" && p.status !== "Rejected"; });
+var pendingPlayers = players.filter(function (p) { return p.status === "Pending"; });
+var pendingTransfers = transfers.filter(function (t) { return t.status === "Pending"; });
+var openComplaints = complaints.filter(function (c) { return c.status !== "Resolved"; });
+
+document.getElementById("adminCards").innerHTML =
+  statCard("Clubs", clubs.length, "Active in 2026/27") +
+  statCard("Registered players", registered.length, "", "stat-blue") +
+  statCard("Pending registrations", pendingPlayers.length, "Need approval", pendingPlayers.length ? "stat-yellow" : "stat-grey") +
+  statCard("Pending transfers", pendingTransfers.length, "Need approval", pendingTransfers.length ? "stat-yellow" : "stat-grey") +
+  statCard("Open complaints", openComplaints.length, "From players", openComplaints.length ? "stat-red" : "stat-grey");
+
+renderRows("pendingPlayers", pendingPlayers, function (p) {
+  return [escapeHtml(p.firstName + " " + p.lastName), escapeHtml(clubName(p.clubId)), p.position, formatDate(p.registeredDate)];
+}, "No pending registrations.");
+
+renderRows("pendingTransfers", pendingTransfers, function (t) {
+  return [escapeHtml(playerName(t.playerId)), escapeHtml(clubName(t.fromClubId)) + " &rarr; " + escapeHtml(clubName(t.toClubId)),
+    num(t.fee === 0 ? '<span class="text-red">' + formatMoney(0) + "</span>" : formatMoney(t.fee))];
+}, "No pending transfers.");
+
+renderRows("complaintBody", complaints.slice().reverse(), function (c) {
+  var p = findById(players, c.playerId);
+  return [formatDate(c.date), escapeHtml(playerName(c.playerId)), escapeHtml(clubName(p.clubId)), escapeHtml(c.subject),
+    num(formatMoney(c.amountOwed)), badge(c.status)];
+}, "No complaints.", function (c) { return c.status === "Open" ? "row-warning" : ""; });
+</script>
+</body>
+</html>

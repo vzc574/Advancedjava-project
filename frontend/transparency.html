@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transparency | EPL Manager</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Public Transparency</h1>
+    <p>How much public money each club received and how much it spent - season 2026/27</p>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  Only totals are shown here. Detailed income and expense records are checked by the league and the
+  government auditor. Spent = expenses that are approved or paid.
+</div>
+
+<div class="cards" id="transparencyCards"></div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Per club</h2>
+    <input type="search" id="search" placeholder="Search club" style="max-width: 240px">
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Club</th><th>City</th><th class="num">Government money</th><th class="num">Total income</th>
+          <th class="num">Total spent</th><th>Spent of income</th>
+        </tr>
+      </thead>
+      <tbody id="transparencyBody"></tbody>
+      <tfoot>
+        <tr><td colspan="2">League total</td><td class="num" id="totGov"></td><td class="num" id="totIncome"></td><td class="num" id="totSpent"></td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+var user = initPage("public");
+
+/* Java later: TransparencyServlet uses one SQL query with SUM() ... GROUP BY club_id */
+var summary = clubs.map(function (c) {
+  var gov = sumBy(governmentFunding.filter(function (g) { return g.clubId === c.id; }), "amount");
+  var income = sumBy(incomes.filter(function (i) { return i.clubId === c.id; }), "amount");
+  var spent = sumBy(expenses.filter(function (e) {
+    return e.clubId === c.id && (e.status === "PAID" || e.status === "APPROVED");
+  }), "amount");
+  return { club: c, gov: gov, income: income, spent: spent };
+});
+
+var totGov = sumBy(summary, "gov"), totIncome = sumBy(summary, "income"), totSpent = sumBy(summary, "spent");
+document.getElementById("transparencyCards").innerHTML =
+  statCard("Government money to clubs", formatMoney(totGov), "All 16 clubs") +
+  statCard("Total club income", formatMoney(totIncome), "Tickets, sponsors, TV, government, merchandise", "stat-blue") +
+  statCard("Total spent", formatMoney(totSpent), "Approved and paid expenses", "stat-yellow");
+document.getElementById("totGov").textContent = formatMoney(totGov);
+document.getElementById("totIncome").textContent = formatMoney(totIncome);
+document.getElementById("totSpent").textContent = formatMoney(totSpent);
+
+function drawTable(text) {
+  text = (text || "").toLowerCase();
+  renderRows("transparencyBody", summary.filter(function (s) {
+    return s.club.name.toLowerCase().indexOf(text) >= 0;
+  }), function (s) {
+    var pct = s.income ? (s.spent / s.income) * 100 : 0;
+    return ['<a href="club.html?id=' + s.club.id + '">' + escapeHtml(s.club.name) + "</a>", escapeHtml(s.club.city),
+      num(formatMoney(s.gov)), num(formatMoney(s.income)), num(formatMoney(s.spent)),
+      progressBar(pct, pct > 90 ? "red" : pct > 70 ? "yellow" : "")];
+  });
+}
+drawTable("");
+document.getElementById("search").addEventListener("input", function () { drawTable(this.value); });
+</script>
+</body>
+</html>

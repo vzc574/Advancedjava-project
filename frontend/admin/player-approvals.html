@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Approvals | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Player Registrations</h1>
+    <p>New players registered by clubs - approve or reject</p>
+  </div>
+</div>
+
+<div class="cards" id="approvalCards"></div>
+<div id="decisionMessage"></div>
+
+<section class="panel">
+  <div class="panel-header"><h2>Waiting for approval</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="approvalTable">
+      <thead><tr><th>Registered</th><th>Player</th><th>Club</th><th>Position</th><th>Date of birth</th><th>National ID</th><th>Checks</th><th>Decision</th></tr></thead>
+      <tbody id="pendingBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2>Decided in this session</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Player</th><th>Club</th><th>Decision</th></tr></thead>
+      <tbody id="decidedBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+var decided = [];
+
+/* simple data checks shown to the admin (the servlet repeats them) */
+function checks(p) {
+  var notes = [];
+  var age = calcAge(p.dateOfBirth);
+  if (age < 16) notes.push(badge("Under 16", "red"));
+  var same = players.filter(function (x) { return x.nationalId === p.nationalId && x.id !== p.id; });
+  if (same.length) notes.push(badge("Duplicate ID", "red"));
+  var numberTaken = players.some(function (x) {
+    return x.clubId === p.clubId && x.id !== p.id && x.jerseyNumber === p.jerseyNumber && x.status !== "Pending";
+  });
+  if (numberTaken) notes.push(badge("Shirt #" + p.jerseyNumber + " taken", "yellow"));
+  return notes.length ? notes.join(" ") : badge("OK", "green");
+}
+
+function draw() {
+  var pending = players.filter(function (p) { return p.status === "Pending"; });
+  document.getElementById("approvalCards").innerHTML =
+    statCard("Waiting", pending.length, "registrations", pending.length ? "stat-yellow" : "stat-grey") +
+    statCard("Approved today", decided.filter(function (d) { return d.decision === "Approved"; }).length) +
+    statCard("Rejected today", decided.filter(function (d) { return d.decision === "Rejected"; }).length, "", "stat-red");
+
+  renderRows("pendingBody", pending, function (p) {
+    return [formatDate(p.registeredDate), "<strong>" + escapeHtml(p.firstName + " " + p.lastName) + '</strong><div class="small muted">' +
+      escapeHtml(p.nationality) + " &middot; #" + p.jerseyNumber + "</div>", escapeHtml(clubName(p.clubId)), p.position,
+      formatDate(p.dateOfBirth) + " (" + calcAge(p.dateOfBirth) + ")", "<code>" + escapeHtml(p.nationalId) + "</code>", checks(p),
+      '<form class="inline-form" action="PlayerApprovalServlet" method="post"><input type="hidden" name="id" value="' + p.id + '">' +
+      '<div class="action-cell"><button type="submit" class="btn btn-sm btn-primary" name="decision" value="Approved">Approve</button>' +
+      '<button type="submit" class="btn btn-sm btn-danger" name="decision" value="Rejected">Reject</button></div></form>'];
+  }, "No registrations waiting. All done!");
+
+  renderRows("decidedBody", decided, function (d) {
+    return [escapeHtml(playerName(d.id)), escapeHtml(clubName(findById(players, d.id).clubId)), badge(d.decision)];
+  }, "Nothing decided yet.");
+}
+draw();
+
+document.getElementById("approvalTable").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var p = findById(players, e.target.querySelector('[name="id"]').value);
+  var decision = e.submitter.value;
+  p.status = decision === "Approved" ? "Active" : "Rejected";
+  decided.push({ id: p.id, decision: decision });
+  draw();
+  showMessage(document.getElementById("decisionMessage"), decision === "Approved" ? "success" : "warning",
+    escapeHtml(p.firstName + " " + p.lastName) + " " + decision.toLowerCase() + " (demo - PlayerApprovalServlet in the real system).");
+});
+</script>
+</body>
+</html>

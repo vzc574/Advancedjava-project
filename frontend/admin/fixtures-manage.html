@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Fixtures | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1>Fixtures &amp; Results</h1>
+    <p>Create fixtures and enter results of played matches</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2>Create fixture</h2></div>
+    <div class="panel-body">
+      <form id="fixtureForm" action="FixtureServlet" method="post" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="matchWeek">Match week</label>
+            <input type="number" id="matchWeek" name="matchWeek" min="1" max="30" required>
+          </div>
+          <div class="form-group">
+            <label for="matchDate">Date and time</label>
+            <input type="datetime-local" id="matchDate" name="matchDate" required>
+          </div>
+          <div class="form-group">
+            <label for="homeClubId">Home club</label>
+            <select id="homeClubId" name="homeClubId" required></select>
+          </div>
+          <div class="form-group">
+            <label for="awayClubId">Away club</label>
+            <select id="awayClubId" name="awayClubId" required></select>
+          </div>
+          <div class="form-group full">
+            <label for="stadiumId">Stadium</label>
+            <select id="stadiumId" name="stadiumId" required></select>
+            <span class="form-hint">Filled with the home club's stadium.</span>
+          </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Create fixture</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Enter result</h2></div>
+    <div class="panel-body">
+      <form id="resultForm" action="FixtureResultServlet" method="post" novalidate>
+        <div class="form-group">
+          <label for="id">Match</label>
+          <select id="id" name="id" required></select>
+        </div>
+        <div class="form-grid mt">
+          <div class="form-group">
+            <label for="homeScore" id="homeLabel">Home goals</label>
+            <input type="number" id="homeScore" name="homeScore" min="0" max="20" required>
+          </div>
+          <div class="form-group">
+            <label for="awayScore" id="awayLabel">Away goals</label>
+            <input type="number" id="awayScore" name="awayScore" min="0" max="20" required>
+          </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save result</button></div>
+        <div class="form-message"></div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Fixtures</h2>
+    <select id="weekFilter" style="max-width: 160px"></select>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Week</th><th>Date</th><th>Home</th><th>Score</th><th>Away</th><th>Stadium</th><th>Status</th></tr></thead>
+      <tbody id="fixtureBody"></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+var user = initPage(["admin"]);
+var clubLabel = function (c) { return c.name; };
+fillSelect(document.getElementById("homeClubId"), clubs, clubLabel, "Choose club");
+fillSelect(document.getElementById("awayClubId"), clubs, clubLabel, "Choose club");
+fillSelect(document.getElementById("stadiumId"), stadiums, function (s) { return s.name + " (" + s.city + ")"; }, "Choose stadium");
+
+document.getElementById("homeClubId").addEventListener("change", function () {
+  var c = findById(clubs, this.value);
+  if (c) document.getElementById("stadiumId").value = c.stadiumId;
+});
+
+function weeksList() {
+  var weeks = [];
+  fixtures.forEach(function (f) { if (weeks.indexOf(f.matchWeek) < 0) weeks.push(f.matchWeek); });
+  return weeks.sort(function (a, b) { return a - b; });
+}
+
+function fillResultSelect() {
+  var open = fixtures.filter(function (f) { return f.status === "Scheduled"; });
+  fillSelect(document.getElementById("id"), open, function (f) {
+    return "Week " + f.matchWeek + ": " + clubName(f.homeClubId) + " vs " + clubName(f.awayClubId) + " (" + formatDate(f.matchDate) + ")";
+  }, "Choose a scheduled match");
+}
+
+function drawFixtures() {
+  var sel = document.getElementById("weekFilter");
+  var keep = sel.value;
+  var weeks = weeksList();
+  sel.innerHTML = '<option value="">All weeks</option>' + weeks.map(function (w) { return '<option value="' + w + '">Week ' + w + "</option>"; }).join("");
+  sel.value = keep;
+  var week = Number(sel.value);
+  renderRows("fixtureBody", fixtures.filter(function (f) { return !week || f.matchWeek === week; }).slice().reverse(), function (f) {
+    return [f.matchWeek, formatDateTime(f.matchDate), escapeHtml(clubName(f.homeClubId)),
+      f.status === "Played" ? "<strong>" + f.homeScore + " - " + f.awayScore + "</strong>" : "-",
+      escapeHtml(clubName(f.awayClubId)), escapeHtml(stadiumName(f.stadiumId)), badge(f.status)];
+  });
+  document.getElementById("matchWeek").value = weeks[weeks.length - 1] + 1;
+}
+document.getElementById("weekFilter").addEventListener("change", drawFixtures);
+fillResultSelect();
+drawFixtures();
+
+document.getElementById("id").addEventListener("change", function () {
+  var f = findById(fixtures, this.value);
+  document.getElementById("homeLabel").textContent = f ? clubName(f.homeClubId) + " goals" : "Home goals";
+  document.getElementById("awayLabel").textContent = f ? clubName(f.awayClubId) + " goals" : "Away goals";
+});
+
+handleDemoForm(document.getElementById("fixtureForm"), function (data) {
+  if (data.homeClubId === data.awayClubId) return { type: "danger", text: "Home and away club must be different." };
+  var clash = fixtures.some(function (f) {
+    return f.matchWeek === Number(data.matchWeek) &&
+      [f.homeClubId, f.awayClubId].some(function (id) { return id === Number(data.homeClubId) || id === Number(data.awayClubId); });
+  });
+  if (clash) return { type: "danger", text: "One of these clubs already plays in week " + data.matchWeek + "." };
+  fixtures.push({ id: fixtures.length + 1, matchWeek: Number(data.matchWeek), homeClubId: Number(data.homeClubId),
+    awayClubId: Number(data.awayClubId), matchDate: data.matchDate + ":00", stadiumId: Number(data.stadiumId),
+    homeScore: null, awayScore: null, status: "Scheduled" });
+  document.getElementById("fixtureForm").reset();
+  fillResultSelect();
+  drawFixtures();
+  return { text: "Fixture created (demo)." };
+});
+
+handleDemoForm(document.getElementById("resultForm"), function (data) {
+  var f = findById(fixtures, data.id);
+  var hs = Number(data.homeScore), as = Number(data.awayScore);
+  if (hs < 0 || as < 0) return { type: "danger", text: "Scores cannot be negative." };
+  f.homeScore = hs;
+  f.awayScore = as;
+  f.status = "Played";
+  document.getElementById("resultForm").reset();
+  fillResultSelect();
+  drawFixtures();
+  return { text: escapeHtml(clubName(f.homeClubId)) + " " + hs + " - " + as + " " + escapeHtml(clubName(f.awayClubId)) +
+    " saved. The league table updates automatically (demo)." };
+});
+</script>
+</body>
+</html>

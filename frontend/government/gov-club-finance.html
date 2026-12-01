@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Club Finance | EPL Manager</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- HEADER START -->
+<header class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <a class="brand" href="../index.html"><span class="brand-flag"></span>EPL Manager</a>
+  <div class="header-user" id="headerUser"><!-- user name, role and logout button: filled by main.js (JSP: ${sessionScope.user.fullName}) --></div>
+</header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<aside class="sidebar" id="sidebar">
+  <nav id="sidebarNav" aria-label="Main menu"><!-- links for the logged-in role: built by main.js from SIDEBAR_MENUS --></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 id="clubTitle">Club Finance</h1>
+    <p>Full income and expenses - read only</p>
+  </div>
+  <div class="form-group">
+    <label for="clubSelect">Club</label>
+    <select id="clubSelect"></select>
+  </div>
+</div>
+
+<div id="notFound" class="hidden"><div class="alert alert-danger">Club not found. Choose a club above.</div></div>
+
+<div id="financePage">
+  <div class="cards" id="financeCards"></div>
+  <div id="clubAlerts"></div>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Government funding received</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Budget year</th><th>Purpose</th><th class="num">Amount</th></tr></thead>
+        <tbody id="fundingBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Income</h2><span class="muted small" id="incomeTotal"></span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Source</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+        <tbody id="incomeBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>Expenses</h2><span class="muted small" id="expenseTotal"></span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Method</th><th class="num">Amount</th><th>Requested by</th><th>Approved by</th><th>Status</th></tr></thead>
+        <tbody id="expenseBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer class="app-footer">
+  <span>&copy; 2026 Ethiopian Premier League Management System</span>
+  <span>Transparent football finance for clubs, players and the public</span>
+</footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+/* club totals: government money, income, spent (approved + paid) */
+function clubTotals(clubId) {
+  var gov = sumBy(governmentFunding.filter(function (g) { return g.clubId === clubId; }), "amount");
+  var income = sumBy(incomes.filter(function (i) { return i.clubId === clubId; }), "amount");
+  var spent = sumBy(expenses.filter(function (e) {
+    return e.clubId === clubId && (e.status === "PAID" || e.status === "APPROVED");
+  }), "amount");
+  return { gov: gov, income: income, spent: spent, balance: income - spent };
+}
+
+/* list of suspicious activity. Each alert: { clubId, type, title, details, amount, date } */
+var LARGE_CASH = 100000;
+function findAlerts() {
+  var alerts = [];
+  expenses.forEach(function (e) {
+    if (e.approvedBy && e.approvedBy === e.requestedBy) {
+      alerts.push({ clubId: e.clubId, type: "Self-approved expense", amount: e.amount, date: e.date,
+        title: e.description, details: "Requested and approved by " + userName(e.requestedBy) });
+    }
+    if (e.paymentMethod === "Cash" && e.amount >= LARGE_CASH && e.status !== "REJECTED") {
+      alerts.push({ clubId: e.clubId, type: "Large cash expense", amount: e.amount, date: e.date,
+        title: e.description, details: "Cash payment, status " + e.status + ", requested by " + userName(e.requestedBy) });
+    }
+  });
+  contracts.forEach(function (c) {
+    var unpaid = wagePayments.filter(function (w) { return w.contractId === c.id && w.status === "Unpaid"; });
+    if (unpaid.length >= 2) {
+      alerts.push({ clubId: c.clubId, type: "Unpaid wages 2+ months", amount: sumBy(unpaid, "amountDue") - sumBy(unpaid, "amountPaid"),
+        date: unpaid[unpaid.length - 1].month + "-28", title: playerName(c.playerId),
+        details: unpaid.length + " months unpaid: " + unpaid.map(function (w) { return formatMonth(w.month); }).join(", ") });
+    }
+  });
+  transfers.forEach(function (t) {
+    if (t.fee === 0 && t.status !== "Rejected") {
+      alerts.push({ clubId: t.fromClubId, type: "Transfer with 0 fee", amount: 0, date: t.date,
+        title: playerName(t.playerId) + " to " + clubName(t.toClubId),
+        details: "Agent: " + t.agentName + ", status " + t.status });
+    }
+  });
+  sponsorshipContracts.forEach(function (s) {
+    if (s.amountReceived < s.value && daysUntil(s.nextPaymentDate) < 0) {
+      alerts.push({ clubId: s.clubId, type: "Sponsor payment not received", amount: s.value - s.amountReceived,
+        date: s.nextPaymentDate, title: s.sponsorName + " (" + s.type + ")",
+        details: "Payment due " + formatDate(s.nextPaymentDate) + ", received " + formatMoney(s.amountReceived) + " of " + formatMoney(s.value) });
+    }
+  });
+  return alerts;
+}
+var ALERT_TYPES = ["Self-approved expense", "Large cash expense", "Unpaid wages 2+ months", "Transfer with 0 fee", "Sponsor payment not received"];
+
+var user = initPage(["government"]);
+var select = document.getElementById("clubSelect");
+fillSelect(select, clubs, function (c) { return c.name; });
+
+/* JSP later: GovClubFinanceServlet reads ?id= and loads everything read-only */
+var club = findById(clubs, getParam("id"));
+select.value = club ? club.id : "";
+select.addEventListener("change", function () { goTo("gov-club-finance.html?id=" + this.value); });
+
+if (!club) {
+  document.getElementById("financePage").classList.add("hidden");
+  document.getElementById("notFound").classList.remove("hidden");
+} else {
+  document.getElementById("clubTitle").textContent = club.name + " - Finance";
+  document.title = club.name + " Finance | EPL Manager";
+  var t = clubTotals(club.id);
+  var alerts = findAlerts().filter(function (a) { return a.clubId === club.id; });
+
+  document.getElementById("financeCards").innerHTML =
+    statCard("Government money", formatMoney(t.gov)) +
+    statCard("Total income", formatMoney(t.income), "All sources", "stat-blue") +
+    statCard("Total spent", formatMoney(t.spent), "Approved + paid", "stat-yellow") +
+    statCard("Balance", formatMoney(t.balance), "", t.balance < 0 ? "stat-red" : "stat-grey") +
+    statCard("Alerts", alerts.length, "", alerts.length ? "stat-red" : "stat-grey");
+
+  if (alerts.length) {
+    document.getElementById("clubAlerts").innerHTML = '<div class="alert alert-danger"><strong>' + alerts.length +
+      ' alerts for this club:</strong><ul style="margin: 6px 0 0">' + alerts.map(function (a) {
+        return "<li><strong>" + escapeHtml(a.type) + ":</strong> " + escapeHtml(a.title) + " - " + escapeHtml(a.details) + "</li>";
+      }).join("") + "</ul></div>";
+  }
+
+  renderRows("fundingBody", governmentFunding.filter(function (g) { return g.clubId === club.id; }), function (g) {
+    return [formatDate(g.date), g.budgetYear, escapeHtml(g.purpose), num(formatMoney(g.amount))];
+  }, "No government funding recorded.");
+
+  var inc = incomes.filter(function (i) { return i.clubId === club.id; });
+  document.getElementById("incomeTotal").textContent = inc.length + " records - " + formatMoney(sumBy(inc, "amount"));
+  renderRows("incomeBody", inc, function (i) {
+    return [formatDate(i.date), badge(i.source, "blue"), "<code>" + escapeHtml(i.reference) + "</code>", num(formatMoney(i.amount))];
+  }, "No income recorded.");
+
+  var ex = expenses.filter(function (e) { return e.clubId === club.id; });
+  document.getElementById("expenseTotal").textContent = ex.length + " records - " + formatMoney(sumBy(ex, "amount"));
+  renderRows("expenseBody", ex, function (e) {
+    var self = e.approvedBy && e.approvedBy === e.requestedBy;
+    return [formatDate(e.date), escapeHtml(e.description), e.category,
+      e.paymentMethod === "Cash" ? badge("Cash", "yellow") : escapeHtml(e.paymentMethod), num(formatMoney(e.amount)),
+      escapeHtml(userName(e.requestedBy)),
+      e.approvedBy ? escapeHtml(userName(e.approvedBy)) + (self ? "<br>" + badge("Same person", "red") : "") : "-", badge(e.status)];
+  }, "No expenses recorded.", function (e) {
+    var self = e.approvedBy && e.approvedBy === e.requestedBy;
+    var bigCash = e.paymentMethod === "Cash" && e.amount >= LARGE_CASH && e.status !== "REJECTED";
+    return self || bigCash ? "row-danger" : "";
+  });
+}
+</script>
+</body>
+</html>
