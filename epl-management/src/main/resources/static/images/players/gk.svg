@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="GK">
+  <rect width="120" height="120" fill="#eef2f5"/>
+  <circle cx="60" cy="44" r="22" fill="#c5ced8"/>
+  <path d="M18 120c0-26 19-42 42-42s42 16 42 42z" fill="#c5ced8"/>
+  <rect x="38" y="92" width="44" height="22" rx="11" fill="#fcdd09"/>
+  <text x="60" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#7a6500">GK</text>
+</svg>
