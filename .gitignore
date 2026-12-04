@@ -1,0 +1,12 @@
+.idea/
+.vscode/
+**/target/
+.env
+**/.env
+*.log
+**/logs/
+**/uploads/
+**/backups/
+*.sql.gz
+backup_*.sql
+backend/
