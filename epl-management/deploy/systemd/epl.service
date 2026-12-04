@@ -1,0 +1,40 @@
+# =====================================================================
+#  EPL Management as a systemd service (Ubuntu, without Docker)
+#    sudo cp deploy/systemd/epl.service /etc/systemd/system/epl.service
+#    sudo systemctl daemon-reload && sudo systemctl enable --now epl
+#    journalctl -u epl -f          (start-up messages)   /var/log/epl/epl.log   (application log)
+# =====================================================================
+[Unit]
+Description=Ethiopian Premier League Management System
+Documentation=file:///opt/epl/docs/DEPLOYMENT.md
+After=network-online.target mysql.service
+Wants=network-online.target
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=epl
+Group=epl
+WorkingDirectory=/opt/epl
+# DB_PASSWORD, FLYWAY_*, ADMIN_*, EPL_UPLOAD_DIR, LOG_DIR ... (chmod 600, owner root)
+EnvironmentFile=/etc/epl/epl.env
+Environment=TZ=Africa/Addis_Ababa
+ExecStart=/usr/bin/java -Xms256m -Xmx768m -Duser.timezone=Africa/Addis_Ababa -Djava.security.egd=file:/dev/urandom \
+          -jar /opt/epl/epl-management.jar
+# Spring Boot ends with 143 after SIGTERM (normal stop)
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+# ---- hardening: the service can only write its upload and log folders
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/epl /var/log/epl
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

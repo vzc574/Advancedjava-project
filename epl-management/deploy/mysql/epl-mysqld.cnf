@@ -1,0 +1,16 @@
+# =====================================================================
+#  MySQL settings for EPL Management
+#    Ubuntu:  sudo cp deploy/mysql/epl-mysqld.cnf /etc/mysql/mysql.conf.d/epl.cnf && sudo systemctl restart mysql
+#    Docker:  mounted as /etc/mysql/conf.d/epl.cnf (docker-compose.yml)
+# =====================================================================
+[mysqld]
+# Ethiopian time (UTC+3, no daylight saving) for NOW() and CURRENT_TIMESTAMP
+default-time-zone = '+03:00'
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+# only local connections on a single server (Docker: the container network decides)
+# bind-address = 127.0.0.1
+max_connections = 100
+innodb_buffer_pool_size = 512M
+# keep binary logs 7 days (point-in-time recovery between two nightly dumps)
+binlog_expire_logs_seconds = 604800

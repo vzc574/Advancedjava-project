@@ -1,0 +1,94 @@
+# =====================================================================
+#  EPL Management with Docker Compose: MySQL 8.4 + application + Nginx (HTTPS)
+#    cp .env.example .env && nano .env        (replace EVERY password)
+#    docker compose up -d --build
+#  First HTTPS certificate: see docs/DEPLOYMENT.md, part A.
+# =====================================================================
+name: epl
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: epl-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: epl_management
+      # read by deploy/docker/mysql-init.sh on the FIRST start (empty volume) to create the three users
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      FLYWAY_PASSWORD: ${FLYWAY_PASSWORD:?set FLYWAY_PASSWORD in .env}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?set BACKUP_DB_PASSWORD in .env}
+      TZ: Africa/Addis_Ababa
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./deploy/docker/mysql-init.sh:/docker-entrypoint-initdb.d/10-users.sh:ro
+      - ./deploy/mysql/epl-mysqld.cnf:/etc/mysql/conf.d/epl.cnf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [backend]
+    # no "ports": MySQL is NOT reachable from outside the Docker network
+
+  app:
+    build: .
+    image: epl-management:latest
+    container_name: epl-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/epl_management?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=%2B03:00&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+      DB_USERNAME: epl_app
+      DB_PASSWORD: ${DB_PASSWORD}
+      # the users were created for host '%' (any container of the network)
+      DB_APP_HOST: "%"
+      FLYWAY_USER: epl_migrator
+      FLYWAY_PASSWORD: ${FLYWAY_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-League Administrator}
+      TZ: Africa/Addis_Ababa
+    volumes:
+      - uploads:/var/lib/epl/uploads
+      - app-logs:/var/log/epl
+    networks: [backend, frontend]
+    # no "ports": only Nginx talks to the application
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: epl-nginx
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TZ: Africa/Addis_Ababa
+    volumes:
+      - ./deploy/nginx/epl-docker.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    networks: [frontend]
+
+  # HTTPS certificate (run by hand, see docs/DEPLOYMENT.md):
+  #   docker compose run --rm certbot certonly --webroot -w /var/www/certbot -d epl.example.et
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["certbot"]
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+
+volumes:
+  mysql-data:
+  uploads:
+  app-logs:
+  certbot-www:
+
+networks:
+  backend:
+  frontend:

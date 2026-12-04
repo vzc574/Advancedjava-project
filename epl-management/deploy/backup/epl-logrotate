@@ -1,0 +1,26 @@
+# =====================================================================
+#  sudo cp deploy/backup/epl-logrotate /etc/logrotate.d/epl
+#  The application log (/var/log/epl/epl.log) is rotated by the application itself (logback: daily, 30 days,
+#  max 1 GB, see application-prod.properties). Nginx logs: /etc/logrotate.d/nginx (Ubuntu package).
+# =====================================================================
+/var/log/epl/backup.log {
+    monthly
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}
+/var/log/nginx/epl-*.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+    sharedscripts
+    postrotate
+        [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)"
+    endscript
+}

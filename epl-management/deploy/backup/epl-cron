@@ -1,0 +1,13 @@
+# =====================================================================
+#  EPL Management - scheduled jobs    sudo cp deploy/backup/epl-cron /etc/cron.d/epl
+#  Times are server time: set the server to Africa/Addis_Ababa (timedatectl set-timezone Africa/Addis_Ababa).
+# =====================================================================
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# nightly backup 02:30 (database + uploads, 14 daily + 8 weekly, copy to the second location)
+30 2 * * * root /opt/epl/deploy/backup/epl-backup.sh >> /var/log/epl/backup.log 2>&1
+# restore test on the 1st of every month 04:00 (temporary database, the live one is not touched)
+0 4 1 * * root /opt/epl/deploy/backup/epl-restore-test.sh >> /var/log/epl/backup.log 2>&1
+# health check every 5 minutes
+*/5 * * * * root /opt/epl/deploy/backup/epl-healthcheck.sh > /dev/null 2>&1
