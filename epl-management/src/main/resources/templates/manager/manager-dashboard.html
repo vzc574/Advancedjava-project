@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.managerDashboard.teamDashboard} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Team Dashboard | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Squad, fixtures, results, injuries and stock of your club.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.managerDashboard.teamDashboard}">Team Dashboard</h1>
+    <p th:text="${d.clubName} + ' - ' + #{common.season} + ' ' + ${d.season}">Club - season</p>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{manager.managerDashboard.squadSize}">Squad size</div><div class="stat-value" th:text="${d.squadSize}">0</div>
+    <div class="stat-note" th:text="#{manager.managerDashboard.registeredPlayers}">registered players</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{manager.managerDashboard.available}">Available</div><div class="stat-value" th:text="${d.available}">0</div>
+    <div class="stat-note" th:text="#{manager.managerDashboard.fitAndEligible}">fit and eligible</div></div>
+  <div class="stat-card" th:classappend="${d.injured > 0} ? 'stat-yellow' : 'stat-grey'"><div class="stat-label" th:text="#{manager.managerDashboard.injured}">Injured</div>
+    <div class="stat-value" th:text="${d.injured}">0</div></div>
+  <div class="stat-card" th:classappend="${d.suspended > 0} ? 'stat-red' : 'stat-grey'"><div class="stat-label" th:text="#{manager.managerDashboard.suspended}">Suspended</div>
+    <div class="stat-value" th:text="${d.suspended}">0</div></div>
+  <a class="stat-card stat-link" th:href="@{/standings}">
+    <div class="stat-label" th:text="#{manager.managerDashboard.leaguePosition}">League position</div>
+    <div class="stat-value" th:text="${d.leaguePosition != null} ? ${d.leaguePosition.position + (' ' + #messages.msg('common.of') + ' ') + d.clubsInLeague} : '-'">-</div>
+    <div class="stat-note" th:text="${d.leaguePosition != null} ? ${d.leaguePosition.points + (' ' + #messages.msg('manager.managerDashboard.pts') + ' ') + d.leaguePosition.played + (' ' + #messages.msg('manager.managerDashboard.played'))} : ''">pts</div>
+  </a>
+  <a class="stat-card stat-link" th:href="@{/manager/travel}" th:classappend="${d.unpaidPerDiems > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{manager.managerDashboard.unpaidPerDiems}">Unpaid per diems</div>
+    <div class="stat-value" th:text="${@fmt.money(d.unpaidPerDiemAmount)}">ETB 0</div>
+    <div class="stat-note" th:text="${d.unpaidPerDiems} + (' ' + #{manager.managerDashboard.personSOnApproved})">0</div>
+  </a>
+  <a class="stat-card stat-link" th:href="@{/manager/inventory}" th:classappend="${#lists.size(d.lowStock) > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{manager.managerDashboard.lowStockItems}">Low stock items</div>
+    <div class="stat-value" th:text="${#lists.size(d.lowStock)}">0</div>
+    <div class="stat-note" th:text="#{manager.managerDashboard.belowTheMinimum}">below the minimum</div>
+  </a>
+  <a class="stat-card stat-link" th:href="@{/manager/expense-requests}" th:classappend="${d.myRequests.pending > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{manager.managerDashboard.mySpendingRequests}">My spending requests</div>
+    <div class="stat-value" th:text="${d.myRequests.pending} + (' ' + #{manager.managerDashboard.pending})">0 pending</div>
+    <div class="stat-note" th:text="${d.myRequests.approved} + (' ' + #{manager.managerDashboard.approved} + ' ') + ${d.myRequests.rejected} + (' ' + #{manager.managerDashboard.rejected} + ' ') + ${d.myRequests.paid} + (' ' + #{manager.managerDashboard.paid})">counts</div>
+  </a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.squadByPosition}">Squad by position</h2></div>
+    <div class="panel-body">
+      <div class="hbar-list" th:if="${d.squadSize > 0}">
+        <div class="hbar-row" th:each="p : ${d.byPosition}">
+          <span class="hbar-label" th:text="${#messages.msgOrNull('enum.Position.' + p.label)} ?: ${p.label}">GK</span>
+          <div class="hbar-track"><div class="hbar-fill" th:with="dvWidth=${@fmt.bar(p.count, d.positionMax)}" th:data-width="${dvWidth}"></div>
+            <span class="hbar-text" th:text="${p.count} + (' ' + #{manager.managerDashboard.players})">3 players</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${d.squadSize == 0}" th:text="#{manager.managerDashboard.noRegisteredPlayersYet}">No registered players yet.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.injuredAndSuspended}">Injured and suspended</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.injuredPlayers) and #lists.isEmpty(d.suspendedPlayers)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{common.status}">Status</th><th th:text="#{manager.managerDashboard.details}">Details</th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${d.injuredPlayers}">
+            <td th:text="${p.name}">name</td>
+            <td><span class="badge badge-yellow" th:text="#{manager.managerDashboard.injured}">Injured</span></td>
+            <td><span th:text="${p.injury} ?: #{manager.managerDashboard.injuryNotDescribed}">injury</span>
+              <div class="small muted" th:text="(#{manager.managerDashboard.expectedBack} + ' ') + ${@fmt.date(p.expectedReturn)}">date</div></td>
+          </tr>
+          <tr th:each="p : ${d.suspendedPlayers}">
+            <td th:text="${p.name}">name</td>
+            <td><span class="badge badge-red" th:text="#{manager.managerDashboard.suspended}">Suspended</span></td>
+            <td th:text="${p.matchesLeft} + (' ' + #{manager.managerDashboard.matchEsLeft})">1 match left</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.injuredPlayers) and #lists.isEmpty(d.suspendedPlayers)}">
+      <p class="empty-state" th:text="#{manager.managerDashboard.allPlayersAreAvailable}">All players are available.</p></div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.nextFixtures}">Next fixtures</h2><a th:href="@{/fixtures}" th:text="#{manager.managerDashboard.allFixtures}">All fixtures</a></div>
+    <div class="panel-body">
+        <ul class="plain-list" th:unless="${#lists.isEmpty(d.nextFixtures)}">
+          <li th:each="m : ${d.nextFixtures}" class="match-line">
+            <span class="badge" th:if="${m.result != null}"
+                  th:classappend="${m.result == 'W'} ? 'badge-green' : (${m.result == 'D'} ? 'badge-grey' : 'badge-red')"
+                  th:text="${m.result}">W</span>
+            <strong th:text="(${m.home} ? (#{common.vs} + ' ') : (#{manager.managerDashboard.at} + ' ')) + ${m.opponentName}">vs Club</strong>
+            <span th:if="${m.result != null}" class="score-inline" th:text="${m.scoreText()}">2 - 1</span>
+            <span class="muted small" th:text="${@fmt.dateTime(m.matchDate)} + ' - ' + #{common.week} + ' ' + ${m.week} + (${m.stadiumName} ? ' - ' + ${m.stadiumName} : '')">date</span>
+          </li>
+        </ul>
+        <p class="empty-state" th:if="${#lists.isEmpty(d.nextFixtures)}" th:text="#{manager.managerDashboard.noUpcomingMatches}">No upcoming matches.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.lastResults}">Last results</h2></div>
+    <div class="panel-body">
+        <ul class="plain-list" th:unless="${#lists.isEmpty(d.lastResults)}">
+          <li th:each="m : ${d.lastResults}" class="match-line">
+            <span class="badge" th:if="${m.result != null}"
+                  th:classappend="${m.result == 'W'} ? 'badge-green' : (${m.result == 'D'} ? 'badge-grey' : 'badge-red')"
+                  th:text="${m.result}">W</span>
+            <strong th:text="(${m.home} ? (#{common.vs} + ' ') : (#{manager.managerDashboard.at} + ' ')) + ${m.opponentName}">vs Club</strong>
+            <span th:if="${m.result != null}" class="score-inline" th:text="${m.scoreText()}">2 - 1</span>
+            <span class="muted small" th:text="${@fmt.dateTime(m.matchDate)} + ' - ' + #{common.week} + ' ' + ${m.week} + (${m.stadiumName} ? ' - ' + ${m.stadiumName} : '')">date</span>
+          </li>
+        </ul>
+        <p class="empty-state" th:if="${#lists.isEmpty(d.lastResults)}" th:text="#{manager.managerDashboard.noMatchesPlayedYet}">No matches played yet.</p>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.clubTopScorers}">Club top scorers</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.topScorers)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.player}">Player</th><th class="num" th:text="#{common.goals}">Goals</th><th class="num" th:text="#{common.assists}">Assists</th><th class="num" th:text="#{manager.managerDashboard.apps}">Apps</th></tr></thead>
+        <tbody><tr th:each="t : ${d.topScorers}">
+          <td th:text="${t.playerName}">name</td><td class="num" th:text="${t.goals}">0</td>
+          <td class="num" th:text="${t.assists}">0</td><td class="num" th:text="${t.appearances}">0</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.topScorers)}"><p class="empty-state" th:text="#{common.noGoalsScoredYet}">No goals scored yet this season.</p></div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.bestAverageRating}">Best average rating</h2><span class="muted small" th:text="#{manager.managerDashboard.atLeast3Appearances}">at least 3 appearances</span></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.bestRated)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.player}">Player</th><th class="num" th:text="#{manager.managerDashboard.apps}">Apps</th><th class="num" th:text="#{manager.managerDashboard.rating}">Rating</th></tr></thead>
+        <tbody><tr th:each="r : ${d.bestRated}">
+          <td th:text="${r.name}">name</td><td class="num" th:text="${r.appearances}">0</td>
+          <td class="num" th:text="${r.averageRating}">7.0</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.bestRated)}"><p class="empty-state" th:text="#{manager.managerDashboard.noPlayerHas3}">No player has 3 or more appearances yet.</p></div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.contractsEndingWithin90}">Contracts ending within 90 days</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.contractsEnding)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{manager.managerDashboard.ends}">Ends</th><th class="num" th:text="#{manager.managerDashboard.daysLeft}">Days left</th></tr></thead>
+        <tbody><tr th:each="c : ${d.contractsEnding}">
+          <td th:text="${c.playerName}">name</td><td th:text="${@fmt.date(c.endDate)}">date</td>
+          <td class="num" th:text="${c.daysLeft}">30</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.contractsEnding)}"><p class="empty-state" th:text="#{manager.managerDashboard.noContractsEndIn}">No contracts end in the next 90 days.</p></div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.managerDashboard.lowStock}">Low stock</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.lowStock)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{manager.managerDashboard.item}">Item</th><th th:text="#{common.category}">Category</th><th class="num" th:text="#{manager.managerDashboard.inStock}">In stock</th><th class="num" th:text="#{manager.managerDashboard.minimum}">Minimum</th></tr></thead>
+        <tbody><tr th:each="i : ${d.lowStock}" class="row-warning">
+          <td th:text="${i.itemName}">item</td><td th:text="${@fmt.label(i.category)}">Balls</td>
+          <td class="num" th:text="${i.quantity}">0</td><td class="num" th:text="${i.minQuantity}">0</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.lowStock)}"><p class="empty-state" th:text="#{manager.managerDashboard.noItemsAreBelow}">No items are below their minimum stock.</p></div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

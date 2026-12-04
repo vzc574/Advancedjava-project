@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{trophies.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <meta name="description" th:content="#{trophies.intro}" content="">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header"><div><h1 th:text="#{trophies.title}">Trophies</h1><p th:text="#{trophies.intro}">intro</p></div></div>
+
+<div class="grid-2" id="trophyList">
+  <section class="panel" th:each="tr : ${t.trophies}" th:id="'trophy-' + ${tr.trophyId}">
+    <div class="panel-header"><h2 th:text="${tr.name}">League</h2><span class="badge badge-grey" th:text="#{'enum.TrophyType.' + ${tr.type}}">League</span></div>
+    <div class="panel-body"><p class="muted small" th:if="${tr.description != null}" th:text="${tr.description}">desc</p></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(tr.winners)}">
+      <table class="data-table"><thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{trophies.winner}">Winner</th></tr></thead>
+        <tbody><tr th:each="w : ${tr.winners}"><td th:text="${w.season}">2024/25</td>
+          <td class="club-cell"><img th:if="${w.clubLogo != null}" th:src="@{${w.clubLogo}}" class="club-logo small" alt="">
+            <span th:unless="${w.clubLogo != null}" class="club-logo small initials" th:text="${@fmt.initials(w.clubName)}">SG</span>
+            <a th:href="@{/club/{id}(id=${w.clubId})}" th:text="${w.clubName}">club</a></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(tr.winners)}"><p class="empty-state" th:text="#{trophies.noWinners}">No winners yet.</p></div>
+  </section>
+</div>
+
+<h2 class="small-title" th:text="#{trophies.awardsTitle}">Player awards</h2>
+<section class="panel" th:each="s : ${t.awards}" th:id="'awards-' + ${#strings.replace(s.season, '/', '-')}">
+  <div class="panel-header"><h2 th:text="#{trophies.awardsOfSeason(${s.season})}">Awards 2025/26</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th th:text="#{players.award}">Award</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th></tr></thead>
+      <tbody><tr th:each="a : ${s.awards}">
+        <td><span th:text="#{'enum.AwardType.' + ${a.award}}">Top scorer</span><span class="muted small" th:if="${a.month != null}" th:text="' (' + #{'month.' + ${a.month}} + ')'"></span></td>
+        <td><a th:if="${a.publicProfile}" th:href="@{/players/{id}(id=${a.playerId})}" th:text="${a.playerName}">player</a>
+          <span th:unless="${a.publicProfile}" th:text="${a.playerName}">player</span></td>
+        <td><a th:href="@{/club/{id}(id=${a.clubId})}" th:text="${a.clubName}">club</a></td></tr></tbody></table>
+  </div>
+</section>
+<div class="panel" th:if="${#lists.isEmpty(t.awards)}"><div class="panel-body"><p class="empty-state" th:text="#{trophies.noAwards}">No awards yet.</p></div></div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

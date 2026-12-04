@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.agents.agents} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Agents | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Registered players' agents.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.agents.agents}">Agents</h1>
+    <p th:text="#{admin.agents.licensedPlayersAgentsOnly}">Licensed players' agents. Only REGISTERED agents can take part in transfers. Agents are never deleted.</p>
+  </div>
+  <a class="btn btn-primary" href="#register" th:text="#{admin.agents.registerAgent}">Register agent</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{admin.agents.agents}">Agents</div><div class="stat-value" th:text="${#lists.size(agents)}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{admin.agents.registered}">Registered</div><div class="stat-value" th:text="${#lists.size(agents.?[status.name() == 'REGISTERED'])}">0</div></div>
+  <div class="stat-card stat-red"><div class="stat-label" th:text="#{admin.agents.suspended}">Suspended</div><div class="stat-value" th:text="${#lists.size(agents.?[status.name() == 'SUSPENDED'])}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="agentsTable">
+      <thead><tr><th th:text="#{common.name}">Name</th><th th:text="#{common.licence}">Licence</th><th th:text="#{admin.agents.phone}">Phone</th><th th:text="#{admin.agents.email}">Email</th><th th:text="#{common.status}">Status</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="ag : ${agents}" th:classappend="${ag.status.name() == 'SUSPENDED'} ? 'row-danger' : ''">
+          <td><strong th:text="${ag.fullName}">name</strong></td>
+          <td><code th:text="${ag.licenceNo}">ETFF-AG-001</code></td>
+          <td th:text="${ag.phone} ?: '-'">phone</td>
+          <td th:text="${ag.email} ?: '-'">email</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(ag.status)}" th:text="${@fmt.label(ag.status)}">Pending</span></td>
+          <td>
+            <form th:if="${ag.status.name() == 'REGISTERED'}" th:action="@{/admin/agents/{id}/suspend(id=${ag.id})}" method="post"
+                  th:data-confirm="#{confirm.agent.suspend}">
+              <button type="submit" class="btn btn-sm btn-danger" th:text="#{admin.agents.suspend}">Suspend</button></form>
+            <form th:if="${ag.status.name() == 'SUSPENDED'}" th:action="@{/admin/agents/{id}/reactivate(id=${ag.id})}" method="post">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.agents.reactivate}">Reactivate</button></form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(agents)}"><td colspan="6" class="empty" th:text="#{admin.agents.noAgentsRegistered}">No agents registered.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="register">
+  <div class="panel-header"><h2 th:text="#{admin.agents.registerAgent}">Register agent</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/agents}" th:object="${agentForm}" method="post" class="form-grid" novalidate>
+      <div class="form-group"><label for="fullName" th:text="#{common.fullName}">Full name</label><input type="text" th:field="*{fullName}" maxlength="120" required><span class="form-hint text-red" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">error</span></div>
+      <div class="form-group"><label for="licenceNo" th:text="#{admin.agents.licenceNumber}">Licence number</label><input type="text" th:field="*{licenceNo}" maxlength="40" th:placeholder="#{admin.agents.etffAg002}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('licenceNo')}" th:errors="*{licenceNo}">error</span></div>
+      <div class="form-group"><label for="phone" th:text="#{admin.agents.phone}">Phone</label><input type="tel" th:field="*{phone}" maxlength="30" placeholder="+251 9..."><span class="form-hint text-red" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">error</span></div>
+      <div class="form-group"><label for="email" th:text="#{admin.agents.email}">Email</label><input type="email" th:field="*{email}" maxlength="120"><span class="form-hint text-red" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</span></div>
+      <div class="form-actions full"><button type="submit" class="btn btn-primary" th:text="#{admin.agents.registerAgent}">Register agent</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

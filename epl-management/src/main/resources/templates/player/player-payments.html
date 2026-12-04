@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{player.playerPayments.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">My Payments | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{player.playerPayments.myWagePayments}">My Wage Payments</h1>
+    <p th:text="#{player.playerPayments.everyMonthlyWageYour}">Every monthly wage your club has recorded for you</p>
+  </div>
+  <form method="get" th:action="@{/player/payments}" class="form-group">
+    <label for="statusFilter" th:text="#{common.status}">Status</label>
+    <select id="statusFilter" name="status" data-autosubmit>
+      <option value="" th:text="#{common.all}">All</option>
+      <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == status}">Paid</option>
+    </select>
+  </form>
+</div>
+
+<div class="alert alert-danger" th:if="${unpaid.monthsUnpaid >= 2}">
+  <strong><th:block th:text="#{player.playerPayments.unpaidWages}">Unpaid wages:</th:block> <span th:text="${@fmt.money(unpaid.amountOwed)}">ETB 0</span></strong> <th:block th:text="#{player.playerPayments.for}">for</th:block>
+  <span th:text="${unpaid.monthsUnpaid}">2</span> <th:block th:text="#{player.playerPayments.monthsWagesUnpaidFor}">months. Wages unpaid for 2 or more months can be reported to the league.</th:block>
+  <a th:href="@{/player/complaint}" th:text="#{player.playerPayments.reportUnpaidWages}">Report unpaid wages</a>.
+</div>
+<div class="alert alert-warning" th:if="${unpaid.monthsUnpaid == 1}">
+  <strong th:text="${@fmt.money(unpaid.amountOwed)}">ETB 0</strong> <th:block th:text="#{player.playerPayments.isStillOwedTo}">is still owed to you for 1 month.</th:block>
+</div>
+
+<div class="cards">
+  <div class="stat-card" th:classappend="${unpaid.amountOwed.signum() > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{player.playerPayments.totalOwedToYou}">Total owed to you</div><div class="stat-value" th:text="${@fmt.money(unpaid.amountOwed)}">ETB 0</div>
+    <div class="stat-note" th:text="#{player.playerPayments.allClubsAllMonths}">all clubs, all months</div></div>
+  <div class="stat-card" th:classappend="${unpaid.monthsUnpaid >= 2} ? 'stat-red' : (${unpaid.monthsUnpaid == 1} ? 'stat-yellow' : 'stat-grey')">
+    <div class="stat-label" th:text="#{player.playerPayments.monthsNotFullyPaid}">Months not fully paid</div><div class="stat-value" th:text="${unpaid.monthsUnpaid}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{player.playerPayments.totalReceived}">Total received</div><div class="stat-value" th:text="${@fmt.money(totalPaid)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{player.playerPayments.monthsRecorded}">Months recorded</div><div class="stat-value" th:text="${monthsRecorded}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 th:text="#{player.playerPayments.paymentHistory}">Payment history</h2>
+    <a class="btn btn-sm btn-danger" th:href="@{/player/complaint}" th:text="#{player.playerPayments.reportUnpaidWages}">Report unpaid wages</a>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th th:text="#{common.month}">Month</th><th th:text="#{common.club}">Club</th><th class="num" th:text="#{player.playerPayments.amountDue}">Amount due</th><th class="num" th:text="#{player.playerPayments.amountPaid}">Amount paid</th><th th:text="#{player.playerPayments.paymentDate}">Payment date</th><th th:text="#{common.method}">Method</th><th th:text="#{common.status}">Status</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="w : ${rows}" th:classappend="${w.status.name() == 'UNPAID'} ? 'row-danger' : (${w.status.name() == 'PARTIAL'} ? 'row-warning' : '')">
+          <td th:text="${@fmt.month(w.month)}">October 2026</td>
+          <td th:text="${w.contract.club.name}">Club</td>
+          <td class="num" th:text="${@fmt.money(w.amountDue)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(w.amountPaid)}">ETB 0</td>
+          <td th:text="${@fmt.date(w.paymentDate)}">-</td>
+          <td th:text="${@fmt.label(w.paymentMethod)}">-</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(w.status)}" th:text="${@fmt.label(w.status)}">Paid</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7" class="empty" th:text="#{player.playerPayments.noPaymentsRecorded}">No payments recorded.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="perDiems">
+  <div class="panel-header"><h2 th:text="#{player.playerPayments.perDiemAwayTrips}">Per diem (away trips)</h2></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(perDiems)}">
+    <table class="data-table">
+      <thead><tr><th th:text="#{player.playerPayments.trip}">Trip</th><th th:text="#{player.playerPayments.dates}">Dates</th><th class="num" th:text="#{player.playerPayments.days}">Days</th><th class="num" th:text="#{player.playerPayments.perDay}">Per day</th><th class="num" th:text="#{common.amount}">Amount</th><th th:text="#{common.status}">Status</th></tr></thead>
+      <tbody><tr th:each="p : ${perDiems}" th:classappend="${p.status.name() == 'UNPAID' and p.tripStatus.name() != 'PENDING' and p.tripStatus.name() != 'REJECTED'} ? 'row-warning' : ''">
+        <td th:text="${p.destination}">Hawassa</td>
+        <td class="nowrap" th:text="${@fmt.date(p.departure)} + ' - ' + ${@fmt.date(p.returnDate)}">dates</td>
+        <td class="num" th:text="${p.days}">3</td>
+        <td class="num" th:text="${@fmt.money(p.dailyAmount)}">0</td>
+        <td class="num" th:text="${@fmt.money(p.total)}">0</td>
+        <td><span th:if="${p.tripStatus.name() == 'PENDING'}" class="badge badge-grey" th:text="#{player.playerPayments.tripNotApprovedYet}">Trip not approved yet</span>
+          <span th:if="${p.tripStatus.name() == 'REJECTED'}" class="badge badge-grey" th:text="#{player.playerPayments.tripRejected}">Trip rejected</span>
+          <span th:if="${p.tripStatus.name() != 'PENDING' and p.tripStatus.name() != 'REJECTED'}" class="badge"
+                th:classappend="${p.status.name() == 'PAID'} ? 'badge-green' : 'badge-yellow'"
+                th:text="${p.status.name() == 'PAID'} ? (#{common.paid} + ' ') + ${@fmt.date(p.paidDate)} : #{player.playerPayments.unpaid}">Unpaid</span></td>
+      </tr></tbody>
+    </table>
+  </div>
+  <div class="panel-body" th:if="${#lists.isEmpty(perDiems)}"><p class="empty-state" th:text="#{player.playerPayments.noAwayTripsYet}">No away trips yet.</p></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{page.profile.myProfile} + ' | ' + (${site?.appName} ?: 'EPL Manager')">My Profile | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{page.profile.myProfile}">My Profile</h1>
+    <p th:text="#{page.profile.yourAccountDetailsAnd}">Your account details and password</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="photoPanel">
+  <div class="panel-header"><h2 th:text="#{profile.photo.title}">Profile picture</h2></div>
+  <div class="panel-body">
+    <div class="club-hero">
+      <img th:if="${account.photoUrl != null}" th:src="@{${account.photoUrl}}" class="profile-photo" alt="" id="profilePhoto">
+      <span th:unless="${account.photoUrl != null}" class="profile-photo" th:text="${@fmt.initials(account.fullName)}">AB</span>
+      <div>
+        <form th:action="@{/profile/photo(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data" id="photoForm" class="toolbar">
+          <input type="file" id="photo" name="photo" required data-max-bytes="2097152"
+                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <button type="submit" class="btn btn-primary btn-sm" th:text="${account.photoUrl != null} ? #{profile.photo.replace} : #{profile.photo.upload}">Upload</button>
+        </form>
+        <p class="form-hint" th:text="#{profile.photo.hint}">hint</p>
+        <form th:if="${account.photoUrl != null}" th:action="@{/profile/photo/remove}" method="post" class="inline-form">
+          <button type="submit" class="btn btn-outline btn-sm" th:text="#{profile.photo.remove}">Remove</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="alert alert-success" th:if="${passwordChanged}" th:text="#{page.profile.yourPasswordHasBeen}">Your password has been changed.</div>
+<div class="alert alert-warning" th:if="${mustChangePassword}" id="mustChangeNotice">
+  <strong th:text="#{page.profile.pleaseChangeYourTemporary}">Please change your temporary password.</strong> <th:block th:text="#{page.profile.youCanUseThe}">You can use the rest of the system after you have chosen your own password.</th:block>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.profile.account}">Account</h2></div>
+    <div class="panel-body">
+      <!-- ProfileController puts "account" (the users row) in the model -->
+      <dl class="info-list" id="profileInfo">
+        <dt th:text="#{common.fullName}">Full name</dt><dd th:text="${account.fullName}">Full name</dd>
+        <dt th:text="#{common.username}">Username</dt><dd th:text="${account.username}">username</dd>
+        <dt th:text="#{common.role}">Role</dt><dd th:text="${#authentication.principal.roleLabel}">Role</dd>
+        <dt th:text="#{common.club}">Club</dt><dd th:text="${account.club != null} ? ${account.club.name} : #{lit.leagueGovernmentAll}">Club</dd>
+        <dt th:text="#{page.profile.email}">Email</dt><dd th:text="${account.email} ?: '-'">-</dd>
+        <dt th:text="#{page.profile.phone}">Phone</dt><dd th:text="${account.phone} ?: '-'">-</dd>
+        <dt th:text="#{common.status}">Status</dt>
+        <dd><span class="badge" th:classappend="${account.active} ? 'badge-green' : 'badge-grey'"
+                  th:text="${account.active} ? #{common.active} : #{page.profile.inactive}">Active</span></dd>
+        <dt th:text="#{page.profile.memberSince}">Member since</dt>
+        <dd th:text="${account.createdAt != null} ? ${#temporals.format(account.createdAt, 'd MMM yyyy')} : '-'">-</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.profile.changePassword}">Change password</h2></div>
+    <div class="panel-body">
+      <!-- No user id in the form: the server uses the logged-in user. th:action adds the CSRF token. -->
+      <form id="passwordForm" th:action="@{/profile/password}" th:object="${passwordForm}" method="post" novalidate>
+        <div class="form-group">
+          <label for="currentPassword" th:text="#{page.profile.currentPassword}">Current password</label>
+          <input type="password" th:field="*{currentPassword}" autocomplete="current-password" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}">error</span>
+        </div>
+        <div class="form-group mt">
+          <label for="newPassword" th:text="#{page.profile.newPassword}">New password</label>
+          <input type="password" th:field="*{newPassword}" autocomplete="new-password" minlength="8" maxlength="72" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('newPassword')}" th:text="#{page.profile.atLeast8Characters}">At least 8 characters.</span>
+        </div>
+        <div class="form-group mt">
+          <label for="confirmPassword" th:text="#{page.profile.confirmNewPassword}">Confirm new password</label>
+          <input type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">error</span>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{page.profile.changePassword}">Change password</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

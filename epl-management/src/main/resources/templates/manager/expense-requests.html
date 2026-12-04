@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.expenseRequests.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Expense Requests | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.expenseRequests.mySpendingRequests}">My Spending Requests</h1>
+    <p th:text="#{manager.expenseRequests.askADirectorOf}">Ask a director of your club to approve spending. You can follow the status here.</p>
+  </div>
+  <a class="btn btn-primary" href="#newExpense" th:text="#{manager.expenseRequests.newSpendingRequest}">New spending request</a>
+</div>
+
+<div class="alert alert-info">
+  <th:block th:text="#{manager.expenseRequests.requestsAreApprovedOr}">Requests are approved or rejected by a</th:block> <strong th:text="#{manager.expenseRequests.director}">director</strong> <th:block th:text="#{manager.expenseRequests.ofYourClubEvery}">of your club. Every request and decision is written to the audit log.</th:block>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{manager.expenseRequests.myRequests}">My requests</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="myRequests">
+      <thead><tr><th>#</th><th th:text="#{common.requested}">Requested</th><th th:text="#{common.description}">Description</th><th th:text="#{common.category}">Category</th><th th:text="#{common.method}">Method</th><th class="num" th:text="#{common.amount}">Amount</th>
+        <th th:text="#{common.status}">Status</th><th th:text="#{manager.expenseRequests.decidedBy}">Decided by</th><th th:text="#{common.note}">Note</th><th th:text="#{manager.expenseRequests.receipt}">Receipt</th></tr></thead>
+      <tbody>
+        <tr th:each="e : ${rows}" th:classappend="${e.status.name() == 'REJECTED'} ? 'row-danger' : ''">
+          <td th:text="${e.id}">1</td>
+          <td class="nowrap" th:text="${@fmt.dateTime(e.requestDate)}">date</td>
+          <td th:text="${e.description}">desc</td>
+          <td th:text="${@fmt.label(e.category)}">Travel</td>
+          <td th:text="${@fmt.label(e.paymentMethod)}">Bank</td>
+          <td class="num nowrap"><span th:text="${@fmt.money(e.amount)}">ETB 0</span>
+            <div th:if="${risk.isHighRisk(e.amount, e.paymentMethod)}"><span class="badge badge-red" th:text="#{common.highRisk}">High risk</span></div></td>
+          <td><span class="badge" th:classappend="${@fmt.badge(e.status)}" th:text="${@fmt.label(e.status)}">Pending</span></td>
+          <td><span th:text="${e.approvedBy != null} ? ${e.approvedBy.fullName} : '-'">-</span>
+            <div class="small muted" th:text="${@fmt.dateTime(e.decisionDate)}">date</div></td>
+          <td th:text="${e.status.name() == 'REJECTED'} ? ${e.rejectionReason ?: '-'} : (${e.status.name() == 'PAID'} ? ${(#messages.msg('common.paid') + ' ') + @fmt.date(e.paidDate) + ' - ' + (e.paymentReference ?: '')} : '-')">-</td>
+          <td><a th:if="${e.receiptUrl}" th:href="@{/expenses/{id}/receipt(id=${e.id})}" target="_blank" rel="noopener" th:text="#{common.view}">View</a>
+            <span th:unless="${e.receiptUrl}" class="muted">-</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="10" class="empty" th:text="#{manager.expenseRequests.youHaveNotRequested}">You have not requested any spending yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section th:replace="~{fragments/expense-form :: requestForm('/manager/expense-requests')}"></section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

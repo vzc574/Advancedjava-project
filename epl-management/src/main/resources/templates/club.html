@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${c.club.name} + (' ' + #{page.club.eplManager})">Club | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" th:content="${c.club.name} + ' - squad, matches, trophies and league position.'" content="Club profile.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div class="club-hero club-accent" th:data-club-primary="${c.club.primaryColor}" th:data-club-secondary="${c.club.secondaryColor}">
+    <img th:if="${c.club.logoUrl}" class="club-logo large" th:src="@{${c.club.logoUrl}}" alt="">
+    <span th:unless="${c.club.logoUrl}" class="club-logo large initials" th:text="${@fmt.initials(c.club.name)}">SG</span>
+    <div>
+      <h1 th:text="${c.club.name}">Club</h1>
+      <p th:text="${c.club.city} + (${c.club.foundedYear} ? ' - ' + #{lit.founded} + ' ' + ${c.club.foundedYear} : '')">city</p>
+      <p class="muted" id="clubDescription" th:if="${c.club.shortDescription != null}" th:text="${c.club.shortDescription}">description</p>
+    </div>
+  </div>
+  <a class="btn btn-outline" th:href="@{/clubs}" th:text="#{common.allClubs}">All clubs</a>
+</div>
+
+<div class="cards">
+  <a class="stat-card stat-link" th:href="@{/standings}"><div class="stat-label" th:text="#{page.club.leaguePosition}">League position</div>
+    <div class="stat-value" th:text="${c.standing != null} ? ${c.standing.position} : '-'">1</div>
+    <div class="stat-note" th:text="${c.standing != null} ? ${c.standing.points + (' ' + #messages.msg('page.club.points') + ' ') + c.standing.played + (' ' + #messages.msg('page.club.played'))} : ''">pts</div></a>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{common.players}">Players</div><div class="stat-value" th:text="${c.club.players}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{page.club.trophies}">Trophies</div><div class="stat-value" th:text="${#lists.size(c.trophies)}">0</div></div>
+  <div class="stat-card stat-grey"><div class="stat-label" th:text="#{common.licence}">Licence</div>
+    <div class="stat-value"><span class="badge" th:classappend="${@fmt.badge(c.club.licenceStatus)}" th:text="${@fmt.label(c.club.licenceStatus)}">Licensed</span></div></div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.club.clubInformation}">Club information</h2></div>
+    <div class="panel-body"><dl class="info-list">
+      <dt th:text="#{page.club.city}">City</dt><dd th:text="${c.club.city}">city</dd>
+      <dt th:text="#{page.club.president}">President</dt><dd th:text="${c.president} ?: '-'">-</dd>
+      <dt th:text="#{page.club.stadium}">Stadium</dt><dd th:text="${c.club.stadiumName} ?: '-'">-</dd>
+      <dt th:text="#{page.club.stadiumCity}">Stadium city</dt><dd th:text="${c.stadiumCity} ?: '-'">-</dd>
+      <dt th:text="#{page.club.capacity}">Capacity</dt><dd th:text="${c.stadiumCapacity} ?: '-'">-</dd>
+    </dl></div>
+  </section>
+  <section class="panel" id="trophyCabinet">
+    <div class="panel-header"><h2 th:text="#{club.trophyCabinet}">Trophy cabinet</h2><a class="small" th:href="@{/trophies}" th:text="#{nav.trophies}">Trophies</a></div>
+    <div class="panel-body" th:unless="${#lists.isEmpty(c.cabinet)}">
+      <ul class="trophy-cabinet">
+        <li th:each="t : ${c.cabinet}"><span class="trophy-count" th:text="${#lists.size(t.winners)} + '×'">2×</span>
+          <div><strong th:text="${t.name}">League</strong>
+            <div class="muted small"><span th:each="w, st : ${t.winners}" th:text="${w.season} + (${st.last} ? '' : ', ')">2024/25</span></div></div></li>
+      </ul>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(c.cabinet)}"><p class="empty-state" th:text="#{page.club.noTrophiesRecorded}">No trophies recorded.</p></div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.club.squad}">Squad</h2><span class="muted small" th:text="${#lists.size(c.squad)} + (' ' + #{page.club.players})">0</span></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(c.squadCards)}" id="clubSquad">
+      <table class="data-table">
+        <thead><tr><th>#</th><th th:text="#{common.name}">Name</th><th th:text="#{common.position}">Position</th>
+          <th th:text="#{players.overall}">Overall</th><th th:text="#{players.availability}">Availability</th></tr></thead>
+        <tbody><tr th:each="pl : ${c.squadCards}">
+          <td th:text="${pl.shirtNumber} ?: '-'">9</td><td><a th:href="@{/players/{id}(id=${pl.id})}" th:text="${pl.name()}">name</a></td>
+          <td th:text="#{'enum.Position.' + ${pl.position}}">FWD</td>
+          <td><span th:replace="~{fragments/player-card :: badge(${pl})}"></span></td>
+          <td><span class="badge" th:classappend="${pl.available} ? 'badge-green' : 'badge-orange'" th:text="${pl.available} ? #{players.available} : #{players.unavailable}">Available</span></td></tr></tbody>
+      </table>
+    </div>
+    <!-- a club without licence: names only, no public profiles -->
+    <div class="panel-body flush table-wrap" th:if="${#lists.isEmpty(c.squadCards) and !#lists.isEmpty(c.squad)}">
+      <table class="data-table">
+        <thead><tr><th>#</th><th th:text="#{common.name}">Name</th><th th:text="#{common.position}">Position</th></tr></thead>
+        <tbody><tr th:each="pl : ${c.squad}"><td th:text="${pl.shirtNumber} ?: '-'">9</td><td th:text="${pl.name}">name</td><td th:text="${pl.position}">FWD</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(c.squad)}"><p class="empty-state" th:text="#{page.club.noRegisteredPlayers}">No registered players.</p></div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.club.topScorers}">Top scorers</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(c.topScorers)}">
+      <table class="data-table"><thead><tr><th th:text="#{common.player}">Player</th><th class="num" th:text="#{common.goals}">Goals</th><th class="num" th:text="#{common.assists}">Assists</th></tr></thead>
+        <tbody><tr th:each="t : ${c.topScorers}"><td><a th:href="@{/players/{id}(id=${t.playerId})}" th:text="${t.playerName}">name</a></td>
+          <td class="num" th:text="${t.goals}">0</td><td class="num" th:text="${t.assists}">0</td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(c.topScorers)}"><p class="empty-state" th:text="#{common.noGoalsScoredYet}">No goals scored yet this season.</p></div>
+  </section>
+  <section class="panel" id="bestRated">
+    <div class="panel-header"><h2 th:text="#{club.bestRated}">Best rated this season</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(c.bestRated)}">
+      <table class="data-table"><thead><tr><th th:text="#{common.player}">Player</th><th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.avgRating}">Rating</th></tr></thead>
+        <tbody><tr th:each="b : ${c.bestRated}"><td><a th:href="@{/players/{id}(id=${b.id})}" th:text="${b.name()}">name</a></td>
+          <td class="num" th:text="${b.appearances}">0</td><td class="num" th:text="${#numbers.formatDecimal(b.seasonRating, 1, 2)}">7.00</td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(c.bestRated)}"><p class="empty-state" th:text="#{players.form.none}">No rated matches yet.</p></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="(#{common.matches} + ' ') + ${c.season}">Matches</h2>
+    <a th:href="@{/fixtures(club=${c.club.id})}" th:text="#{page.club.inTheFixturesList}">In the fixtures list</a></div>
+  <div class="panel-body">
+    <div class="match-list" th:unless="${#lists.isEmpty(c.fixtures)}">
+        <div class="match-row" th:each="f : ${c.fixtures}">
+          <span class="home"><a th:href="@{/club/{id}(id=${f.homeClubId})}" th:text="${f.homeClubName}">Home</a></span>
+          <span class="score" th:classappend="${f.isPlayed()} ? '' : 'pending'" th:text="${f.scoreText()}">vs</span>
+          <span class="away"><a th:href="@{/club/{id}(id=${f.awayClubId})}" th:text="${f.awayClubName}">Away</a></span>
+          <div class="match-meta"><span th:text="${@fmt.dateTime(f.matchDate)}">date</span>
+            &middot; <span th:text="${f.stadiumName} ?: #{page.club.stadiumToBeConfirmed}">stadium</span>
+            &middot; <span class="badge" th:classappend="${f.status.name() == 'PLAYED'} ? 'badge-green' : (${f.status.name() == 'POSTPONED'} ? 'badge-red' : 'badge-yellow')"
+                  th:text="${f.status}">SCHEDULED</span></div>
+        </div>
+    </div>
+    <p class="empty-state" th:if="${#lists.isEmpty(c.fixtures)}" th:text="#{page.club.noMatchesThisSeason}">No matches this season.</p>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

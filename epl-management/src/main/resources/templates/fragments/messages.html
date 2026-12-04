@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Flash messages after a POST-redirect-GET (set by the controllers, see controller/Flash.java):
+    <th:block th:replace="~{fragments/messages :: flash}"></th:block>
+-->
+<th:block th:fragment="flash">
+  <!-- data-flash: slides in; data-autohide: main.js hides it after 5 seconds (errors stay) -->
+  <div class="alert alert-success" data-flash data-autohide role="status" th:if="${successMessage}" th:text="${successMessage}">Saved.</div>
+  <div class="alert alert-warning" data-flash role="status" th:if="${warningMessage}" th:text="${warningMessage}">Warning.</div>
+  <div class="alert alert-danger" data-flash role="alert" th:if="${errorMessage}" th:text="${errorMessage}">Error.</div>
+</th:block>
+</body>
+</html>

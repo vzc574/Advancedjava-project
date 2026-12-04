@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${status} + (' ' + #{error.4xx.requestNotPossibleEpl})">Request not possible | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body class="page-error">
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="login-wrap">
+  <div class="login-card">
+    <h1><span th:text="${status}">400</span> <th:block th:text="#{error.4xx.requestNotPossible}">&ndash; Request not possible</th:block></h1>
+    <div class="alert alert-warning" th:text="#{error.4xx.theServerCouldNot}">The server could not handle this request.</div>
+    <p class="muted" th:text="#{error.4xx.goBackAndTry}">Go back and try again. If it keeps happening, tell the system administrator.</p>
+    <div class="form-actions">
+      <a sec:authorize="!isAuthenticated()" class="btn btn-outline" th:href="@{/}" href="/" th:text="#{common.backHome}">Back to home</a>
+      <a sec:authorize="isAuthenticated()" class="btn btn-primary" th:href="@{/dashboard}" href="/dashboard" th:text="#{common.goToMyDashboard}">Go to my dashboard</a>
+      <a sec:authorize="!isAuthenticated()" class="btn btn-primary" th:href="@{/login}" href="/login" th:text="#{common.logIn}">Log in</a>
+      <a class="btn btn-outline" href="/" th:href="@{/}" data-back th:text="#{common.goBack}">Go back</a>
+    </div>
+  </div>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

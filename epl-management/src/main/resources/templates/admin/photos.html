@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{photos.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{photos.title}">Photos</h1>
+    <p th:text="#{photos.intro}">intro</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+<section class="panel" id="playerPhotos">
+  <div class="panel-header"><h2 th:text="#{photos.players}">Player photos</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <tbody>
+        <tr th:each="p : ${photos.players}">
+          <td><img th:src="@{${p.photoUrl}}" class="squad-photo" alt=""></td>
+          <td><strong th:text="${p.firstName} + ' ' + ${p.lastName}">player</strong>
+            <div class="muted small" th:text="${p.club != null} ? ${p.club.name} : ''">club</div></td>
+          <td class="action-cell">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-danger" th:text="#{photos.remove}">Remove</summary>
+              <form class="details-form" th:action="@{/admin/photos/player/{id}/remove(id=${p.id})}" method="post">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{photos.reason}">
+                <button type="submit" class="btn btn-sm btn-danger" th:text="#{photos.remove}">Remove</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(photos.players)}"><td class="muted" th:text="#{photos.none}">None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="userPhotos">
+  <div class="panel-header"><h2 th:text="#{photos.users}">Profile pictures</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <tbody>
+        <tr th:each="u : ${photos.users}">
+          <td><img th:src="@{${u.photoUrl}}" class="squad-photo" alt=""></td>
+          <td><strong th:text="${u.fullName}">user</strong>
+            <div class="muted small" th:text="#{'role.' + ${u.role}} + (${u.club != null} ? ' · ' + ${u.club.name} : '')">role</div></td>
+          <td class="action-cell">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-danger" th:text="#{photos.remove}">Remove</summary>
+              <form class="details-form" th:action="@{/admin/photos/user/{id}/remove(id=${u.id})}" method="post">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{photos.reason}">
+                <button type="submit" class="btn btn-sm btn-danger" th:text="#{photos.remove}">Remove</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(photos.users)}"><td class="muted" th:text="#{photos.none}">None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

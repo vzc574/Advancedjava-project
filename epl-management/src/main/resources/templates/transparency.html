@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{page.transparency.publicTransparency} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Public Transparency | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="How much public money each Ethiopian Premier League club received, earned and spent - club totals only.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{page.transparency.publicTransparency}">Public Transparency</h1>
+    <p th:text="(#{page.transparency.publicMoneyAndClub} + ' ') + ${t.season}">season</p>
+  </div>
+  <div class="action-cell">
+    <form method="get" th:action="@{/transparency}" class="form-group">
+      <label for="season" th:text="#{common.season}">Season</label>
+      <select id="season" name="season" data-autosubmit>
+        <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == t.season}">2026/27</option>
+      </select>
+    </form>
+    <a class="btn btn-outline" id="downloadCsv" th:href="@{/transparency.csv(season=${t.season})}" th:text="#{page.transparency.downloadCsv}">Download CSV</a>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong th:text="#{page.transparency.whatDoTheNumbers}">What do the numbers mean?</strong> <th:block th:text="#{page.transparency.governmentFundingMoneyThe}">Government funding = money the government gave the club for this budget year.
+  Income = all money the club recorded (tickets, sponsors, TV ...), after corrections. Expenses = spending that was
+  approved or paid. Wages on time = the share of finished wage months that were paid in full by the end of the month.
+  Only club totals are published: no names, no individual wages, no documents.</th:block>
+</div>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{common.governmentFunding}">Government funding</div>
+    <div class="stat-value" th:text="${@fmt.money(t.totals.governmentFunding)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{page.transparency.clubIncome}">Club income</div>
+    <div class="stat-value" th:text="${@fmt.money(t.totals.totalIncome)}">ETB 0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{page.transparency.clubExpenses}">Club expenses</div>
+    <div class="stat-value" th:text="${@fmt.money(t.totals.totalExpenses)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{page.transparency.wagesPaid}">Wages paid</div>
+    <div class="stat-value" th:text="${@fmt.money(t.totals.wagesPaid)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${t.totals.unpaidWages.signum() > 0} ? 'stat-red' : 'stat-grey'"><div class="stat-label" th:text="#{common.unpaidWages}">Unpaid wages</div>
+    <div class="stat-value" th:text="${@fmt.money(t.totals.unpaidWages)}">ETB 0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{page.transparency.perClub}">Per club</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table transparency-table" id="transparencyTable">
+      <thead>
+        <tr><th rowspan="2" th:text="#{common.club}">Club</th><th rowspan="2" class="num" th:text="#{common.governmentFunding}">Government funding</th><th rowspan="2" class="num" th:text="#{page.transparency.totalIncome}">Total income</th>
+          <th colspan="4" class="group" th:text="#{page.transparency.incomeBySource}">Income by source</th><th colspan="6" class="group" th:text="#{page.transparency.expensesByCategory}">Expenses by category</th>
+          <th rowspan="2" class="num" th:text="#{page.transparency.totalExpenses}">Total expenses</th><th rowspan="2" class="num" th:text="#{page.transparency.balance}">Balance</th>
+          <th rowspan="2" class="num" th:text="#{page.transparency.wagesOnTime}">Wages on time</th><th rowspan="2" class="num" th:text="#{common.unpaidWages}">Unpaid wages</th><th rowspan="2" th:text="#{common.licence}">Licence</th></tr>
+        <tr><th class="num" th:text="#{page.transparency.tickets}">Tickets</th><th class="num" th:text="#{page.transparency.sponsors}">Sponsors</th><th class="num" th:text="#{page.transparency.tv}">TV</th><th class="num" th:text="#{page.transparency.other}">Other*</th>
+          <th class="num" th:text="#{page.transparency.wages}">Wages</th><th class="num" th:text="#{page.transparency.travel}">Travel</th><th class="num" th:text="#{common.hotel}">Hotel</th><th class="num" th:text="#{page.transparency.transport}">Transport</th>
+          <th class="num" th:text="#{page.transparency.equipment}">Equipment</th><th class="num" th:text="#{page.transparency.other2}">Other</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="c : ${t.clubs}">
+          <td><a th:href="@{/club/{id}(id=${c.clubId})}" th:text="${c.clubName}">club</a></td>
+          <td class="num" th:text="${@fmt.money(c.governmentFunding)}">0</td>
+          <td class="num"><strong th:text="${@fmt.money(c.totalIncome)}">0</strong></td>
+          <td class="num" th:text="${@fmt.money(c.incomeTickets)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.incomeSponsors)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.incomeTv)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.incomeOther)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseWages)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseTravel)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseHotel)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseTransport)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseEquipment)}">0</td>
+          <td class="num" th:text="${@fmt.money(c.expenseOther)}">0</td>
+          <td class="num"><strong th:text="${@fmt.money(c.totalExpenses)}">0</strong></td>
+          <td class="num" th:classappend="${c.balance.signum() < 0} ? 'text-red' : ''" th:text="${@fmt.money(c.balance)}">0</td>
+          <td class="num" th:text="${@fmt.percent(c.wagesOnTimePercent)}">-</td>
+          <td class="num" th:classappend="${c.unpaidWages.signum() > 0} ? 'text-red' : ''" th:text="${@fmt.money(c.unpaidWages)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(c.licenceStatus)}" th:text="${@fmt.label(c.licenceStatus)}">Licensed</span></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td th:text="#{page.transparency.leagueTotal}">League total</td><td class="num" th:text="${@fmt.money(t.totals.governmentFunding)}">0</td>
+          <td class="num" th:text="${@fmt.money(t.totals.totalIncome)}">0</td><td colspan="10"></td>
+          <td class="num" th:text="${@fmt.money(t.totals.totalExpenses)}">0</td><td colspan="2"></td>
+          <td class="num" th:text="${@fmt.money(t.totals.unpaidWages)}">0</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+<p class="muted small"><th:block th:text="#{page.transparency.otherIncomeIncludesGovernment}">* Other income includes government money recorded as club income, merchandise, advertising and transfers.
+  Last updated:</th:block> <span id="lastUpdated" th:text="${@fmt.dateTime(t.generatedAt)}">date</span> <th:block th:text="#{page.transparency.numbersCanBeUp}">(numbers can be up to 5 minutes old).</th:block></p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

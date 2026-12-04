@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{market.auctionRoom.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Auction Room | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Live auction of a listed player.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div id="auctionRoom" th:data-listing-id="${a.listing.id}" th:data-my-club="${myClubId}" th:data-may-bid="${a.live and !a.own and a.window.open and isDirector}"
+     th:data-live="${a.live}" th:data-server-time="${a.serverTime}" th:data-bid-count="${#lists.size(a.history)}"
+     th:data-leading-club="${a.leadingClubId}" th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+     th:data-status-url="@{/market/auction/{id}/status(id=${a.listing.id})}">
+  <div class="page-header">
+    <div>
+      <h1 th:text="#{lit.auctionNo(${'' + a.listing.id})} + ': ' + ${a.player.firstName} + ' ' + ${a.player.lastName}">Auction</h1>
+      <p><span class="live-dot" id="liveDot" th:classappend="${a.live} ? '' : 'hidden'"></span>
+        <span id="liveText" th:text="${a.live} ? #{market.auctionRoom.connectingToTheLive} : (${a.listing.status.name() == 'CANCELLED'} ? #{market.auctionRoom.auctionCancelled} : #{market.auctionRoom.auctionClosed})">Live</span></p>
+    </div>
+    <a class="btn btn-outline" th:href="@{/market/transfer-market}" th:text="#{market.auctionRoom.backToMarket}">Back to market</a>
+  </div>
+
+  <th:block th:replace="~{fragments/messages :: flash}"></th:block>
+  <div class="alert" th:classappend="${a.window.open} ? 'alert-success' : 'alert-warning'" id="windowBanner">
+  <strong th:text="${a.window.text()}">Window open until 31/01/2027</strong>
+  <span th:unless="${a.window.open}" th:text="#{common.listingsBidsAndLeague}"> - listings, bids and league approvals are not possible now.</span>
+</div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-header"><h2 th:text="#{common.player}">Player</h2><span th:if="${a.own}" class="badge badge-blue" th:text="#{market.auctionRoom.yourClub}">Your club</span></div>
+      <div class="panel-body">
+        <div class="club-hero mb">
+          <img th:if="${a.player.photoUrl}" th:src="@{${a.player.photoUrl}}" class="club-logo large" th:alt="${a.player.firstName}">
+          <div th:unless="${a.player.photoUrl}" class="club-logo large" th:text="${@fmt.initials(a.player.firstName + ' ' + a.player.lastName)}">AT</div>
+          <div>
+            <h2 th:text="${a.player.firstName} + ' ' + ${a.player.lastName}">name</h2>
+            <div class="muted" th:text="${@fmt.label(a.player.position)} + (${a.player.shirtNumber != null} ? ' - #' + ${a.player.shirtNumber} : '')">FWD</div>
+          </div>
+        </div>
+        <dl class="info-list">
+          <dt th:text="#{market.auctionRoom.sellingClub}">Selling club</dt><dd th:text="${a.sellingClub}">club</dd>
+          <dt th:text="#{market.auctionRoom.age}">Age</dt><dd th:text="${a.age} + (' ' + #{market.auctionRoom.years})">24</dd>
+          <dt th:text="#{market.auctionRoom.nationality}">Nationality</dt><dd th:text="${a.player.nationality}">Ethiopian</dd>
+          <dt th:text="#{common.status}">Status</dt><dd><span class="badge" th:classappend="${@fmt.badge(a.player.status)}" th:text="${@fmt.label(a.player.status)}">Pending</span></dd>
+          <dt th:text="#{market.auctionRoom.contractEnds}">Contract ends</dt><dd th:text="${a.contract != null} ? ${@fmt.date(a.contract.endDate)} : '-'">-</dd>
+          <dt th:text="#{market.auctionRoom.thisSeason}">This season</dt><dd th:text="${a.stats.appearances} + (' ' + #{market.auctionRoom.games} + ' ') + ${a.stats.goals} + (' ' + #{market.auctionRoom.goals} + ' ') + ${a.stats.assists} + (' ' + #{market.auctionRoom.assistsRating} + ' ') + (${a.stats.rating != null} ? ${#numbers.formatDecimal(a.stats.rating, 1, 1)} : '-')">stats</dd>
+          <dt th:text="#{market.auctionRoom.startingPrice}">Starting price</dt><dd th:text="${@fmt.money(a.listing.startingPrice)}">0</dd>
+          <dt th:text="#{market.auctionRoom.minimumIncrement}">Minimum increment</dt><dd th:text="${@fmt.money(a.listing.minIncrement)}">0</dd>
+          <dt th:text="#{market.auctionRoom.auctionEnds}">Auction ends</dt><dd id="endsAt" th:text="${@fmt.dateTime(a.listing.endTime)}">date</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><h2 th:text="#{market.auctionRoom.currentHighestBid}">Current highest bid</h2>
+        <span id="countdown" class="countdown big" th:data-end="${a.listing.endTime}">-</span></div>
+      <div class="panel-body">
+        <div class="highest-bid" id="highestBid" th:text="${@fmt.money(a.currentPrice)}">0</div>
+        <p class="muted" id="highestBy">
+          <th:block th:if="${a.leadingClub}"><th:block th:text="#{market.auctionRoom.by}">by</th:block> <strong th:text="${a.leadingClub}">club</strong>
+            <span th:if="${a.leadingClubId == myClubId}" class="badge badge-green" th:text="#{market.auctionRoom.winning}">Winning</span></th:block>
+          <th:block th:unless="${a.leadingClub}"><th:block th:text="#{market.auctionRoom.startingPriceNoBids}">Starting price - no bids yet</th:block></th:block>
+        </p>
+        <div id="liveNotice"></div>
+
+        <div th:unless="${a.live}" class="alert alert-info">
+          <th:block th:if="${a.listing.status.name() == 'CANCELLED'}"><th:block th:text="#{market.auctionRoom.theSellerCancelledThis}">The seller cancelled this auction</th:block><span th:if="${a.listing.cancelledReason}" th:text="': ' + ${a.listing.cancelledReason}"></span>.</th:block>
+          <th:block th:if="${a.listing.status.name() != 'CANCELLED' and a.leadingClub == null}"><th:block th:text="#{market.auctionRoom.thisAuctionHasEnded}">This auction has ended without bids.</th:block></th:block>
+          <th:block th:if="${a.listing.status.name() != 'CANCELLED' and a.leadingClub != null}"><th:block th:text="#{market.auctionRoom.thisAuctionHasEnded2}">This auction has ended. Winner:</th:block>
+            <strong th:text="${a.leadingClub}">club</strong> <th:block th:text="#{market.auctionRoom.for}">for</th:block> <strong th:text="${@fmt.money(a.currentPrice)}">0</strong>.
+            <span th:if="${a.transfer}" th:text="#{lit.transferNo(${'' + a.transfer.id})} + ': ' + ${a.transfer.step()}">step</span>
+            <span th:if="${a.listing.status.name() == 'OPEN'}" th:text="#{market.auctionRoom.theResultIsBeing}">The result is being saved (within 30 seconds).</span></th:block>
+        </div>
+        <div th:if="${a.live and a.cannotBidReason != null and a.leadingClubId != myClubId}" class="alert alert-warning" th:text="${a.cannotBidReason}">reason</div>
+        <div id="leadingNotice" class="alert alert-success hidden" th:text="#{market.auctionRoom.yourClubHasThe}">Your club has the highest bid. You will be told here if another club bids more.</div>
+
+        <form id="bidForm" th:action="@{/market/auction-room/{id}/bid(id=${a.listing.id})}" th:object="${bidForm}" method="post"
+              th:classappend="${a.canBid()} ? '' : 'hidden'" novalidate>
+          <div class="form-group">
+            <label for="amount" th:text="#{market.auctionRoom.yourBidEtb}">Your bid (ETB)</label>
+            <input type="number" id="amount" name="amount" th:value="${a.minNextBid}" th:min="${a.minNextBid}" step="1000" required>
+            <span class="form-hint" id="minHint" th:text="(#{market.auctionRoom.minimumBid} + ' ') + ${@fmt.money(a.minNextBid)}">Minimum</span>
+            <span class="form-hint" th:if="${a.funds}" th:text="(#{market.auctionRoom.yourClubCanSpend} + ' ') + ${@fmt.money(a.funds.available)} + (' ' + #{market.auctionRoom.onThisBid})">funds</span>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary" id="bidButton" th:text="#{market.auctionRoom.placeBid}">Place bid</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{market.auctionRoom.bidHistory}">Bid history</h2><span class="muted small" id="bidCount" th:text="${#lists.size(a.history)} + (${#lists.size(a.history) == 1} ? (' ' + #{market.auctionRoom.bid}) : (' ' + #{market.auctionRoom.bids}))">0 bids</span></div>
+    <div class="panel-body">
+      <ul class="bid-history" id="bidHistory">
+        <li th:each="b, it : ${a.history}" th:classappend="${it.first} ? 'top' : ''">
+          <span><th:block th:text="${b.clubName} + (${b.clubId == myClubId} ? (' ' + #{market.auctionRoom.you}) : '')">club</th:block><br>
+            <span class="small muted" th:text="${b.bidTime != null} ? ${#temporals.format(b.bidTime, 'dd/MM/yyyy HH:mm:ss')} : ''">time</span></span>
+          <strong th:text="${@fmt.money(b.amount)}">0</strong>
+        </li>
+        <li th:if="${#lists.isEmpty(a.history)}" class="muted js-empty" th:text="#{market.auctionRoom.noBidsYetBe}">No bids yet. Be the first.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+<script src="/js/vendor/stomp.umd.min.js" th:src="@{/js/vendor/stomp.umd.min.js}"></script>
+<script src="/js/market.js" th:src="@{/js/market.js}"></script>
+<script src="/js/auction.js" th:src="@{/js/auction.js}"></script>
+</body>
+</html>

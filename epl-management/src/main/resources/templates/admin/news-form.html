@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.newsForm.writeNews} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Write news | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Create or edit a news item.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${newsId == null} ? #{admin.newsForm.writeNews} : #{lit.editNewsNo(${'' + newsId})}">Write news</h1>
+    <p th:text="#{admin.newsForm.newNewsIsSaved}">New news is saved as a draft. It is public only after you press Publish in the list.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/news}" th:text="#{admin.newsForm.backToTheList}">Back to the list</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <!-- CSRF token also in the URL: needed for multipart forms when the file is too big (see expense-form.html) -->
+    <form id="newsForm" th:action="${newsId == null} ? @{/admin/news(_csrf=${_csrf.token})} : @{/admin/news/{id}(id=${newsId},_csrf=${_csrf.token})}"
+          th:object="${newsForm}" method="post" enctype="multipart/form-data" novalidate>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="title" th:text="#{admin.newsForm.title}">Title</label>
+          <input type="text" th:field="*{title}" maxlength="150" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">error</span>
+        </div>
+        <div class="form-group full">
+          <label for="summary" th:text="#{admin.newsForm.summaryShownOnThe}">Summary (shown on the home page)</label>
+          <input type="text" th:field="*{summary}" maxlength="300" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}">error</span>
+        </div>
+        <div class="form-group full">
+          <label for="body" th:text="#{admin.newsForm.text}">Text</label>
+          <textarea th:field="*{body}" rows="10" maxlength="20000"></textarea>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('body')}" th:errors="*{body}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('body')}" th:text="#{admin.newsForm.plainTextEmptyLines}">Plain text. Empty lines start a new paragraph. HTML is shown as text, not run.</span>
+        </div>
+        <div class="form-group">
+          <label for="clubId" th:text="#{admin.newsForm.aboutAClubOptional}">About a club (optional)</label>
+          <select th:field="*{clubId}">
+            <option value="" th:text="#{admin.newsForm.theWholeLeague}">The whole league</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">Club</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="image" th:text="#{admin.newsForm.photoOptional}">Photo (optional)</label>
+          <input type="file" id="image" name="image" data-max-bytes="2097152" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <span class="form-hint" th:text="#{admin.newsForm.jpgPngOrWebp}">JPG, PNG or WEBP, at most 2 MB.</span>
+          <th:block th:if="${imageUrl}">
+            <img class="news-thumb" th:src="@{${imageUrl}}" th:alt="#{admin.newsForm.currentPhoto}">
+            <label class="check-label"><input type="checkbox" th:field="*{removeImage}"> <th:block th:text="#{admin.newsForm.removeTheCurrentPhoto}">Remove the current photo</th:block></label>
+          </th:block>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.stadiums.stadiums} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Stadiums | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Create and edit stadiums, their rental fee and revenue share.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.stadiums.stadiums}">Stadiums</h1>
+    <p th:text="#{admin.stadiums.everyFixtureBooksIts}">Every fixture books its stadium at the rental fee shown here.</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-outline" th:href="@{/admin/clubs}" th:text="#{common.clubs}">Clubs</a>
+    <a class="btn btn-primary" th:href="@{/admin/stadiums} + '#stadiumFormPanel'" th:text="#{admin.stadiums.newStadium}">New stadium</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{admin.stadiums.allStadiums}">All stadiums</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="stadiumsTable">
+      <thead><tr><th th:text="#{admin.stadiums.stadium}">Stadium</th><th th:text="#{admin.stadiums.city}">City</th><th th:text="#{admin.stadiums.owner}">Owner</th><th th:text="#{admin.stadiums.capacity}">Capacity</th><th th:text="#{admin.stadiums.rentalFee}">Rental fee</th><th th:text="#{admin.stadiums.revenueShare}">Revenue share</th><th th:text="#{admin.stadiums.homeOf}">Home of</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="s : ${stadiums}">
+          <td><img th:if="${s.photoUrl}" th:src="@{${s.photoUrl}}" class="club-logo" th:alt="${s.name}"> <strong th:text="${s.name}">stadium</strong></td>
+          <td th:text="${s.city}">city</td>
+          <td th:text="${s.ownerName} ?: '-'">owner</td>
+          <td th:text="${s.capacity != null} ? ${#numbers.formatInteger(s.capacity, 1, 'COMMA')} : '-'">30,000</td>
+          <td th:text="${@fmt.money(s.rentalFee)}">ETB 0</td>
+          <td th:text="${s.revenueSharePercent} + '%'">0%</td>
+          <td><span th:each="r, i : ${clubs.?[club.stadium != null and club.stadium.id == __${s.id}__]}"
+                    th:text="${r.club.name} + (${i.last} ? '' : ', ')">club</span></td>
+          <td class="action-cell"><a class="btn btn-sm btn-outline" th:href="@{/admin/stadiums(edit=${s.id})} + '#stadiumFormPanel'" th:text="#{admin.stadiums.edit}">Edit</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(stadiums)}"><td colspan="8" class="muted" th:text="#{admin.stadiums.noStadiumsYet}">No stadiums yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="stadiumFormPanel">
+  <div class="panel-header"><h2 th:text="${stadiumForm.id == null} ? #{admin.stadiums.newStadium} : (#{admin.stadiums.edit} + ' ') + ${stadiumForm.name}">New stadium</h2>
+    <a th:if="${stadiumForm.id != null}" class="btn btn-sm btn-outline" th:href="@{/admin/stadiums}" th:text="#{admin.stadiums.cancel}">Cancel</a></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/stadiums(_csrf=${_csrf.token})}" th:object="${stadiumForm}" method="post" enctype="multipart/form-data" novalidate>
+      <input type="hidden" th:field="*{id}">
+      <div class="form-grid">
+        <div class="form-group"><label for="name" th:text="#{admin.stadiums.nameUnique}">Name (unique)</label>
+          <input type="text" th:field="*{name}" maxlength="100" required><span class="form-hint text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</span></div>
+        <div class="form-group"><label for="city" th:text="#{admin.stadiums.city}">City</label>
+          <input type="text" th:field="*{city}" maxlength="50" required><span class="form-hint text-red" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">error</span></div>
+        <div class="form-group"><label for="ownerName" th:text="#{admin.stadiums.owner}">Owner</label>
+          <input type="text" th:field="*{ownerName}" maxlength="100"><span class="form-hint text-red" th:if="${#fields.hasErrors('ownerName')}" th:errors="*{ownerName}">error</span></div>
+        <div class="form-group"><label for="capacity" th:text="#{admin.stadiums.capacity}">Capacity</label>
+          <input type="number" th:field="*{capacity}" min="0"><span class="form-hint text-red" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}">error</span></div>
+        <div class="form-group"><label for="rentalFee" th:text="#{admin.stadiums.rentalFeePerMatch}">Rental fee per match (ETB)</label>
+          <input type="number" th:field="*{rentalFee}" min="0" step="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('rentalFee')}" th:errors="*{rentalFee}">error</span></div>
+        <div class="form-group"><label for="revenueSharePercent" th:text="#{admin.stadiums.revenueShare2}">Revenue share (%)</label>
+          <input type="number" th:field="*{revenueSharePercent}" min="0" max="100" step="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('revenueSharePercent')}" th:errors="*{revenueSharePercent}">error</span></div>
+        <div class="form-group"><label for="photo" th:text="#{admin.stadiums.photoJpgPngOr}">Photo (JPG, PNG or WEBP, max 2 MB)</label>
+          <input type="file" id="photo" name="photo" data-max-bytes="2097152" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="${stadiumForm.id == null} ? #{admin.stadiums.createStadium} : #{admin.stadiums.saveStadium}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

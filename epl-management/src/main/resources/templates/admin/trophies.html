@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{adminTrophies.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{adminTrophies.title}">Trophies</h1><p th:text="#{adminTrophies.intro}">intro</p></div>
+  <a class="btn btn-outline btn-sm" th:href="@{/trophies}" th:text="#{adminTrophies.publicPage}">Public page</a>
+</div>
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="championSuggestion">
+  <div class="panel-header"><h2 th:text="#{adminTrophies.champion}">League champion</h2>
+    <form method="get" th:action="@{/admin/trophies}" class="inline-form">
+      <label for="season" th:text="#{common.season}">Season</label>
+      <select id="season" name="season" data-autosubmit>
+        <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == season}">2026/27</option></select>
+    </form></div>
+  <div class="panel-body">
+    <p th:unless="${champion.complete}" class="muted" th:text="#{adminTrophies.notComplete(${champion.season}, ${champion.played}, ${champion.total})}">not complete</p>
+    <th:block th:if="${champion.complete and champion.leader != null}">
+      <p th:text="#{adminTrophies.suggestion(${champion.season}, ${champion.leader.clubName}, ${champion.leader.points})}">suggestion</p>
+      <form th:if="${leagueTrophy != null}" th:action="@{/admin/trophies/assign}" method="post"
+            th:data-confirm="#{adminTrophies.confirmChampion(${champion.leader.clubName}, ${champion.season})}">
+        <input type="hidden" name="trophyId" th:value="${leagueTrophy.id}">
+        <input type="hidden" name="clubId" th:value="${champion.leader.clubId}">
+        <input type="hidden" name="season" th:value="${champion.season}">
+        <button type="submit" class="btn btn-primary btn-sm" id="confirmChampion" th:text="#{adminTrophies.confirm}">Confirm</button>
+      </form>
+      <p th:if="${leagueTrophy == null}" class="text-red" th:text="#{adminTrophies.noLeagueTrophy}">No league trophy.</p>
+    </th:block>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{adminTrophies.assign}">Assign a trophy</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/admin/trophies/assign}" th:object="${assignForm}" method="post" id="assignForm" class="form-grid">
+        <div class="form-group"><label for="trophyId" th:text="#{page.club.trophy}">Trophy</label>
+          <select th:field="*{trophyId}" required><option value="" th:text="#{players.choose}">Choose</option>
+            <option th:each="t : ${trophies}" th:value="${t.id}" th:text="${t.name}">League</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('trophyId')}" th:errors="*{trophyId}">error</span></div>
+        <div class="form-group"><label for="clubId" th:text="#{common.club}">Club</label>
+          <select th:field="*{clubId}" required><option value="" th:text="#{players.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">Club</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('clubId')}" th:errors="*{clubId}">error</span></div>
+        <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+          <input type="text" th:field="*{season}" pattern="\d{4}/\d{2}" placeholder="2025/26" required><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{adminTrophies.assignButton}">Assign</button></div>
+      </form>
+      <p class="muted small" th:text="#{adminTrophies.oneWinner}">One winner per trophy and season.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${trophyForm.id == null} ? #{adminTrophies.newTrophy} : #{adminTrophies.editTrophy}">New trophy</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/admin/trophies}" th:object="${trophyForm}" method="post" id="trophyForm" class="form-grid">
+        <input type="hidden" th:field="*{id}">
+        <div class="form-group"><label for="name" th:text="#{common.name}">Name</label>
+          <input type="text" th:field="*{name}" maxlength="120" required><span class="form-hint text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</span></div>
+        <div class="form-group"><label for="type" th:text="#{adminTrophies.type}">Type</label>
+          <select th:field="*{type}" required><option th:each="ty : ${types}" th:value="${ty}" th:text="#{'enum.TrophyType.' + ${ty}}">League</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">error</span></div>
+        <div class="form-group"><label for="description" th:text="#{adminTrophies.description}">Description</label>
+          <input type="text" th:field="*{description}" maxlength="255"><span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button>
+          <a class="btn btn-outline" th:if="${trophyForm.id != null}" th:href="@{/admin/trophies}" th:text="#{common.cancel}">Cancel</a></div>
+      </form>
+      <table class="data-table mt"><tbody><tr th:each="t : ${trophies}"><td th:text="${t.name}">League</td>
+        <td th:text="#{'enum.TrophyType.' + ${t.type}}">League</td>
+        <td class="action-cell"><a class="btn btn-outline btn-sm" th:href="@{/admin/trophies(edit=${t.id})}" th:text="#{common.edit}">Edit</a></td></tr></tbody></table>
+    </div>
+  </section>
+</div>
+
+<section class="panel" id="trophyWins">
+  <div class="panel-header"><h2 th:text="#{adminTrophies.winners}">Winners</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th th:text="#{page.club.trophy}">Trophy</th><th th:text="#{common.season}">Season</th><th th:text="#{common.club}">Club</th><th></th></tr></thead>
+      <tbody><tr th:each="w : ${wins}"><td th:text="${w.trophyName}">League</td><td th:text="${w.season}">2024/25</td><td th:text="${w.clubName}">club</td>
+        <td class="action-cell"><details class="inline-details"><summary class="btn btn-sm btn-outline" th:text="#{common.remove}">Remove</summary>
+          <form class="details-form" th:action="@{/admin/trophies/wins/{id}/remove(id=${w.id})}" method="post">
+            <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{common.reason}" th:aria-label="#{common.reason}">
+            <button type="submit" class="btn btn-sm btn-danger" th:text="#{common.remove}">Remove</button></form></details></td></tr>
+        <tr th:if="${#lists.isEmpty(wins)}"><td colspan="4" class="muted" th:text="#{trophies.noWinners}">none</td></tr></tbody></table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{stats.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <meta name="description" th:content="#{stats.intro(${h.season})}" content="">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{stats.title}">Statistics</h1><p th:text="#{stats.intro(${h.season})}">intro</p></div>
+  <form method="get" th:action="@{/stats}" class="form-group">
+    <label for="season" th:text="#{common.season}">Season</label>
+    <select id="season" name="season" data-autosubmit>
+      <option th:each="s : ${h.seasons}" th:value="${s}" th:text="${s}" th:selected="${s == h.season}">2026/27</option></select>
+  </form>
+</div>
+<div class="grid-2">
+  <section class="panel" id="topScorers">
+    <div class="panel-header"><h2 th:text="#{stats.topScorers}">title</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.topScorers)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.goals}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.topScorers}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.topScorers)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+  <section class="panel" id="topAssists">
+    <div class="panel-header"><h2 th:text="#{stats.topAssists}">title</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.topAssists)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.assists}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.topAssists}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.topAssists)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+</div>
+<div class="grid-2">
+  <section class="panel" id="bestRating">
+    <div class="panel-header"><h2 th:text="#{stats.bestRating}">title</h2><span class="muted small" th:text="#{stats.minApps(${h.minAppearances})}">min</span></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.bestRating)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.avgRating}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.bestRating}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.bestRating)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+  <section class="panel" id="cleanSheets">
+    <div class="panel-header"><h2 th:text="#{stats.cleanSheets}">title</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.cleanSheets)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.cleanSheets}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.cleanSheets}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.cleanSheets)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+</div>
+<div class="grid-2">
+  <section class="panel" id="yellowCards">
+    <div class="panel-header"><h2 th:text="#{stats.yellowCards}">title</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.yellowCards)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.yellow}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.yellowCards}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.yellowCards)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+  <section class="panel" id="redCards">
+    <div class="panel-header"><h2 th:text="#{stats.redCards}">title</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(h.redCards)}">
+      <table class="data-table"><thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th>
+        <th class="num" th:text="#{players.stat.appsShort}">Apps</th><th class="num" th:text="#{players.stat.red}">Value</th></tr></thead>
+        <tbody><tr th:each="e : ${h.redCards}"><td th:text="${e.rank}">1</td>
+          <td><a th:if="${e.row.publicProfile}" th:href="@{/players/{id}(id=${e.row.playerId})}" th:text="${e.row.playerName}">player</a>
+            <span th:unless="${e.row.publicProfile}" th:text="${e.row.playerName}">player</span></td>
+          <td class="club-cell"><a th:href="@{/club/{id}(id=${e.row.clubId})}" th:text="${e.row.clubName}">club</a></td>
+          <td class="num" th:text="${e.row.appearances}">0</td><td class="num"><strong th:text="${e.value}">0</strong></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.redCards)}"><p class="empty-state" th:text="#{stats.none}">No data yet.</p></div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

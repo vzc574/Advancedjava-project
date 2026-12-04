@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  The temporary password, shown ONCE right after an account was created or a password was reset.
+    <th:block th:replace="~{fragments/users :: tempPassword}"></th:block>
+-->
+<div th:fragment="tempPassword" class="alert alert-warning temp-password" th:if="${tempPassword}" id="tempPassword">
+  <strong><th:block th:text="#{fragment.users.temporaryPasswordFor}">Temporary password for</th:block> <span th:text="${tempPassword.username}">user</span>:</strong>
+  <code class="password" th:text="${tempPassword.password}">Abc123xyz789</code>
+  <div class="small" th:text="#{fragment.users.giveItToThe}">Give it to the user now - it is shown only this once and is not stored anywhere in readable form.
+    The user must choose a new password at the first login.</div>
+</div>
+
+<!--
+  The user table with activate / deactivate / reset buttons.
+    <th:block th:replace="~{fragments/users :: table(${users}, '/director/staff-users', ${meId}, false)}"></th:block>
+-->
+<th:block th:fragment="table(users, actionBase, meId, showClub)">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="usersTable">
+      <thead><tr><th th:text="#{common.name}">Name</th><th th:text="#{common.username}">Username</th><th th:text="#{common.role}">Role</th><th th:if="${showClub}" th:text="#{common.club}">Club</th><th th:text="#{common.status}">Status</th>
+        <th th:text="#{fragment.users.lastLogin}">Last login</th><th th:text="#{common.actions}">Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="u : ${users}" th:classappend="${!u.active} ? 'row-muted' : ''">
+          <td><strong th:text="${u.fullName}">name</strong>
+            <div class="small muted" th:if="${u.playerName}" th:text="(#{fragment.users.player} + ' ') + ${u.playerName}">player</div></td>
+          <td th:text="${u.username}">username</td>
+          <td><span class="badge badge-blue" th:text="${@fmt.label(u.role)}">Manager</span></td>
+          <td th:if="${showClub}" th:text="${u.clubName} ?: '-'">club</td>
+          <td><span class="badge" th:classappend="${u.active} ? 'badge-green' : 'badge-grey'" th:text="${u.active} ? #{common.active} : #{fragment.users.inactive}">Active</span>
+            <span class="badge badge-yellow" th:if="${u.mustChangePassword}" th:text="#{fragment.users.temporaryPassword}">Temporary password</span></td>
+          <td class="nowrap" th:text="${u.lastLoginAt != null} ? ${@fmt.dateTime(u.lastLoginAt)} : #{fragment.users.never}">-</td>
+          <td class="action-cell">
+            <th:block th:if="${u.id != meId}">
+              <form th:if="${u.active}" th:action="@{${actionBase} + '/' + ${u.id} + '/deactivate'}" method="post" class="inline-form"
+                    th:data-confirm="#{confirm.user.deactivate}">
+                <button type="submit" class="btn btn-sm btn-outline" th:text="#{fragment.users.deactivate}">Deactivate</button></form>
+              <form th:unless="${u.active}" th:action="@{${actionBase} + '/' + ${u.id} + '/activate'}" method="post" class="inline-form">
+                <button type="submit" class="btn btn-sm btn-outline" th:text="#{fragment.users.reactivate}">Reactivate</button></form>
+              <form th:action="@{${actionBase} + '/' + ${u.id} + '/reset-password'}" method="post" class="inline-form"
+                    th:data-confirm="#{confirm.user.resetPassword}">
+                <button type="submit" class="btn btn-sm btn-warning" th:text="#{fragment.users.resetPassword}">Reset password</button></form>
+            </th:block>
+            <span th:if="${u.id == meId}" class="muted small" th:text="#{fragment.users.thisIsYou}">This is you</span>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(users)}"><td colspan="7" class="empty" th:text="#{fragment.users.noUsers}">No users.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</th:block>
+</body>
+</html>

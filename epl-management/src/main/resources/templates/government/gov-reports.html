@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{government.govReports.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Alerts & Reports | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Automatic alerts about the clubs' finances.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{government.govReports.alertsReports}">Alerts &amp; reports</h1>
+    <p th:text="${page.total} + (' ' + #{government.govReports.alertSFoundBy} + ' ') + ${#lists.size(rules)} + (' ' + #{government.govReports.rules} + ' ') + ${page.reviewedCount} + (' ' + #{government.govReports.reviewed})">alerts</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-outline" id="exportPdf" th:href="@{/government/reports/export.pdf} + (${query.isEmpty()} ? '' : '?' + ${query})" th:text="#{government.govReports.exportPdf}">Export PDF</a>
+    <a class="btn btn-outline" th:href="@{/government/audit-log}" th:text="#{government.govReports.auditLog}">Audit log</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <a class="stat-card stat-red stat-link" th:href="@{/government/reports(severity='HIGH',reviewed=${fReviewed})}">
+    <div class="stat-label" th:text="#{government.govReports.high}">HIGH</div><div class="stat-value" th:text="${page.counts[T(et.epl.service.alert.Severity).HIGH]}">0</div></a>
+  <a class="stat-card stat-yellow stat-link" th:href="@{/government/reports(severity='MEDIUM',reviewed=${fReviewed})}">
+    <div class="stat-label" th:text="#{government.govReports.medium}">MEDIUM</div><div class="stat-value" th:text="${page.counts[T(et.epl.service.alert.Severity).MEDIUM]}">0</div></a>
+  <a class="stat-card stat-grey stat-link" th:href="@{/government/reports(severity='LOW',reviewed=${fReviewed})}">
+    <div class="stat-label" th:text="#{government.govReports.low}">LOW</div><div class="stat-value" th:text="${page.counts[T(et.epl.service.alert.Severity).LOW]}">0</div></a>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/government/reports}" class="toolbar" id="alertFilter">
+      <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+        <select id="club" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fClub}">club</option></select></div>
+      <div class="form-group"><label for="severity" th:text="#{government.govReports.severity}">Severity</label>
+        <select id="severity" name="severity"><option value="" th:text="#{common.all}">All</option>
+          <option th:each="s : ${severities}" th:value="${s}" th:text="${s}" th:selected="${s == fSeverity}">HIGH</option></select></div>
+      <div class="form-group"><label for="rule" th:text="#{government.govReports.rule}">Rule</label>
+        <select id="rule" name="rule"><option value="" th:text="#{government.govReports.allRules}">All rules</option>
+          <option th:each="r : ${rules}" th:value="${r.code()}" th:text="${r.title()}" th:selected="${r.code() == fRule}">rule</option></select></div>
+      <div class="form-group"><label for="reviewed" th:text="#{government.govReports.reviewed2}">Reviewed</label>
+        <select id="reviewed" name="reviewed">
+          <option value="no" th:selected="${fReviewed == 'no'}" th:text="#{government.govReports.notReviewed}">Not reviewed</option>
+          <option value="yes" th:selected="${fReviewed == 'yes'}" th:text="#{government.govReports.reviewed2}">Reviewed</option>
+          <option value="all" th:selected="${fReviewed == 'all'}" th:text="#{common.all}">All</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/government/reports}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{government.govReports.alerts}">Alerts</h2><span class="muted small" th:text="${#lists.size(page.alerts)} + (' ' + #{government.govReports.shown})">0</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="alertsTable">
+      <thead><tr><th th:text="#{government.govReports.severity}">Severity</th><th th:text="#{common.club}">Club</th><th th:text="#{government.govReports.rule}">Rule</th><th th:text="#{government.govReports.alert}">Alert</th><th th:text="#{common.amount}">Amount</th><th th:text="#{common.date}">Date</th><th th:text="#{government.govReports.review}">Review</th></tr></thead>
+      <tbody>
+        <tr th:each="v : ${page.alerts}" th:with="a=${v.alert}"
+            th:classappend="${v.reviewed} ? 'row-muted' : (${a.severity.name() == 'HIGH'} ? 'row-danger' : '')">
+          <td><span class="badge" th:classappend="${@fmt.badge(a.severity)}" th:text="${@fmt.label(a.severity)}">Pending</span></td>
+          <td th:text="${a.clubName} ?: #{government.govReports.league}">club</td>
+          <td class="small" th:text="${a.ruleTitle}">rule</td>
+          <td><a th:href="@{${a.link}}"><strong th:text="${a.title}">title</strong></a>
+            <div class="small muted" th:text="${a.description}">description</div></td>
+          <td th:text="${a.amount != null} ? ${@fmt.money(a.amount)} : ''"></td>
+          <td th:text="${@fmt.date(a.date)}">date</td>
+          <td>
+            <div th:if="${v.reviewed}" class="small">
+              <span class="badge badge-green" th:text="#{government.govReports.reviewed2}">Reviewed</span>
+              <div th:text="${v.review.reviewedBy.fullName} + ', ' + ${@fmt.dateTime(v.review.reviewedAt)}">who</div>
+              <div class="muted" th:text="${v.review.note}">note</div></div>
+            <details class="inline-details" th:unless="${v.reviewed}">
+              <summary class="btn btn-sm btn-outline" th:text="#{government.govReports.markAsReviewed}">Mark as reviewed</summary>
+              <form class="details-form" th:action="@{/government/reports/review}" method="post">
+                <input type="hidden" name="alertKey" th:value="${a.key}">
+                <input type="hidden" name="back" th:value="${query}">
+                <input type="text" name="note" minlength="5" maxlength="500" required th:placeholder="#{government.govReports.whatWasCheckedDecided}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{common.save}">Save</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(page.alerts)}"><td colspan="7" class="muted" th:text="#{government.govReports.noAlertsWithThis}">No alerts with this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

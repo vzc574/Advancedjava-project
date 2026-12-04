@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Footer used by every page:
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+  Text and contact data come from admin/settings (SiteAdvice: ${site}).
+-->
+<footer th:fragment="footer" class="app-footer">
+  <!-- texts for the JavaScript files in the current language (read by EplText in main.js; no inline script) -->
+  <span id="eplText" hidden
+      th:data-file-too-big="#{js.fileTooBig}"
+      th:data-min-bid="#{js.minBid}"
+      th:data-late-bid="#{js.lateBid}"
+      th:data-outbid="#{js.outbid}"
+      th:data-by="#{js.by}"
+      th:data-winning="#{js.winning}"
+      th:data-no-bids="#{js.noBids}"
+      th:data-bid="#{js.bid}"
+      th:data-bids="#{js.bids}"
+      th:data-auction-closed="#{js.auctionClosed}"
+      th:data-live-auction="#{js.liveAuction}"
+      th:data-live-unavailable="#{js.liveUnavailable}"
+      th:data-ended="#{js.ended}"
+      th:data-cancelled="#{js.cancelled}"
+      th:data-closed="#{js.closed}"
+      th:data-view-result="#{js.viewResult}"
+      th:data-live="#{js.live}"
+      th:data-polling="#{js.polling}"
+      th:data-no-records="#{js.noRecords}"></span>
+  <span id="footerText" th:text="${site?.footerText} ?: #{footer.default}">&copy; Ethiopian Premier League Management System</span>
+  <span>
+    <span th:text="#{footer.tagline}">Transparent football finance for clubs, players and the public</span>
+    <th:block th:if="${site?.contactEmail != null}"> &middot; <a th:href="'mailto:' + ${site.contactEmail}" th:text="${site.contactEmail}">mail</a></th:block>
+    <th:block th:if="${site?.contactPhone != null}"> &middot; <span th:text="${site.contactPhone}">phone</span></th:block>
+  </span>
+</footer>
+
+<!--
+  The application path for the scripts (main.js reads it: url("director/income") -> "/director/income").
+  No inline JavaScript anywhere: the Content-Security-Policy only allows script files from this server.
+-->
+<span th:fragment="appContext" id="eplContext" hidden th:data-ctx="@{/}"></span>
+</body>
+</html>

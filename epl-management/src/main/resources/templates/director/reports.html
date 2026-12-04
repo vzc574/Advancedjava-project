@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.reports.reports} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Reports | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Download club reports as PDF or Excel.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.reports.reports}">Reports</h1>
+    <p th:text="#{director.reports.downloadReportsOfYour}">Download reports of your club as PDF or Excel. Every download is written to the audit log.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <form th:action="@{/director/reports}" th:object="${reportForm}" method="post" id="reportForm" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="type" th:text="#{director.reports.report}">Report</label>
+          <select th:field="*{type}">
+            <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}">Income</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">error</span>
+        </div>
+        <div class="form-group">
+          <label th:text="#{director.reports.format}">Format</label>
+          <div class="radio-row">
+            <label class="check-label" th:each="f : ${formats}"><input type="radio" th:field="*{format}" th:value="${f}">
+              <span th:text="${f == T(et.epl.report.ReportFormat).PDF} ? 'PDF' : #{director.reports.excelXlsx}">PDF</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label th:text="#{common.period}">Period</label>
+          <div class="radio-row">
+            <label class="check-label"><input type="radio" th:field="*{period}" value="SEASON"> <th:block th:text="#{director.reports.wholeSeason}">Whole season</th:block></label>
+            <label class="check-label"><input type="radio" th:field="*{period}" value="RANGE"> <th:block th:text="#{director.reports.dateRange}">Date range</th:block></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="season" th:text="#{common.season}">Season</label>
+          <select th:field="*{season}">
+            <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}">2026/27</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="from" th:text="#{common.from}">From</label><input type="date" th:field="*{from}"></div>
+        <div class="form-group"><label for="to" th:text="#{common.to}">To</label><input type="date" th:field="*{to}"></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{director.reports.download}">Download</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{director.reports.whatIsInEach}">What is in each report</h2></div>
+  <div class="panel-body">
+    <dl class="info-list">
+      <dt th:text="#{director.reports.income}">Income</dt><dd th:text="#{director.reports.everyIncomeOfThe}">Every income of the period; reversals are shown as minus amounts.</dd>
+      <dt th:text="#{director.reports.expenses}">Expenses</dt><dd th:text="#{director.reports.approvedAndPaidExpenses}">Approved and paid expenses with requester and approver.</dd>
+      <dt th:text="#{director.reports.wages}">Wages</dt><dd th:text="#{director.reports.everyWageMonthIn}">Every wage month in the period: due, paid, remaining, status.</dd>
+      <dt th:text="#{director.reports.commercial}">Commercial</dt><dd th:text="#{director.reports.sponsorPaymentsDueIn}">Sponsor payments due in the period: received, expected, overdue.</dd>
+      <dt th:text="#{director.reports.budget}">Budget</dt><dd th:text="#{director.reports.plannedVsActualPer}">Planned vs actual per category for the season (of the start date).</dd>
+      <dt th:text="#{director.reports.travel}">Travel</dt><dd th:text="#{director.reports.awayTripsPlannedAnd}">Away trips: planned and actual cost (available from Stage 9).</dd>
+    </dl>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

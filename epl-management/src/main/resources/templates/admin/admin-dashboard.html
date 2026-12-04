@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.adminDashboard.leagueAdministration} + ' | ' + (${site?.appName} ?: 'EPL Manager')">League Administration | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="League overview: clubs, players, approvals, complaints and activity.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.adminDashboard.leagueAdministration}">League Administration</h1>
+    <p th:text="(#{admin.adminDashboard.ethiopianPremierLeague} + ' ') + ${d.season}">season</p>
+  </div>
+</div>
+
+<div class="cards">
+  <a class="stat-card stat-link" th:href="@{/clubs}"><div class="stat-label" th:text="#{common.clubs}">Clubs</div>
+    <div class="stat-value" th:text="${d.cards.clubs}">0</div></a>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{admin.adminDashboard.activePlayers}">Active players</div>
+    <div class="stat-value" th:text="${d.cards.activePlayers}">0</div></div>
+  <div class="stat-card" th:classappend="${d.cards.pendingRegistrations > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{admin.adminDashboard.pendingRegistrations}">Pending registrations</div><div class="stat-value" th:text="${d.cards.pendingRegistrations}">0</div></div>
+  <a class="stat-card stat-link" th:href="@{/admin/transfer-approvals}" th:classappend="${d.cards.pendingTransfers > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{admin.adminDashboard.pendingTransferApprovals}">Pending transfer approvals</div><div class="stat-value" th:text="${d.cards.pendingTransfers}">0</div></a>
+  <a class="stat-card stat-link" th:href="@{/admin/complaints}" th:classappend="${d.cards.openComplaints > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{admin.adminDashboard.openComplaints}">Open complaints</div><div class="stat-value" th:text="${d.cards.openComplaints}">0</div>
+    <div class="stat-note" th:text="#{admin.adminDashboard.openInReview}">open + in review</div></a>
+  <div class="stat-card" th:classappend="${d.cards.unpaidWages.signum() > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{admin.adminDashboard.unpaidWagesLeague}">Unpaid wages (league)</div><div class="stat-value" th:text="${@fmt.money(d.cards.unpaidWages)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${d.cards.highRiskExpenses > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{admin.adminDashboard.highRiskExpenses}">High-risk expenses</div><div class="stat-value" th:text="${d.cards.highRiskExpenses}">0</div>
+    <div class="stat-note" th:text="#{admin.adminDashboard.thisSeason}">this season</div></div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.adminDashboard.leagueTable}">League table</h2><a th:href="@{/standings}" th:text="#{admin.adminDashboard.fullTable}">Full table</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th th:text="#{common.club}">Club</th><th class="num">P</th><th class="num" th:text="#{admin.adminDashboard.gd}">GD</th><th class="num" th:text="#{admin.adminDashboard.pts}">Pts</th></tr></thead>
+        <tbody><tr th:each="r : ${d.top5}">
+          <td th:text="${r.position}">1</td><td><a th:href="@{/club/{id}(id=${r.clubId})}" th:text="${r.clubName}">club</a></td>
+          <td class="num" th:text="${r.played}">0</td><td class="num" th:text="${r.goalDifference}">0</td>
+          <td class="num"><strong th:text="${r.points}">0</strong></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${d.matchWeek != null} ? (#{admin.adminDashboard.matchWeek} + ' ') + ${d.matchWeek} : #{admin.adminDashboard.matchWeek}">Match week</h2>
+      <a th:if="${d.matchWeek}" th:href="@{/fixtures(week=${d.matchWeek})}" th:text="#{admin.adminDashboard.fixtures}">Fixtures</a></div>
+    <div class="panel-body">
+      <div class="match-list" th:unless="${#lists.isEmpty(d.weekFixtures)}">
+        <div class="match-row" th:each="f : ${d.weekFixtures}">
+          <span class="home" th:text="${f.homeClubName}">Home</span>
+          <span class="score" th:classappend="${f.isPlayed()} ? '' : 'pending'" th:text="${f.scoreText()}">vs</span>
+          <span class="away" th:text="${f.awayClubName}">Away</span>
+          <div class="match-meta" th:text="${@fmt.dateTime(f.matchDate)} + ' - ' + (${f.stadiumName} ?: #{admin.adminDashboard.stadiumNotSet}) + ' - ' + ${@fmt.label(f.status)}">meta</div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(d.weekFixtures)}" th:text="#{admin.adminDashboard.noFixturesForThis}">No fixtures for this season yet.</p>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.adminDashboard.clubsByLicenceStatus}">Clubs by licence status</h2></div>
+    <div class="panel-body">
+      <div class="hbar-list">
+        <div class="hbar-row" th:each="l : ${d.licences}">
+          <span class="hbar-label" th:text="${#messages.msgOrNull('enum.LicenceStatus.' + l.label)} ?: ${@fmt.label(l.label)}">Licensed</span>
+          <div class="hbar-track"><div class="hbar-fill" th:classappend="${l.label == 'LICENSED'} ? 'green' : (${l.label == 'PENDING'} ? 'yellow' : 'red')"
+               th:with="dvWidth=${@fmt.bar(l.count, d.licenceMax)}" th:data-width="${dvWidth}"></div>
+            <span class="hbar-text" th:text="${l.count} + (' ' + #{admin.adminDashboard.clubS})">3 clubs</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.adminDashboard.mostUnpaidWages}">Most unpaid wages</h2></div>
+    <div class="panel-body">
+      <div class="hbar-list" th:unless="${#lists.isEmpty(d.mostUnpaid)}">
+        <div class="hbar-row" th:each="u : ${d.mostUnpaid}">
+          <span class="hbar-label" th:text="${u.clubName}">club</span>
+          <div class="hbar-track"><div class="hbar-fill red" th:with="dvWidth=${@fmt.bar(u.amount, d.unpaidMax)}" th:data-width="${dvWidth}"></div>
+            <span class="hbar-text" th:text="${@fmt.money(u.amount)} + ' - ' + ${u.players} + (' ' + #{admin.adminDashboard.playerS})">ETB 0</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(d.mostUnpaid)}" th:text="#{admin.adminDashboard.noUnpaidWagesIn}">No unpaid wages in the league.</p>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{admin.adminDashboard.latestActivity}">Latest activity</h2><a th:href="@{/admin/audit-log}" th:text="#{admin.adminDashboard.auditLog}">Audit log</a></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.audit)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{admin.adminDashboard.time}">Time</th><th th:text="#{admin.adminDashboard.user}">User</th><th th:text="#{common.action}">Action</th><th th:text="#{admin.adminDashboard.table}">Table</th><th th:text="#{admin.adminDashboard.newValue}">New value</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${d.audit}">
+            <td class="nowrap" th:text="${@fmt.dateTime(a.time)}">01/12/2026 10:00</td>
+            <td th:text="${a.userName ?: #messages.msg('lit.unknownSystem')}">user</td>
+            <td><span class="badge" th:classappend="${@fmt.badge(a.action)}" th:text="${#messages.msgOrNull('enum.AuditAction.' + a.action)} ?: ${a.action}">LOGIN</span></td>
+            <td th:text="${a.tableName ?: '-'} + ${a.recordId != null ? ' #' + a.recordId : ''}">table</td>
+            <td><code th:if="${a.newValue}" th:text="${#strings.abbreviate(a.newValue, 90)}">value</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.audit)}"><p class="empty-state" th:text="#{admin.adminDashboard.noActivityRecordedYet}">No activity recorded yet.</p></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

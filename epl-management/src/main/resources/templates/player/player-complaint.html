@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{player.playerComplaint.reportUnpaidWages} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Report Unpaid Wages | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{player.playerComplaint.reportUnpaidWages}">Report Unpaid Wages</h1>
+    <p th:text="#{player.playerComplaint.yourReportGoesDirectly}">Your report goes directly to the league, not to your club</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{player.playerComplaint.newComplaint}">New complaint</h2></div>
+    <div class="panel-body">
+      <div class="alert alert-warning" th:if="${unpaid.amountOwed.signum() > 0}">
+        <th:block th:text="#{player.playerComplaint.theClubSRecords}">The club's records show</th:block> <strong th:text="${@fmt.money(unpaid.amountOwed)}">ETB 0</strong> <th:block th:text="#{player.playerComplaint.owedToYouFor}">owed to you for</th:block>
+        <span th:text="${unpaid.monthsUnpaid}">0</span> <th:block th:text="#{player.playerComplaint.monthSTheAmount}">month(s). The amount below is filled in from those records; you can change it.</th:block>
+      </div>
+      <div class="alert alert-info" th:if="${hasActiveComplaint}" th:text="#{player.playerComplaint.youAlreadyHaveAn}">
+        You already have an open complaint. You can send a new one when the league has resolved it.
+      </div>
+      <!-- no player id in the form: the server uses the logged-in player -->
+      <form id="complaintForm" th:action="@{/player/complaint}" th:object="${complaintForm}" method="post" novalidate>
+        <div class="form-group">
+          <label for="subject" th:text="#{common.subject}">Subject</label>
+          <input type="text" th:field="*{subject}" maxlength="150" th:placeholder="#{player.playerComplaint.eGUnpaidWage}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('subject')}" th:errors="*{subject}">error</span>
+        </div>
+        <div class="form-group mt">
+          <label for="amountOwed" th:text="#{player.playerComplaint.amountOwedEtb}">Amount owed (ETB)</label>
+          <input type="number" th:field="*{amountOwed}" min="0" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('amountOwed')}" th:errors="*{amountOwed}">error</span>
+        </div>
+        <div class="form-group mt">
+          <label for="description" th:text="#{common.description}">Description</label>
+          <textarea th:field="*{description}" maxlength="2000" th:placeholder="#{player.playerComplaint.whichMonthsWhatThe}" required></textarea>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-danger" th:disabled="${hasActiveComplaint}" th:text="#{player.playerComplaint.sendToLeague}">Send to league</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{player.playerComplaint.howItWorks}">How it works</h2></div>
+    <div class="panel-body">
+      <ol>
+        <li><th:block th:text="#{player.playerComplaint.yourComplaintIsSaved}">Your complaint is saved with status</th:block> <span class="badge badge-yellow" th:text="#{common.open}">Open</span>.</li>
+        <li><th:block th:text="#{player.playerComplaint.theLeagueAdminChecks}">The league admin checks the wage records of your club:</th:block> <span class="badge badge-yellow" th:text="#{player.playerComplaint.inReview}">In review</span>.</li>
+        <li><th:block th:text="#{player.playerComplaint.theClubMustPay}">The club must pay or explain. Then it is</th:block> <span class="badge badge-green" th:text="#{player.playerComplaint.resolved}">Resolved</span> <th:block th:text="#{player.playerComplaint.andYouSeeThe}">and you see the league's note.</th:block></li>
+      </ol>
+      <p class="muted small" th:text="#{player.playerComplaint.youCanHaveOne}">You can have one open complaint at a time.</p>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{player.playerComplaint.myComplaints}">My complaints</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{common.subject}">Subject</th><th th:text="#{common.description}">Description</th><th class="num" th:text="#{player.playerComplaint.amountOwed}">Amount owed</th><th th:text="#{common.status}">Status</th><th th:text="#{player.playerComplaint.leagueNote}">League note</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${complaints}" th:classappend="${c.status.name() == 'OPEN'} ? 'row-warning' : ''">
+          <td class="nowrap" th:text="${@fmt.dateTime(c.createdAt)}">date</td>
+          <td th:text="${c.subject}">subject</td>
+          <td th:text="${c.description}">description</td>
+          <td class="num" th:text="${@fmt.money(c.amountOwed)}">ETB 0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(c.status)}" th:text="${@fmt.label(c.status)}">Open</span></td>
+          <td><th:block th:if="${c.resolutionNote}"><span th:text="${c.resolutionNote}">note</span>
+            <div class="small muted" th:text="${@fmt.dateTime(c.resolvedAt)}">date</div></th:block>
+            <span th:unless="${c.resolutionNote}" class="muted">-</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(complaints)}"><td colspan="6" class="empty" th:text="#{player.playerComplaint.youHaveNotSent}">You have not sent any complaints.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

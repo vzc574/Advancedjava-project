@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.travel.travel} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Travel | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Away trips of the team: requests, approvals and costs.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.travel.travel}">Travel</h1>
+    <p th:text="#{manager.travel.awayTripsHotelAnd}">Away trips: hotel and transport quotes, per diems and the real cost after the trip</p>
+  </div>
+  <a class="btn btn-primary" th:href="@{/manager/travel/new}" id="newTrip" th:text="#{manager.travel.newTripRequest}">New trip request</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/manager/travel}" class="toolbar">
+      <div class="form-group"><label for="status" th:text="#{common.status}">Status</label>
+        <select id="status" name="status"><option value="" th:text="#{common.all}">All</option>
+          <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == status}">Pending</option></select></div>
+      <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+        <select id="season" name="season"><option value="" th:text="#{manager.travel.allSeasons}">All seasons</option>
+          <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == season}">2026/27</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/manager/travel}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="tripsTable">
+      <thead><tr><th>#</th><th th:text="#{manager.travel.destination}">Destination</th><th th:text="#{manager.travel.dates}">Dates</th><th class="num" th:text="#{manager.travel.travellers}">Travellers</th><th th:text="#{common.status}">Status</th>
+        <th class="num" th:text="#{manager.travel.planned}">Planned</th><th class="num" th:text="#{manager.travel.actual}">Actual</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${trips}" th:with="over=${t.actualTotal != null and t.plannedTotal != null
+              and t.actualTotal.multiply(100).compareTo(t.plannedTotal.multiply(100 + overBudgetPercent)) > 0}"
+            th:classappend="${over} ? 'row-danger' : ''">
+          <td th:text="${t.id}">1</td>
+          <td><strong th:text="${t.destination}">Hawassa</strong>
+            <div class="small muted" th:if="${t.fixture != null}" th:text="(#{common.week} + ' ') + ${t.fixture.week}">week</div></td>
+          <td class="nowrap" th:text="${@fmt.date(t.departureDate)} + ' - ' + ${@fmt.date(t.returnDate)}">dates</td>
+          <td class="num" th:text="${t.travellingCount} ?: '-'">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span>
+            <span th:if="${over}" class="badge badge-red" th:text="#{manager.travel.overBudget}">Over budget</span></td>
+          <td class="num" th:text="${@fmt.money(t.plannedTotal)}">0</td>
+          <td class="num" th:text="${t.actualTotal != null} ? ${@fmt.money(t.actualTotal)} : '-'">-</td>
+          <td><a class="btn btn-sm btn-outline" th:href="@{/manager/travel/{id}(id=${t.id})}" th:text="#{manager.travel.details}">Details</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(trips)}"><td colspan="8" class="empty" th:text="#{manager.travel.noTripsYet}">No trips yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

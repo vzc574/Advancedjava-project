@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{settings.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{settings.title}">System settings</h1>
+    <p th:text="#{settings.intro}">intro</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<form th:action="@{/admin/settings(_csrf=${_csrf.token})}" th:object="${settingsForm}" method="post" enctype="multipart/form-data"
+      id="settingsForm" novalidate>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{settings.section.branding}">Branding</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="appName" th:text="#{settings.appName}">App name</label>
+          <input type="text" th:field="*{appName}" maxlength="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('appName')}" th:errors="*{appName}">error</span></div>
+        <div class="form-group"><label for="leagueName" th:text="#{settings.leagueName}">League</label>
+          <input type="text" th:field="*{leagueName}" maxlength="120" required><span class="form-hint text-red" th:if="${#fields.hasErrors('leagueName')}" th:errors="*{leagueName}">error</span></div>
+        <div class="form-group"><label for="leagueShortName" th:text="#{settings.leagueShortName}">Short</label>
+          <input type="text" th:field="*{leagueShortName}" maxlength="20"><span class="form-hint text-red" th:if="${#fields.hasErrors('leagueShortName')}" th:errors="*{leagueShortName}">error</span></div>
+        <div class="form-group"><label for="footerText" th:text="#{settings.footerText}">Footer</label>
+          <input type="text" th:field="*{footerText}" maxlength="300"><span class="form-hint text-red" th:if="${#fields.hasErrors('footerText')}" th:errors="*{footerText}">error</span></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label for="logo" th:text="#{settings.logo}">Logo</label>
+          <div class="mb"><img th:if="${logoUrl != null}" th:src="@{${logoUrl}}" class="preview-logo" alt="" id="currentLogo">
+            <span th:unless="${logoUrl != null}" class="muted" th:text="#{settings.none}">None</span></div>
+          <input type="file" id="logo" name="logo" data-max-bytes="1048576" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <span class="form-hint" th:text="#{settings.imageHint}">hint</span>
+          <label class="checkbox-label" th:if="${logoUrl != null}"><input type="checkbox" th:field="*{removeLogo}">
+            <span th:text="#{settings.removeLogo}">Remove</span></label></div>
+        <div class="form-group"><label for="favicon" th:text="#{settings.favicon}">Favicon</label>
+          <div class="mb"><img th:if="${faviconUrl != null}" th:src="@{${faviconUrl}}" class="squad-photo" alt="" id="currentFavicon">
+            <span th:unless="${faviconUrl != null}" class="muted" th:text="#{settings.none}">None</span></div>
+          <input type="file" id="favicon" name="favicon" data-max-bytes="1048576" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <span class="form-hint" th:text="#{settings.imageHint}">hint</span>
+          <label class="checkbox-label" th:if="${faviconUrl != null}"><input type="checkbox" th:field="*{removeFavicon}">
+            <span th:text="#{settings.removeFavicon}">Remove</span></label></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{settings.section.contact}">Contact</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="contactEmail" th:text="#{settings.contactEmail}">E-mail</label>
+          <input type="email" th:field="*{contactEmail}" maxlength="120"><span class="form-hint text-red" th:if="${#fields.hasErrors('contactEmail')}" th:errors="*{contactEmail}">error</span></div>
+        <div class="form-group"><label for="contactPhone" th:text="#{settings.contactPhone}">Phone</label>
+          <input type="text" th:field="*{contactPhone}" maxlength="30"><span class="form-hint text-red" th:if="${#fields.hasErrors('contactPhone')}" th:errors="*{contactPhone}">error</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{settings.section.season}">Season</h2></div>
+    <div class="panel-body">
+      <p class="muted small" th:text="#{settings.seasonHint}">hint</p>
+      <div class="form-grid">
+        <div class="form-group"><label for="currentSeason" th:text="#{settings.currentSeason}">Season</label>
+          <input type="text" th:field="*{currentSeason}" pattern="\d{4}/\d{2}" placeholder="2026/27" required><span class="form-hint text-red" th:if="${#fields.hasErrors('currentSeason')}" th:errors="*{currentSeason}">error</span></div>
+        <div class="form-group"><label for="seasonStart" th:text="#{settings.seasonStart}">Start</label>
+          <input type="date" th:field="*{seasonStart}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('seasonStart')}" th:errors="*{seasonStart}">error</span></div>
+        <div class="form-group"><label for="seasonEnd" th:text="#{settings.seasonEnd}">End</label>
+          <input type="date" th:field="*{seasonEnd}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('seasonEnd')}" th:errors="*{seasonEnd}">error</span></div>
+        <div class="form-group"><label for="statsMinAppearances" th:text="#{settings.statsMinAppearances}">Minimum appearances</label>
+          <input type="number" th:field="*{statsMinAppearances}" min="1" max="38" required>
+          <span class="form-hint" th:text="#{settings.statsMinAppearancesHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('statsMinAppearances')}" th:errors="*{statsMinAppearances}">error</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveSettings" th:text="#{settings.save}">Save</button></div>
+</form>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

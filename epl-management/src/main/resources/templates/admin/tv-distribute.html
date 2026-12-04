@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.tvDistribute.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Distribute TV money | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Share a league TV payment between the clubs.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{lit.tvPaymentNo(${'' + p.paymentId})}">TV payment</h1>
+    <p th:text="${p.contractName} + ' - ' + ${@fmt.money(p.amount)}">contract</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/tv-rights}" th:text="#{admin.tvDistribute.backToTvRights}">Back to TV rights</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-info">
+  <strong th:text="#{admin.tvDistribute.howTheMoneyIs}">How the money is shared:</strong>
+  <span th:text="${p.equalPercent}">70</span><th:block th:text="#{admin.tvDistribute.isSplit}">% is split</th:block> <strong th:text="#{admin.tvDistribute.equally}">equally</strong> <th:block th:text="#{admin.tvDistribute.betweenAllClubs}">between all clubs.</th:block>
+  <span th:text="${p.performancePercent}">30</span><th:block th:text="#{admin.tvDistribute.isSplitBy}">% is split by</th:block> <strong th:text="#{admin.tvDistribute.leaguePosition}">league position</strong><th:block th:text="#{admin.tvDistribute.withNClubsThe}">: with n clubs the leader
+  gets n points, the second n-1 ... the last club 1 point, and each club gets its points' share of that part.
+  (If no match has been played yet, this part is also shared equally.) Every share is rounded down to the cent; the few
+  cents left over go to the leader, so the shares add up exactly to the payment.</th:block>
+</div>
+<div class="alert alert-warning" th:if="${p.reason != null and p.distributedAt == null}" th:text="${p.reason}">reason</div>
+<div class="alert alert-success" th:if="${p.distributedAt != null}">
+  <th:block th:text="#{admin.tvDistribute.distributedOn}">Distributed on</th:block> <span th:text="${@fmt.dateTime(p.distributedAt)}">date</span><th:block th:text="#{admin.tvDistribute.eachClubReceivedOne}">. Each club received one TV income.</th:block>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="${p.distributedAt == null} ? #{admin.tvDistribute.previewNothingIsSaved} : #{admin.tvDistribute.sharesPaid}">Preview</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="sharesTable">
+      <thead><tr><th class="num" th:text="#{common.position}">Position</th><th th:text="#{common.club}">Club</th><th class="num" th:if="${p.distributedAt == null}" th:text="#{admin.tvDistribute.points}">Points</th>
+        <th class="num" th:text="#{admin.tvDistribute.equalShare}">Equal share</th><th class="num" th:text="#{admin.tvDistribute.performanceShare}">Performance share</th><th class="num" th:text="#{common.total}">Total</th></tr></thead>
+      <tbody><tr th:each="s : ${p.shares}">
+        <td class="num" th:text="${s.position}">1</td><td th:text="${s.clubName}">club</td>
+        <td class="num" th:if="${p.distributedAt == null}" th:text="${s.points}">5</td>
+        <td class="num" th:text="${@fmt.money(s.equalShare)}">0</td>
+        <td class="num" th:text="${@fmt.money(s.performanceShare)}">0</td>
+        <td class="num"><strong th:text="${@fmt.money(s.total)}">0</strong></td></tr></tbody>
+      <tfoot><tr><td th:attr="colspan=${p.distributedAt == null ? 5 : 4}" th:text="#{admin.tvDistribute.totalEqualsThePayment}">Total (equals the payment)</td>
+        <td class="num" id="sharesTotal" th:text="${@fmt.money(p.amount)}">0</td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<form th:if="${p.canDistribute}" th:action="@{/admin/tv-rights/payments/{id}/distribute(id=${p.paymentId})}" method="post"
+      th:data-confirm="#{confirm.tv.distribute}">
+  <button type="submit" class="btn btn-primary" id="confirmDistribute" th:text="#{admin.tvDistribute.distributeToAllClubs}">Distribute to all clubs</button>
+</form>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

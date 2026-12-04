@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{common.clubs} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Clubs | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="All clubs of the Ethiopian Premier League with city, stadium and licence status.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{common.clubs}">Clubs</h1>
+    <p th:text="${#lists.size(clubs)} + (' ' + #{page.clubs.clubsInTheEthiopian})">clubs</p>
+  </div>
+</div>
+
+<div class="club-grid">
+  <a class="club-card club-accent" th:each="c : ${clubs}" th:data-club-primary="${c.primaryColor}" th:data-club-secondary="${c.secondaryColor}" th:href="@{/club/{id}(id=${c.id})}">
+    <img th:if="${c.logoUrl}" class="club-logo" th:src="@{${c.logoUrl}}" alt="">
+    <span th:unless="${c.logoUrl}" class="club-logo initials" th:text="${@fmt.initials(c.name)}">SG</span>
+    <strong th:text="${c.name}">Club</strong>
+    <span class="muted small" th:text="${c.city} + (${c.stadiumName} ? ' - ' + ${c.stadiumName} : '')">city</span>
+    <span class="small" th:text="${c.players} + (' ' + #{page.clubs.players})">0 players</span>
+    <span class="badge" th:classappend="${@fmt.badge(c.licenceStatus)}" th:text="${@fmt.label(c.licenceStatus)}">Licensed</span>
+  </a>
+</div>
+<p class="empty-state" th:if="${#lists.isEmpty(clubs)}" th:text="#{page.clubs.noClubsRegisteredYet}">No clubs registered yet.</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

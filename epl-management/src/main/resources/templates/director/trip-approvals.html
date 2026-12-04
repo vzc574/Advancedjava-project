@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.tripApprovals.tripApprovals} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Trip Approvals | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Approve or reject away trip requests.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.tripApprovals.tripApprovals}">Trip Approvals</h1>
+    <p th:text="#{director.tripApprovals.awayTripsWaitingFor}">Away trips waiting for a decision. Approving books the selected quotes and creates 3 approved expenses.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" th:if="${#lists.isEmpty(trips)}"><div class="panel-body"><p class="empty-state" th:text="#{director.tripApprovals.noTripsAreWaiting}">No trips are waiting for approval.</p></div></section>
+
+<th:block th:each="v : ${trips}">
+  <section class="panel trip-approval" th:id="'trip' + ${v.trip.id}">
+    <div class="panel-header">
+      <h2 th:text="'#' + ${v.trip.id} + ' - ' + ${v.trip.destination} + ', ' + ${@fmt.date(v.trip.departureDate)} + ' - ' + ${@fmt.date(v.trip.returnDate)}">trip</h2>
+      <span class="muted small" th:text="(#{director.tripApprovals.requestedBy} + ' ') + ${v.requesterName}">by</span>
+    </div>
+    <div class="panel-body">
+      <div class="alert alert-warning" th:each="w : ${v.budgetWarnings}" th:text="${w}">budget warning</div>
+      <div class="alert alert-info" th:if="${v.trip.selectionJustification}"><strong th:text="#{director.tripApprovals.notTheCheapestJustification}">Not the cheapest - justification:</strong>
+        <span th:text="${v.trip.selectionJustification}">text</span></div>
+      <dl class="info-list">
+        <dt th:text="#{director.tripApprovals.travellers}">Travellers</dt><dd th:text="${v.trip.travellingCount} + ': ' + ${#strings.listJoin(v.perDiems.![personName], ', ')}">names</dd>
+        <dt th:text="#{director.tripApprovals.perDiems}">Per diems</dt><dd th:text="${@fmt.money(v.perDiemTotal)}">0</dd>
+        <dt th:text="#{director.tripApprovals.plannedTotal}">Planned total</dt><dd><strong th:text="${@fmt.money(v.trip.plannedTotal)}">0</strong></dd>
+      </dl>
+    </div>
+<div class="grid-2 quotes">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.tripApprovals.hotelQuotes}">Hotel quotes</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.hotel}">Hotel</th><th class="num" th:text="#{director.tripApprovals.nightsXRooms}">Nights x rooms</th><th class="num" th:text="#{director.tripApprovals.cost}">Cost</th><th th:text="#{common.status}">Status</th></tr></thead>
+        <tbody><tr th:each="h : ${v.hotels}" th:classappend="${h.isSelected} ? 'row-highlight' : ''">
+          <td><strong th:text="${h.hotelName}">hotel</strong>
+            <span th:if="${h.isSelected}" class="badge badge-blue" th:text="#{director.tripApprovals.selected}">selected</span>
+            <span th:if="${h.cost.compareTo(v.cheapestHotel) == 0}" class="badge badge-green" th:text="#{director.tripApprovals.cheapest}">cheapest</span>
+            <div class="small muted" th:if="${h.quoteNote}" th:text="${h.quoteNote}">note</div></td>
+          <td class="num" th:text="${h.nights} + ' x ' + ${h.rooms}">2 x 10</td>
+          <td class="num nowrap" th:text="${@fmt.money(h.cost)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(h.status)}" th:text="${@fmt.label(h.status)}">Pending</span></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.tripApprovals.transportQuotes}">Transport quotes</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{director.tripApprovals.provider}">Provider</th><th th:text="#{common.type}">Type</th><th class="num" th:text="#{director.tripApprovals.cost}">Cost</th><th th:text="#{common.status}">Status</th></tr></thead>
+        <tbody><tr th:each="t : ${v.transports}" th:classappend="${t.isSelected} ? 'row-highlight' : ''">
+          <td><strong th:text="${t.provider}">provider</strong>
+            <span th:if="${t.isSelected}" class="badge badge-blue" th:text="#{director.tripApprovals.selected}">selected</span>
+            <span th:if="${t.cost.compareTo(v.cheapestTransport) == 0}" class="badge badge-green" th:text="#{director.tripApprovals.cheapest}">cheapest</span>
+            <div class="small muted" th:if="${t.quoteNote}" th:text="${t.quoteNote}">note</div></td>
+          <td th:text="${@fmt.label(t.type)}">Bus</td>
+          <td class="num nowrap" th:text="${@fmt.money(t.cost)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+    <div class="panel-body form-actions">
+      <th:block th:if="${v.trip.requestedBy.id == meId}"><span class="badge badge-yellow" th:text="#{director.tripApprovals.youRequestedThisTrip}">You requested this trip - another director must decide</span></th:block>
+      <th:block th:unless="${v.trip.requestedBy.id == meId}">
+        <form th:action="@{/director/trip-approvals/{id}/approve(id=${v.trip.id})}" method="post" class="inline-form"
+              th:data-confirm="#{confirm.trip.approve}">
+          <button type="submit" class="btn btn-primary" th:text="#{director.tripApprovals.approve}">Approve</button></form>
+        <details class="inline-details">
+          <summary class="btn btn-outline" th:text="#{common.reject}">Reject</summary>
+          <form th:action="@{/director/trip-approvals/{id}/reject(id=${v.trip.id})}" method="post" class="details-form">
+            <label th:for="'reason' + ${v.trip.id}" th:text="#{common.reasonRequired}">Reason (required)</label>
+            <input type="text" th:id="'reason' + ${v.trip.id}" name="reason" maxlength="255" required>
+            <button type="submit" class="btn btn-sm btn-danger" th:text="#{director.tripApprovals.rejectTrip}">Reject trip</button>
+          </form>
+        </details>
+      </th:block>
+    </div>
+  </section>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

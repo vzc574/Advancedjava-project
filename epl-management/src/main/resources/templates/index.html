@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{page.index.ethiopianPremierLeague} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Ethiopian Premier League | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Results, fixtures, league table, top scorers, news and public money of the Ethiopian Premier League.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body class="page-home">
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<section class="hero">
+  <div>
+    <p class="hero-kicker"><th:block th:text="#{common.season}">Season</th:block> <span th:text="${h.season}">2026/27</span></p>
+    <h1 th:text="#{page.index.ethiopianPremierLeague}">Ethiopian Premier League</h1>
+    <p th:text="#{page.index.resultsFixturesTheLeague}">Results, fixtures, the league table and where the public money goes.</p>
+    <p class="hero-week" th:if="${h.nextWeek != null}" th:text="#{page.index.nextWeekHero(${h.nextWeek})}">Next: match week 3</p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-primary" th:href="@{/standings}" th:text="#{page.index.leagueTable}">League table</a>
+    <a class="btn btn-outline" th:href="@{/fixtures}" th:text="#{page.index.fixtures}">Fixtures</a>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${h.resultsWeek != null} ? (#{page.index.latestResultsWeek} + ' ') + ${h.resultsWeek} : #{page.index.latestResults}">Latest results</h2>
+      <a th:href="${h.resultsWeek != null} ? @{/fixtures(week=${h.resultsWeek})} : @{/fixtures}" th:text="#{page.index.allResults}">All results</a></div>
+    <div class="panel-body">
+      <div class="match-list" th:unless="${#lists.isEmpty(h.latestResults)}">
+        <div class="match-row" th:each="f : ${h.latestResults}">
+          <span class="home"><a th:href="@{/club/{id}(id=${f.homeClubId})}" th:text="${f.homeClubName}">Home</a></span>
+          <span class="score" th:classappend="${f.isPlayed()} ? '' : 'pending'" th:text="${f.scoreText()}">vs</span>
+          <span class="away"><a th:href="@{/club/{id}(id=${f.awayClubId})}" th:text="${f.awayClubName}">Away</a></span>
+          <div class="match-meta"><span th:text="${@fmt.dateTime(f.matchDate)}">date</span>
+            &middot; <span th:text="${f.stadiumName} ?: #{page.index.stadiumToBeConfirmed}">stadium</span>
+            &middot; <span class="badge" th:classappend="${f.status.name() == 'PLAYED'} ? 'badge-green' : (${f.status.name() == 'POSTPONED'} ? 'badge-red' : 'badge-yellow')"
+                  th:text="${f.status}">SCHEDULED</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(h.latestResults)}" th:text="#{page.index.noMatchesPlayedYet}">No matches played yet this season.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${h.nextWeek != null} ? (#{page.index.nextFixturesWeek} + ' ') + ${h.nextWeek} : #{page.index.nextFixtures}">Next fixtures</h2>
+      <a th:href="${h.nextWeek != null} ? @{/fixtures(week=${h.nextWeek})} : @{/fixtures}" th:text="#{page.index.allFixtures}">All fixtures</a></div>
+    <div class="panel-body">
+      <div class="match-list" th:unless="${#lists.isEmpty(h.nextFixtures)}">
+        <div class="match-row" th:each="f : ${h.nextFixtures}">
+          <span class="home"><a th:href="@{/club/{id}(id=${f.homeClubId})}" th:text="${f.homeClubName}">Home</a></span>
+          <span class="score" th:classappend="${f.isPlayed()} ? '' : 'pending'" th:text="${f.scoreText()}">vs</span>
+          <span class="away"><a th:href="@{/club/{id}(id=${f.awayClubId})}" th:text="${f.awayClubName}">Away</a></span>
+          <div class="match-meta"><span th:text="${@fmt.dateTime(f.matchDate)}">date</span>
+            &middot; <span th:text="${f.stadiumName} ?: #{page.index.stadiumToBeConfirmed}">stadium</span>
+            &middot; <span class="badge" th:classappend="${f.status.name() == 'PLAYED'} ? 'badge-green' : (${f.status.name() == 'POSTPONED'} ? 'badge-red' : 'badge-yellow')"
+                  th:text="${f.status}">SCHEDULED</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(h.nextFixtures)}" th:text="#{page.index.noUpcomingMatches}">No upcoming matches.</p>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.index.leagueTable}">League table</h2><a th:href="@{/standings}" th:text="#{page.index.fullTable}">Full table</a></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th th:text="#{common.club}">Club</th><th class="num">P</th><th class="num" th:text="#{page.index.gd}">GD</th><th class="num" th:text="#{page.index.pts}">Pts</th></tr></thead>
+        <tbody><tr th:each="row : ${h.table}">
+          <td th:text="${row.position}">1</td>
+          <td class="club-cell"><span class="club-logo small initials" th:unless="${row.logoUrl}" th:text="${@fmt.initials(row.clubName)}">SG</span><img
+            th:if="${row.logoUrl}" class="club-logo small" th:src="@{${row.logoUrl}}" alt="">
+            <a th:href="@{/club/{id}(id=${row.clubId})}" th:text="${row.clubName}">Club</a></td>
+          <td class="num" th:text="${row.played}">0</td><td class="num" th:text="${row.goalDifference}">0</td>
+          <td class="num"><strong th:text="${row.points}">0</strong></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{page.index.topScorers}">Top scorers</h2><a th:href="@{/standings} + '#topScorers'" th:text="#{page.index.more}">More</a></div>
+    <!-- Stage 14: top scorers as small player tiles -->
+    <div class="panel-body" th:unless="${#lists.isEmpty(h.topScorers)}">
+      <div class="mini-cards" id="topScorerTiles">
+        <a class="mini-card" th:each="t : ${h.topScorers}" th:href="@{/players/{id}(id=${t.playerId})}">
+          <span class="mini-rank" th:text="${t.position}">1</span>
+          <span class="mini-value" th:text="${t.goals}">0</span>
+          <span class="mini-label" th:text="#{common.goals}">Goals</span>
+          <span class="mini-name" th:text="${t.playerName}">name</span>
+          <span class="mini-club" th:text="${t.clubName}">club</span>
+        </a>
+      </div>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(h.topScorers)}"><p class="empty-state" th:text="#{common.noGoalsScoredYet}">No goals scored yet this season.</p></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{page.index.leagueNews}">League news</h2></div>
+  <div class="panel-body">
+    <div class="news-grid" th:unless="${#lists.isEmpty(h.news)}">
+      <a class="news-card news-link" th:each="n : ${h.news}" th:href="@{/news/{id}(id=${n.id})}">
+        <img th:if="${n.imageUrl}" class="news-image" th:src="@{${n.imageUrl}}" alt="">
+        <div class="news-band" th:unless="${n.imageUrl}"></div>
+        <div class="news-body">
+          <div class="news-date" th:text="${@fmt.date(n.publishedAt?.toLocalDate())} + (${n.clubName} ? ' - ' + ${n.clubName} : '')">date</div>
+          <h3 th:text="${n.title}">Title</h3>
+          <p th:text="${n.summary}">Summary</p>
+        </div>
+      </a>
+    </div>
+    <p class="empty-state" th:if="${#lists.isEmpty(h.news)}" th:text="#{page.index.noNewsYet}">No news yet.</p>
+  </div>
+</section>
+
+<section class="panel transparency-box">
+  <div class="panel-body">
+    <div>
+      <h2 th:text="#{page.index.whereDoesThePublic}">Where does the public money go?</h2>
+      <p><th:block th:text="#{page.index.thisSeasonTheGovernment}">This season the government gave the clubs</th:block> <strong th:text="${@fmt.money(h.governmentFunding)}">ETB 0</strong><th:block th:text="#{page.index.seeWhatEveryClub}">.
+        See what every club received, earned and spent.</th:block></p>
+    </div>
+    <a class="btn btn-primary" th:href="@{/transparency}" th:text="#{page.index.transparencyPage}">Transparency page</a>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

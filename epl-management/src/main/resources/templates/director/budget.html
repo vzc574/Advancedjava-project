@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.budget.budget} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Budget | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Planned and actual spending per category for the season.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.budget.budget}">Budget</h1>
+    <p th:text="(#{common.season} + ' ') + ${b.season} + ' - ' + #{common.month} + ' ' + ${b.monthsElapsed} + (' ' + #{common.of} + ' ') + ${b.monthsTotal}">season</p>
+  </div>
+  <form method="get" th:action="@{/director/budget}" class="form-group">
+    <label for="season" th:text="#{common.season}">Season</label>
+    <select id="season" name="season" data-autosubmit>
+      <option th:each="s : ${b.seasons}" th:value="${s}" th:text="${s}" th:selected="${s == b.season}">2026/27</option>
+    </select>
+  </form>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{director.budget.totalPlanned}">Total planned</div><div class="stat-value" th:text="${@fmt.money(b.totalPlanned)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${b.totalColour == 'red'} ? 'stat-red' : (${b.totalColour == 'yellow'} ? 'stat-yellow' : '')">
+    <div class="stat-label" th:text="#{director.budget.totalActual}">Total actual</div><div class="stat-value" th:text="${@fmt.money(b.totalActual)}">ETB 0</div>
+    <div class="stat-note" th:text="${@fmt.percent(b.totalPercent)} + (' ' + #{director.budget.ofThePlan})">0%</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{director.budget.forecastEndOfSeason}">Forecast end of season</div><div class="stat-value" th:text="${@fmt.money(b.totalForecast)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${b.expectedIncome.compareTo(b.totalPlanned) < 0} ? 'stat-red' : 'stat-blue'">
+    <div class="stat-label" th:text="#{director.budget.expectedIncome}">Expected income</div><div class="stat-value" th:text="${@fmt.money(b.expectedIncome)}">ETB 0</div>
+    <div class="stat-note" th:text="(#{director.budget.funding} + ' ') + ${@fmt.money(b.governmentFunding)} + (' ' + #{director.budget.income} + ' ') + ${@fmt.money(b.incomeSoFar)}">note</div></div>
+</div>
+<div class="alert alert-warning" th:if="${b.expectedIncome.compareTo(b.totalPlanned) < 0}" th:text="#{director.budget.thePlannedSpendingIs}">
+  The planned spending is higher than the expected income (government funding + income so far).
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{director.budget.perCategory}">Per category</h2><span class="muted small" th:text="#{director.budget.actualApprovedPaidExpenses}">actual = approved + paid expenses</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="budgetTable">
+      <thead><tr><th th:text="#{common.category}">Category</th><th class="num" th:text="#{director.budget.planned}">Planned</th><th class="num" th:text="#{director.budget.actual}">Actual</th><th class="num" th:text="#{director.budget.difference}">Difference</th>
+        <th th:text="#{director.budget.used}">Used</th><th class="num" th:text="#{director.budget.forecast}">Forecast</th><th th:if="${b.editable}" th:text="#{director.budget.changePlan}">Change plan</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${b.rows}" th:classappend="${r.colour == 'red' and (r.planned.signum() > 0 or r.actual.signum() > 0)} ? 'row-danger' : ''">
+          <td th:text="${@fmt.label(r.category)}">Travel</td>
+          <td class="num" th:text="${@fmt.money(r.planned)}">0</td>
+          <td class="num" th:text="${@fmt.money(r.actual)}">0</td>
+          <td class="num" th:classappend="${r.difference.signum() < 0} ? 'text-red' : ''" th:text="${@fmt.money(r.difference)}">0</td>
+          <td class="budget-bar-cell">
+            <div class="hbar-track"><div class="hbar-fill" th:classappend="${r.colour}"
+                 th:with="dvWidth=${r.percent == null ? 100 : (r.percent.intValue() > 100 ? 100 : r.percent.intValue())}" th:data-width="${dvWidth}"></div>
+              <span class="hbar-text" th:text="${r.percent == null} ? #{director.budget.noPlan} : ${@fmt.percent(r.percent)}">0%</span></div>
+          </td>
+          <td class="num" th:text="${@fmt.money(r.forecast)}">0</td>
+          <td th:if="${b.editable}">
+            <form th:action="@{/director/budget}" method="post" class="plan-form">
+              <input type="hidden" name="season" th:value="${b.season}">
+              <input type="hidden" name="category" th:value="${r.category}">
+              <input type="number" name="plannedAmount" min="0" step="0.01" th:value="${r.planned}" th:attr="aria-label='Planned ' + ${r.category}">
+              <button type="submit" class="btn btn-sm btn-outline" th:text="#{common.save}">Save</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot><tr><td th:text="#{common.total}">Total</td><td class="num" th:text="${@fmt.money(b.totalPlanned)}">0</td>
+        <td class="num" th:text="${@fmt.money(b.totalActual)}">0</td>
+        <td class="num" th:text="${@fmt.money(b.totalPlanned.subtract(b.totalActual))}">0</td>
+        <td th:text="${@fmt.percent(b.totalPercent)}">0%</td><td class="num" th:text="${@fmt.money(b.totalForecast)}">0</td>
+        <td th:if="${b.editable}"></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+<p class="muted small" th:text="#{director.budget.coloursGreenBelow80}">Colours: green below 80%, yellow 80-100%, red above 100% of the plan. Forecast = actual + (actual per month so far x months left).
+  Every change of a planned amount is written to the audit log.</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

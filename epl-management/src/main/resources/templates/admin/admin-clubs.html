@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{common.clubs} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Clubs | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Create and edit clubs, and decide their licence.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{common.clubs}">Clubs</h1>
+    <p th:text="#{admin.adminClubs.createAndEditThe}">Create and edit the league's clubs. A club is never deleted. The licence panel checks each club automatically.</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-outline" th:href="@{/admin/stadiums}" th:text="#{admin.adminClubs.stadiums}">Stadiums</a>
+    <a class="btn btn-primary" th:href="@{/admin/clubs} + '#clubFormPanel'" th:text="#{admin.adminClubs.newClub}">New club</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{common.allClubs}">All clubs</h2><span class="muted small" th:text="${#lists.size(rows)} + (' ' + #{admin.adminClubs.clubs})">5 clubs</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="clubsTable">
+      <thead><tr><th th:text="#{common.club}">Club</th><th th:text="#{admin.adminClubs.city}">City</th><th th:text="#{admin.adminClubs.homeStadium}">Home stadium</th><th th:text="#{admin.adminClubs.president}">President</th><th th:text="#{admin.adminClubs.founded}">Founded</th><th th:text="#{common.players}">Players</th><th th:text="#{common.licence}">Licence</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rows}" th:classappend="${licenceClub != null and r.club.id == licenceClub.id} ? 'row-highlight' : ''">
+          <td><img th:if="${r.club.logoUrl}" th:src="@{${r.club.logoUrl}}" class="club-logo" th:alt="${r.club.name}">
+            <strong th:text="${r.club.name}">club</strong></td>
+          <td th:text="${r.club.city}">city</td>
+          <td th:text="${r.club.stadium != null} ? ${r.club.stadium.name} : '-'">stadium</td>
+          <td th:text="${r.club.president} ?: '-'">president</td>
+          <td th:text="${r.club.foundedYear} ?: '-'">1935</td>
+          <td th:text="${r.players}">20</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.club.licenceStatus)}" th:text="${@fmt.label(r.club.licenceStatus)}">Pending</span></td>
+          <td class="action-cell">
+            <a class="btn btn-sm btn-outline" th:href="@{/admin/clubs(edit=${r.club.id})} + '#clubFormPanel'" th:text="#{admin.adminClubs.edit}">Edit</a>
+            <a class="btn btn-sm btn-outline" th:href="@{/admin/clubs(licence=${r.club.id})} + '#licence'" th:text="#{common.licence}">Licence</a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="muted" th:text="#{admin.adminClubs.noClubsYet}">No clubs yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="licence" th:if="${licenceClub != null}">
+  <div class="panel-header"><h2 th:text="(#{admin.adminClubs.licence} + ' ') + ${licenceClub.name}">Licence</h2><span class="badge" th:classappend="${@fmt.badge(licenceClub.licenceStatus)}" th:text="${@fmt.label(licenceClub.licenceStatus)}">Pending</span></div>
+  <div class="panel-body">
+    <p class="muted small" th:if="${licenceClub.licenceUpdatedAt != null}"
+       th:text="(#{admin.adminClubs.lastDecision} + ' ') + ${@fmt.dateTime(licenceClub.licenceUpdatedAt)} + ': ' + ${licenceClub.licenceNote}">last</p>
+    <table class="data-table mb" id="licenceChecks">
+      <thead><tr><th></th><th th:text="#{admin.adminClubs.automaticCheck}">Automatic check</th><th th:text="#{admin.adminClubs.result}">Result</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${checks}" th:classappend="${c.ok} ? '' : 'row-danger'">
+          <td><span th:if="${c.ok}" class="text-green" th:title="#{admin.adminClubs.ok}">&#10003;</span><span th:unless="${c.ok}" class="text-red" th:title="#{admin.adminClubs.failed}">&#10007;</span></td>
+          <td th:text="${c.label}">check</td>
+          <td th:text="${c.detail}">detail</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="alert alert-warning" th:if="${#lists.size(checks.?[!ok]) > 0}"
+         th:text="${#lists.size(checks.?[!ok])} + (' ' + #{admin.adminClubs.checkSFailedYou})">warn</div>
+    <form th:action="@{/admin/clubs/{id}/licence(id=${licenceClub.id})}" th:object="${licenceForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="status" th:text="#{admin.adminClubs.licenceStatus}">Licence status</label>
+          <select th:field="*{status}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}">LICENSED</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('status')}" th:errors="*{status}">error</span></div>
+        <div class="form-group"><label for="note" th:text="#{admin.adminClubs.noteRequired}">Note (required)</label>
+          <textarea th:field="*{note}" rows="2" maxlength="500" required th:placeholder="#{admin.adminClubs.whyThisDecision}"></textarea><span class="form-hint text-red" th:if="${#fields.hasErrors('note')}" th:errors="*{note}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{admin.adminClubs.saveLicenceDecision}">Save licence decision</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="clubFormPanel">
+  <div class="panel-header"><h2 th:text="${clubForm.id == null} ? #{admin.adminClubs.newClub} : (#{admin.adminClubs.edit} + ' ') + ${clubForm.name}">New club</h2>
+    <a th:if="${clubForm.id != null}" class="btn btn-sm btn-outline" th:href="@{/admin/clubs}" th:text="#{admin.adminClubs.cancel}">Cancel</a></div>
+  <div class="panel-body">
+    <!-- CSRF token also in the URL: needed for multipart forms when the file is too big -->
+    <form th:action="@{/admin/clubs(_csrf=${_csrf.token})}" th:object="${clubForm}" method="post" enctype="multipart/form-data" novalidate>
+      <input type="hidden" th:field="*{id}">
+      <div class="form-grid">
+        <div class="form-group"><label for="name" th:text="#{admin.adminClubs.nameUnique}">Name (unique)</label>
+          <input type="text" th:field="*{name}" maxlength="100" required><span class="form-hint text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</span></div>
+        <div class="form-group"><label for="city" th:text="#{admin.adminClubs.city}">City</label>
+          <input type="text" th:field="*{city}" maxlength="50" required><span class="form-hint text-red" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">error</span></div>
+        <div class="form-group"><label for="stadiumId" th:text="#{admin.adminClubs.homeStadium}">Home stadium</label>
+          <select th:field="*{stadiumId}"><option value="" th:text="#{admin.adminClubs.none}">None</option>
+            <option th:each="s : ${stadiums}" th:value="${s.id}" th:text="${s.name} + ' (' + ${s.city} + ')'">stadium</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('stadiumId')}" th:errors="*{stadiumId}">error</span></div>
+        <div class="form-group"><label for="president" th:text="#{admin.adminClubs.president}">President</label>
+          <input type="text" th:field="*{president}" maxlength="100"><span class="form-hint text-red" th:if="${#fields.hasErrors('president')}" th:errors="*{president}">error</span></div>
+        <div class="form-group"><label for="foundedYear" th:text="#{admin.adminClubs.foundedYear}">Founded (year)</label>
+          <input type="number" th:field="*{foundedYear}" min="1850" max="2100"><span class="form-hint text-red" th:if="${#fields.hasErrors('foundedYear')}" th:errors="*{foundedYear}">error</span></div>
+        <div class="form-group"><label for="logo" th:text="#{admin.adminClubs.logoJpgPngOr}">Logo (JPG, PNG or WEBP, max 2 MB)</label>
+          <input type="file" id="logo" name="logo" data-max-bytes="2097152" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="${clubForm.id == null} ? #{admin.adminClubs.createClub} : #{admin.adminClubs.saveClub}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

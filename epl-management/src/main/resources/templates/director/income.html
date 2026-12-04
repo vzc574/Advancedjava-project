@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.income.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Income | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.income.clubIncome}">Club Income</h1>
+    <p th:text="#{director.income.allMoneyReceivedBy}">All money received by the club, by source. Records are never edited or deleted: a mistake is reversed.</p>
+  </div>
+  <a class="btn btn-primary" href="#addIncome" th:text="#{director.income.addIncome}">Add income</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{director.income.totalShown}">Total shown</div><div class="stat-value" th:text="${@fmt.money(list.grandTotal)}">ETB 0</div>
+    <div class="stat-note" th:text="#{director.income.afterReversals}">after reversals</div></div>
+  <div class="stat-card stat-blue" th:each="t : ${list.totals}">
+    <div class="stat-label" th:text="${@fmt.label(t.key)}">Tickets</div>
+    <div class="stat-value" th:text="${@fmt.money(t.value)}">ETB 0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/director/income}" class="toolbar">
+      <div class="form-group">
+        <label for="sourceFilter" th:text="#{director.income.source}">Source</label>
+        <select id="sourceFilter" name="source">
+          <option value="" th:text="#{director.income.allSources}">All sources</option>
+          <option th:each="s : ${sources}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == source}">Tickets</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="from" th:text="#{common.from}">From</label><input type="date" id="from" name="from" th:value="${from}"></div>
+      <div class="form-group"><label for="to" th:text="#{common.to}">To</label><input type="date" id="to" name="to" th:value="${to}"></div>
+      <div class="form-group action-cell">
+        <button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/director/income}" th:text="#{common.clear}">Clear</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{director.income.incomeRecords}">Income records</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="incomeTable">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{director.income.source}">Source</th><th th:text="#{common.reference}">Reference</th><th th:text="#{common.description}">Description</th><th th:text="#{director.income.recordedBy}">Recorded by</th><th class="num" th:text="#{common.amount}">Amount</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${list.rows}" th:with="reversed=${list.reversedIds.contains(i.id)}"
+            th:classappend="${reversed} ? 'row-reversed' : (${i.isReversal} ? 'row-warning' : '')">
+          <td th:text="${i.id}">1</td>
+          <td class="nowrap" th:text="${@fmt.date(i.date)}">date</td>
+          <td th:text="${@fmt.label(i.source)}">Tickets</td>
+          <td th:text="${i.reference ?: '-'}">ref</td>
+          <td><span th:text="${i.description ?: '-'}">desc</span>
+            <div class="small muted" th:if="${i.isReversal}" th:text="${(#messages.msg('director.income.reason') + ' ') + i.reversalReason}">reason</div></td>
+          <td th:text="${i.recordedBy.fullName}">name</td>
+          <td class="num nowrap" th:text="${i.isReversal} ? ${'- ' + @fmt.money(i.amount)} : ${@fmt.money(i.amount)}">ETB 0</td>
+          <td class="action-cell">
+            <span th:if="${reversed}" class="badge badge-grey" th:text="#{director.income.reversed}">Reversed</span>
+            <span th:if="${i.isReversal}" class="badge badge-yellow" th:text="#{lit.reversalOf(${'' + i.reversesIncome.id})}">Reversal</span>
+            <a th:if="${!reversed and !i.isReversal}" class="btn btn-sm btn-outline"
+               th:href="@{/director/income/{id}/reverse(id=${i.id})}" th:text="#{director.income.reverse}">Reverse</a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(list.rows)}"><td colspan="8" class="empty" th:text="#{director.income.noIncomeRecordsFor}">No income records for this filter.</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="6" th:text="#{director.income.totalShownNormalIncome}">Total shown (normal income minus reversals)</td>
+        <td class="num" th:text="${@fmt.money(list.grandTotal)}">ETB 0</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="addIncome">
+  <div class="panel-header"><h2 th:text="#{director.income.addIncome}">Add income</h2></div>
+  <div class="panel-body">
+    <!-- no club id in the form: the server uses the logged-in director's club -->
+    <form id="incomeForm" th:action="@{/director/income}" th:object="${incomeForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="source" th:text="#{director.income.source}">Source</label>
+          <select th:field="*{source}" required>
+            <option value="" th:text="#{director.income.chooseSource}">Choose source</option>
+            <option th:each="s : ${sources}" th:value="${s}" th:text="${@fmt.label(s)}">Tickets</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('source')}" th:errors="*{source}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="amount" th:text="#{director.income.amountEtb}">Amount (ETB)</label>
+          <input type="number" th:field="*{amount}" min="0.01" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="date" th:text="#{director.income.dateReceived}">Date received</label>
+          <input type="date" th:field="*{date}" th:attr="max=${today}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('date')}" th:errors="*{date}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="reference" th:text="#{director.income.referenceReceiptNumber}">Reference / receipt number</label>
+          <input type="text" th:field="*{reference}" maxlength="80" th:placeholder="#{director.income.eGTktStg}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reference')}" th:errors="*{reference}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('reference')}" th:text="#{director.income.everyIncomeNeedsA}">Every income needs a bank or receipt reference.</span>
+        </div>
+        <div class="form-group full">
+          <label for="description" th:text="#{director.income.descriptionOptional}">Description (optional)</label>
+          <input type="text" th:field="*{description}" maxlength="255">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{director.income.saveIncome}">Save income</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

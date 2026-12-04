@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.complaintDetail.complaint} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Complaint | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{lit.complaintNo(${'' + complaint.id})}">Complaint</h1>
+    <p th:text="${complaint.player.firstName + ' ' + complaint.player.lastName + ' - ' + (complaint.player.club != null ? complaint.player.club.name : #messages.msg('admin.complaintDetail.noClub'))}">player</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/complaints}" th:text="#{admin.complaintDetail.allComplaints}">All complaints</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.complaintDetail.complaint}">Complaint</h2>
+      <span class="badge" th:classappend="${@fmt.badge(complaint.status)}" th:text="${@fmt.label(complaint.status)}">Open</span></div>
+    <div class="panel-body">
+      <dl class="info-list">
+        <dt th:text="#{admin.complaintDetail.sent}">Sent</dt><dd th:text="${@fmt.dateTime(complaint.createdAt)}">date</dd>
+        <dt th:text="#{common.subject}">Subject</dt><dd th:text="${complaint.subject}">subject</dd>
+        <dt th:text="#{common.description}">Description</dt><dd th:text="${complaint.description}">description</dd>
+        <dt th:text="#{admin.complaintDetail.amountOwedPlayer}">Amount owed (player)</dt><dd th:text="${@fmt.money(complaint.amountOwed)}">ETB 0</dd>
+        <dt th:text="#{admin.complaintDetail.owedClubRecords}">Owed (club records)</dt><dd><strong th:text="${@fmt.money(unpaid.amountOwed)}">ETB 0</strong>
+          (<span th:text="${unpaid.monthsUnpaid}">0</span> <th:block th:text="#{admin.complaintDetail.monthSNotFully}">month(s) not fully paid)</th:block></dd>
+        <th:block th:if="${complaint.status.name() == 'RESOLVED'}">
+          <dt th:text="#{admin.complaintDetail.resolution}">Resolution</dt><dd th:text="${complaint.resolutionNote}">note</dd>
+          <dt th:text="#{admin.complaintDetail.resolvedBy}">Resolved by</dt><dd th:text="${(complaint.resolvedBy != null ? complaint.resolvedBy.fullName : '-') + ', ' + @fmt.dateTime(complaint.resolvedAt)}">admin</dd>
+        </th:block>
+      </dl>
+
+      <form th:if="${complaint.status.name() == 'OPEN'}" th:action="@{/admin/complaints/{id}/review(id=${complaint.id})}" method="post" class="mt">
+        <button type="submit" class="btn btn-warning" th:text="#{admin.complaintDetail.startReview}">Start review</button>
+        <span class="form-hint" th:text="#{admin.complaintDetail.movesTheComplaintTo}">Moves the complaint to IN REVIEW. Then contact the club.</span>
+      </form>
+
+      <form th:if="${complaint.status.name() == 'IN_REVIEW'}" id="resolveForm" class="mt"
+            th:action="@{/admin/complaints/{id}/resolve(id=${complaint.id})}" th:object="${reasonForm}" method="post" novalidate>
+        <div class="form-group">
+          <label for="reason" th:text="#{admin.complaintDetail.resolutionNoteThePlayer}">Resolution note (the player will see it)</label>
+          <textarea th:field="*{reason}" maxlength="255" th:placeholder="#{admin.complaintDetail.eGClubPaid}" required></textarea>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">error</span>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{admin.complaintDetail.resolve}">Resolve</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.complaintDetail.wageHistoryOfThe}">Wage history of the player</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.month}">Month</th><th class="num" th:text="#{common.due}">Due</th><th class="num" th:text="#{common.paid}">Paid</th><th th:text="#{common.status}">Status</th><th th:text="#{admin.complaintDetail.paidOn}">Paid on</th></tr></thead>
+        <tbody>
+          <tr th:each="w : ${wages}" th:classappend="${w.status.name() == 'UNPAID'} ? 'row-danger' : (${w.status.name() == 'PARTIAL'} ? 'row-warning' : '')">
+            <td th:text="${@fmt.month(w.month)}">month</td>
+            <td class="num" th:text="${@fmt.money(w.amountDue)}">ETB 0</td>
+            <td class="num" th:text="${@fmt.money(w.amountPaid)}">ETB 0</td>
+            <td><span class="badge" th:classappend="${@fmt.badge(w.status)}" th:text="${@fmt.label(w.status)}">Paid</span></td>
+            <td th:text="${@fmt.date(w.paymentDate)}">-</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(wages)}"><td colspan="5" class="empty" th:text="#{admin.complaintDetail.noWageRecordsFor}">No wage records for this player.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

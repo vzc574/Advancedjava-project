@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{page.fixtures.fixturesResults} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Fixtures & Results | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="All matches of the Ethiopian Premier League by match week, with results.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{page.fixtures.fixturesResults}">Fixtures &amp; Results</h1>
+    <p th:text="(#{common.season} + ' ') + ${p.season} + (' ' + #{page.fixtures.timesAreEthiopianTime})">season</p>
+  </div>
+</div>
+
+<div class="alert alert-info" th:if="${p.invalidParameters}">
+  <th:block th:text="#{page.fixtures.aFilterInThe}">A filter in the address was not valid, so all matches of season</th:block> <strong th:text="${p.season}">2026/27</strong> <th:block th:text="#{page.fixtures.areShown}">are shown.</th:block>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/fixtures}" class="toolbar" id="fixtureFilter">
+      <div class="form-group">
+        <label for="season" th:text="#{common.season}">Season</label>
+        <select id="season" name="season">
+          <option th:each="s : ${p.seasons}" th:value="${s}" th:text="${s}" th:selected="${s == p.season}">2026/27</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="week" th:text="#{page.fixtures.matchWeek}">Match week</label>
+        <select id="week" name="week">
+          <option value="" th:text="#{page.fixtures.allWeeks}">All weeks</option>
+          <option th:each="w : ${p.weeks}" th:value="${w}" th:text="(#{common.week} + ' ') + ${w}" th:selected="${w == p.week}">Week 1</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="club" th:text="#{common.club}">Club</label>
+        <select id="club" name="club">
+          <option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${p.clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == p.clubId}">Club</option>
+        </select>
+      </div>
+      <div class="form-group action-cell">
+        <button type="submit" class="btn btn-primary" th:text="#{page.fixtures.show}">Show</button>
+        <a class="btn btn-outline" th:href="@{/fixtures}" th:text="#{page.fixtures.reset}">Reset</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<div class="week-nav" th:if="${p.week != null}">
+  <a class="btn btn-sm btn-outline" th:if="${p.previousWeek}" id="prevWeek"
+     th:href="@{/fixtures(season=${p.season},week=${p.previousWeek},club=${p.clubId})}"><th:block th:text="#{page.fixtures.week}">&larr; Week</th:block> <span th:text="${p.previousWeek}">1</span></a>
+  <strong th:text="(#{page.fixtures.matchWeek} + ' ') + ${p.week}">Match week 2</strong>
+  <a class="btn btn-sm btn-outline" th:if="${p.nextWeek}" id="nextWeek"
+     th:href="@{/fixtures(season=${p.season},week=${p.nextWeek},club=${p.clubId})}"><th:block th:text="#{common.week}">Week</th:block> <span th:text="${p.nextWeek}">3</span> &rarr;</a>
+</div>
+
+<section class="panel" th:each="g : ${p.groups}">
+  <div class="panel-header"><h2 th:text="(#{page.fixtures.matchWeek} + ' ') + ${g.week}">Match week 1</h2></div>
+  <div class="panel-body">
+    <div class="match-list">
+        <div class="match-row" th:each="f : ${g.fixtures}">
+          <span class="home"><a th:href="@{/club/{id}(id=${f.homeClubId})}" th:text="${f.homeClubName}">Home</a></span>
+          <span class="score" th:classappend="${f.isPlayed()} ? '' : 'pending'" th:text="${f.scoreText()}">vs</span>
+          <span class="away"><a th:href="@{/club/{id}(id=${f.awayClubId})}" th:text="${f.awayClubName}">Away</a></span>
+          <div class="match-meta"><span th:text="${@fmt.dateTime(f.matchDate)}">date</span>
+            &middot; <span th:text="${f.stadiumName} ?: #{page.fixtures.stadiumToBeConfirmed}">stadium</span>
+            &middot; <span class="badge" th:classappend="${f.status.name() == 'PLAYED'} ? 'badge-green' : (${f.status.name() == 'POSTPONED'} ? 'badge-red' : 'badge-yellow')"
+                  th:text="${f.status}">SCHEDULED</span></div>
+        </div>
+    </div>
+  </div>
+</section>
+<section class="panel" th:if="${#lists.isEmpty(p.groups)}">
+  <div class="panel-body"><p class="empty-state" th:text="#{page.fixtures.noMatchesForThis}">No matches for this selection.</p></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

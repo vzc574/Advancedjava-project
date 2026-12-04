@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{government.govDashboard.governmentOversight} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Government Oversight | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Read-only oversight of public money given to clubs and how it is spent.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{government.govDashboard.governmentOversight}">Government Oversight</h1>
+    <p th:text="(#{government.govDashboard.publicMoneyGivenTo} + ' ') + ${d.season} + (' ' + #{government.govDashboard.readOnly})">season</p>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{government.govDashboard.governmentFundingGiven}">Government funding given</div>
+    <div class="stat-value" th:text="${@fmt.money(d.totals.governmentFunding)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{government.govDashboard.clubsTotalIncome}">Clubs' total income</div>
+    <div class="stat-value" th:text="${@fmt.money(d.totals.totalIncome)}">ETB 0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{government.govDashboard.clubsTotalExpenses}">Clubs' total expenses</div>
+    <div class="stat-value" th:text="${@fmt.money(d.totals.totalExpenses)}">ETB 0</div><div class="stat-note" th:text="#{government.govDashboard.approvedPaid}">approved + paid</div></div>
+  <div class="stat-card" th:classappend="${d.totals.unpaidWages.signum() > 0} ? 'stat-red' : 'stat-grey'"><div class="stat-label" th:text="#{government.govDashboard.unpaidPlayerWages}">Unpaid player wages</div>
+    <div class="stat-value" th:text="${@fmt.money(d.totals.unpaidWages)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${d.red > 0} ? 'stat-red' : (${d.yellow > 0} ? 'stat-yellow' : '')"><div class="stat-label" th:text="#{government.govDashboard.riskLevels}">Risk levels</div>
+    <div class="stat-value stat-badges"><span class="badge badge-red" th:text="${d.red} + (' ' + #{government.govDashboard.red})">0 red</span>
+      <span class="badge badge-yellow" th:text="${d.yellow} + (' ' + #{government.govDashboard.yellow})">0 yellow</span>
+      <span class="badge badge-green" th:text="${d.green} + (' ' + #{government.govDashboard.green})">0 green</span></div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{common.allClubs}">All clubs</h2><span class="muted small" th:text="#{government.govDashboard.highestRiskFirst}">highest risk first</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="clubRiskTable">
+      <thead>
+        <tr><th th:text="#{common.club}">Club</th><th class="num" th:text="#{government.govDashboard.govFunding}">Gov. funding</th><th class="num" th:text="#{government.govDashboard.income}">Income</th><th class="num" th:text="#{government.govDashboard.expenses}">Expenses</th>
+          <th class="num" th:text="#{government.govDashboard.balance}">Balance</th><th class="num" th:text="#{government.govDashboard.fundingSpent}">Funding spent</th><th class="num" th:text="#{common.unpaidWages}">Unpaid wages</th>
+          <th class="num" th:title="#{government.govDashboard.playersUnpaidFor2}" th:text="#{government.govDashboard.unpaid2M}">Unpaid 2+ m.</th><th class="num" th:text="#{government.govDashboard.pending}">Pending</th>
+          <th class="num" th:text="#{common.highRisk}">High risk</th><th class="num" th:text="#{government.govDashboard.rejected}">Rejected</th><th class="num" th:text="#{government.govDashboard.complaints}">Complaints</th><th th:text="#{government.govDashboard.risk}">Risk</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="r : ${d.clubs}" th:classappend="${r.risk.level.name() == 'RED'} ? 'row-danger' : (${r.risk.level.name() == 'YELLOW'} ? 'row-warning' : '')">
+          <td><a th:href="@{/government/club-finance/{id}(id=${r.figures.clubId})}" th:text="${r.figures.clubName}">club</a></td>
+          <td class="num" th:text="${@fmt.money(r.figures.governmentFunding)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(r.figures.totalIncome)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(r.figures.totalExpenses)}">ETB 0</td>
+          <td class="num" th:classappend="${r.balance.signum() < 0} ? 'text-red' : ''" th:text="${@fmt.money(r.balance)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.percent(r.spentPercent)}">0%</td>
+          <td class="num" th:text="${@fmt.money(r.figures.unpaidWages)}">ETB 0</td>
+          <td class="num" th:text="${r.figures.playersUnpaid2Plus}">0</td>
+          <td class="num" th:text="${r.figures.pendingApprovals}">0</td>
+          <td class="num" th:text="${r.figures.highRiskExpenses}">0</td>
+          <td class="num" th:text="${r.figures.rejectedExpenses}">0</td>
+          <td class="num" th:text="${r.figures.openComplaints}">0</td>
+          <td th:title="${r.risk.reasonsText()}">
+            <span class="badge" th:classappend="${r.risk.level.name() == 'RED'} ? 'badge-red' : (${r.risk.level.name() == 'YELLOW'} ? 'badge-yellow' : 'badge-green')"
+                  th:text="${r.risk.level}">GREEN</span>
+            <div class="risk-reasons" th:each="reason : ${r.risk.reasons}" th:text="${reason}">reason</div>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(d.clubs)}"><td colspan="13" class="empty" th:text="#{government.govDashboard.noClubsRegistered}">No clubs registered.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="muted small" th:text="#{government.govDashboard.red3PlayersUnpaid}">RED: 3+ players unpaid for 2+ months, 3+ high-risk expenses, more than 100% of the funding spent, or 3+ open complaints.
+  YELLOW: at least 1 player unpaid for 2+ months, a high-risk expense, or more than 80% of the funding spent.</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

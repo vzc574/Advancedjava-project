@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.wagePay.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Record wage payment | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.wagePay.recordAPayment}">Record a payment</h1>
+    <p th:text="${wage.contract.player.firstName + ' ' + wage.contract.player.lastName + ' - ' + @fmt.month(wage.month)}">Player - month</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/director/wages(month=${#temporals.format(wage.month, 'yyyy-MM')})}" th:text="#{director.wagePay.backToWages}">Back to wages</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.wagePay.wage}">Wage</h2></div>
+    <div class="panel-body">
+      <dl class="info-list">
+        <dt th:text="#{common.player}">Player</dt><dd th:text="${wage.contract.player.firstName + ' ' + wage.contract.player.lastName}">Name</dd>
+        <dt th:text="#{common.month}">Month</dt><dd th:text="${@fmt.month(wage.month)}">Month</dd>
+        <dt th:text="#{director.wagePay.amountDue}">Amount due</dt><dd th:text="${@fmt.money(wage.amountDue)}">ETB 0</dd>
+        <dt th:text="#{director.wagePay.alreadyPaid}">Already paid</dt><dd th:text="${@fmt.money(wage.amountPaid)}">ETB 0</dd>
+        <dt th:text="#{director.wagePay.stillOwed}">Still owed</dt><dd><strong class="text-red" th:text="${@fmt.money(remaining)}">ETB 0</strong></dd>
+        <dt th:text="#{common.status}">Status</dt><dd><span class="badge" th:classappend="${@fmt.badge(wage.status)}" th:text="${@fmt.label(wage.status)}">Unpaid</span></dd>
+        <dt th:text="#{director.wagePay.lastPayment}">Last payment</dt><dd th:text="${wage.paymentDate != null} ? ${@fmt.date(wage.paymentDate) + ' - ' + @fmt.label(wage.paymentMethod) + ' ' + (wage.paymentReference ?: '')} : '-'">-</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.wagePay.payment}">Payment</h2></div>
+    <div class="panel-body">
+      <form id="paymentForm" th:action="@{/director/wages/{id}/pay(id=${wage.id})}" th:object="${paymentForm}" method="post" novalidate>
+        <div class="form-group">
+          <label for="amount" th:text="#{director.wagePay.amountPaidNowEtb}">Amount paid now (ETB)</label>
+          <input type="number" th:field="*{amount}" min="0.01" step="0.01" th:attr="max=${remaining}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('amount')}" th:text="#{director.wagePay.aPartialAmountIs}">A partial amount is fine; payments add up. Never more than what is still owed.</span>
+        </div>
+        <div class="form-group mt">
+          <label for="paymentDate" th:text="#{director.wagePay.paymentDate}">Payment date</label>
+          <input type="date" th:field="*{paymentDate}" th:attr="max=${today}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('paymentDate')}" th:errors="*{paymentDate}">error</span>
+        </div>
+        <div class="form-group mt">
+          <label for="method" th:text="#{common.method}">Method</label>
+          <select th:field="*{method}" required>
+            <option th:each="m : ${methods}" th:value="${m}" th:text="${@fmt.label(m)}">Bank</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('method')}" th:errors="*{method}">error</span>
+        </div>
+        <div class="form-group mt">
+          <label for="reference" th:text="#{common.reference}">Reference</label>
+          <input type="text" th:field="*{reference}" maxlength="80" th:placeholder="#{director.wagePay.eGCbe90122}">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reference')}" th:errors="*{reference}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('reference')}" th:text="#{director.wagePay.requiredForBankTelebirr}">Required for Bank, Telebirr and Chapa (transaction number).</span>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{director.wagePay.savePayment}">Save payment</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

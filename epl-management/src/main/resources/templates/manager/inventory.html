@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.inventory.inventory} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Inventory | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="The club store: items, stock movements and who has what.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.inventory.inventory}">Inventory</h1>
+    <p th:text="#{manager.inventory.everyMovementIsRecorded}">Every movement is recorded and cannot be changed. The stock can never go below zero.</p>
+  </div>
+  <a class="btn btn-primary" href="#newItem" th:text="#{manager.inventory.addItem}">Add item</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{manager.inventory.items}">Items</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="itemsTable">
+      <thead><tr><th th:text="#{manager.inventory.item}">Item</th><th th:text="#{common.category}">Category</th><th class="num" th:text="#{manager.inventory.inStock}">In stock</th><th class="num" th:text="#{manager.inventory.minimum}">Minimum</th><th th:text="#{common.status}">Status</th><th th:text="#{common.actions}">Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${items}" th:classappend="${i.low} ? 'row-danger' : ''">
+          <td><strong th:text="${i.name}">item</strong></td>
+          <td th:text="${@fmt.label(i.category)}">Balls</td>
+          <td class="num" th:text="${i.quantity}">0</td>
+          <td class="num" th:text="${i.minQuantity}">0</td>
+          <td><span class="badge" th:classappend="${i.low} ? 'badge-red' : 'badge-green'" th:text="${i.low} ? #{manager.inventory.lowStock} : 'OK'">OK</span></td>
+          <td class="action-cell">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-outline" th:text="#{manager.inventory.stockCheck}">Stock check</summary>
+              <form th:action="@{/manager/inventory/stock-check}" method="post" class="details-form">
+                <input type="hidden" name="itemId" th:value="${i.id}">
+                <label th:text="#{manager.inventory.countedQuantity}">Counted quantity</label><input type="number" name="counted" min="0" th:value="${i.quantity}" required>
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{manager.inventory.saveCount}">Save count</button>
+              </form>
+            </details>
+            <details class="inline-details" th:if="${i.low}">
+              <summary class="btn btn-sm btn-warning" th:text="#{manager.inventory.requestPurchase}">Request purchase</summary>
+              <form th:action="@{/manager/inventory/purchase}" method="post" class="details-form">
+                <input type="hidden" name="itemId" th:value="${i.id}">
+                <label th:text="#{manager.inventory.howMany}">How many</label><input type="number" name="quantity" min="1" th:value="${i.minQuantity * 2 - i.quantity}" required>
+                <label th:text="#{manager.inventory.expectedCostEtb}">Expected cost (ETB)</label><input type="number" name="amount" min="0.01" step="0.01" required>
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{manager.inventory.sendRequest}">Send request</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(items)}"><td colspan="6" class="empty" th:text="#{manager.inventory.noItemsYet}">No items yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel" id="movement">
+    <div class="panel-header"><h2 th:text="#{manager.inventory.recordAMovement}">Record a movement</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/manager/inventory/movements}" method="post" id="movementForm">
+        <div class="form-grid">
+          <div class="form-group"><label for="mItem" th:text="#{manager.inventory.item}">Item</label>
+            <select id="mItem" name="itemId" required><option th:each="i : ${items}" th:value="${i.id}" th:text="${i.name} + ' (' + ${i.quantity} + ')'">item</option></select></div>
+          <div class="form-group"><label for="mType" th:text="#{common.type}">Type</label>
+            <select id="mType" name="type" required>
+              <option value="IN" th:text="#{manager.inventory.inReceivedBought}">IN - received / bought</option><option value="ISSUED" th:text="#{manager.inventory.issuedGivenToA}">ISSUED - given to a person</option>
+              <option value="RETURNED" th:text="#{manager.inventory.returnedGivenBack}">RETURNED - given back</option><option value="LOST" th:text="#{manager.inventory.lost}">LOST</option></select></div>
+          <div class="form-group"><label for="mQty" th:text="#{manager.inventory.quantity}">Quantity</label><input type="number" id="mQty" name="quantity" min="1" value="1" required></div>
+          <div class="form-group"><label for="mPerson" th:text="#{manager.inventory.personIssuedReturned}">Person (issued / returned)</label>
+            <select id="mPerson" name="person"><option value="">-</option>
+              <option th:each="p : ${people}" th:value="${p.key}" th:text="${p.name}">person</option></select></div>
+          <div class="form-group"><label for="mExpense" th:text="#{manager.inventory.paidEquipmentExpenseIn}">Paid equipment expense (IN, optional)</label>
+            <select id="mExpense" name="expenseId"><option value="">-</option>
+              <option th:each="e : ${equipmentExpenses}" th:value="${e.id}" th:text="'#' + ${e.id} + ' ' + ${e.description} + ' (' + ${@fmt.money(e.amount)} + ')'">expense</option></select></div>
+          <div class="form-group"><label for="mReason" th:text="#{manager.inventory.reasonRequiredForLost}">Reason (required for LOST)</label><input type="text" id="mReason" name="reason" maxlength="255"></div>
+          <div class="form-group full"><label for="mNote" th:text="#{common.note}">Note</label><input type="text" id="mNote" name="note" maxlength="255"></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{manager.inventory.saveMovement}">Save movement</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.inventory.whoHasWhat}">Who has what</h2><span class="muted small" th:text="#{manager.inventory.issuedAndNotReturned}">issued and not returned</span></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(holdings)}">
+      <table class="data-table" id="holdingsTable">
+        <thead><tr><th th:text="#{manager.inventory.person}">Person</th><th th:text="#{manager.inventory.item}">Item</th><th class="num" th:text="#{manager.inventory.holds}">Holds</th></tr></thead>
+        <tbody><tr th:each="h : ${holdings}"><td th:text="${h.personName}">name</td><td th:text="${h.itemName}">item</td>
+          <td class="num" th:text="${h.quantity}">1</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(holdings)}"><p class="empty-state" th:text="#{manager.inventory.nobodyHoldsItemsFrom}">Nobody holds items from the store.</p></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{manager.inventory.movementHistory}">Movement history</h2></div>
+  <div class="panel-body">
+    <form method="get" th:action="@{/manager/inventory}" class="toolbar">
+      <div class="form-group"><label for="fItem" th:text="#{manager.inventory.item}">Item</label><select id="fItem" name="itemId"><option value="" th:text="#{common.all}">All</option>
+        <option th:each="i : ${items}" th:value="${i.id}" th:text="${i.name}" th:selected="${i.id == fItem}">item</option></select></div>
+      <div class="form-group"><label for="fType" th:text="#{common.type}">Type</label><select id="fType" name="type"><option value="" th:text="#{common.all}">All</option>
+        <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == fType}">IN</option></select></div>
+      <div class="form-group"><label for="fPerson" th:text="#{manager.inventory.person}">Person</label><select id="fPerson" name="person"><option value="" th:text="#{common.all}">All</option>
+        <option th:each="p : ${people}" th:value="${p.key}" th:text="${p.name}" th:selected="${p.key == fPerson}">p</option></select></div>
+      <div class="form-group"><label for="fFrom" th:text="#{common.from}">From</label><input type="date" id="fFrom" name="from" th:value="${fFrom}"></div>
+      <div class="form-group"><label for="fTo" th:text="#{common.to}">To</label><input type="date" id="fTo" name="to" th:value="${fTo}"></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/manager/inventory}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="historyTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{manager.inventory.item}">Item</th><th th:text="#{common.type}">Type</th><th class="num" th:text="#{manager.inventory.qty}">Qty</th><th th:text="#{manager.inventory.person}">Person</th><th th:text="#{manager.inventory.recordedBy}">Recorded by</th><th th:text="#{manager.inventory.reasonNote}">Reason / note</th></tr></thead>
+      <tbody>
+        <tr th:each="m : ${history}">
+          <td class="nowrap" th:text="${@fmt.dateTime(m.date)}">date</td>
+          <td th:text="${m.itemName}">item</td>
+          <td><span class="badge" th:classappend="${m.type.name() == 'IN' or m.type.name() == 'RETURNED'} ? 'badge-green' : (${m.type.name() == 'LOST'} ? 'badge-red' : 'badge-blue')"
+                    th:text="${m.type}">IN</span></td>
+          <td class="num" th:text="${m.quantity}">1</td>
+          <td th:text="${m.person} ?: '-'">-</td>
+          <td th:text="${m.recordedBy}">name</td>
+          <td><span th:text="${m.reason} ?: ''">reason</span><span class="small muted" th:if="${m.note}" th:text="' ' + ${m.note}">note</span>
+            <span class="small muted" th:if="${m.expenseId}" th:text="' (' + #{lit.expenseNo(${'' + m.expenseId})} + ')'">exp</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(history)}"><td colspan="7" class="empty" th:text="#{manager.inventory.noMovementsForThis}">No movements for this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="newItem">
+  <div class="panel-header"><h2 th:text="#{manager.inventory.addItem}">Add item</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/manager/inventory/items}" th:object="${itemForm}" method="post" class="form-grid" novalidate>
+      <div class="form-group"><label for="itemName" th:text="#{common.name}">Name</label><input type="text" th:field="*{itemName}" maxlength="120" required>
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}">error</span></div>
+      <div class="form-group"><label for="category" th:text="#{common.category}">Category</label>
+        <select th:field="*{category}" required><option value="" th:text="#{common.choose}">Choose</option>
+          <option th:each="c : ${categories}" th:value="${c}" th:text="${@fmt.label(c)}">Balls</option></select>
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">error</span></div>
+      <div class="form-group"><label for="minQuantity" th:text="#{manager.inventory.minimumQuantity}">Minimum quantity</label><input type="number" th:field="*{minQuantity}" min="0" required>
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('minQuantity')}" th:errors="*{minQuantity}">error</span></div>
+      <div class="form-group"><label for="initialQuantity" th:text="#{manager.inventory.quantityNowInThe}">Quantity now in the store</label><input type="number" th:field="*{initialQuantity}" min="0"></div>
+      <div class="form-actions full"><button type="submit" class="btn btn-primary" th:text="#{manager.inventory.addItem}">Add item</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

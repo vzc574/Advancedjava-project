@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.directorDashboard.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Director Dashboard | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Income, expenses, budget, wages and risks of your club this season.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.directorDashboard.clubFinanceDashboard}">Club Finance Dashboard</h1>
+    <p th:text="${d.clubName} + ' - ' + #{common.season} + ' ' + ${d.season}">Club - season</p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-outline" th:href="@{/director/income}" th:text="#{director.directorDashboard.addIncome}">Add income</a>
+    <a class="btn btn-primary" th:href="@{/director/expenses(tab='pending')}" th:text="#{director.directorDashboard.approvals}">Approvals</a>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{common.governmentFunding}">Government funding</div>
+    <div class="stat-value" th:text="${@fmt.money(d.cards.governmentFunding)}">ETB 0</div><div class="stat-note" th:text="(#{director.directorDashboard.budgetYear} + ' ') + ${d.season}">year</div></div>
+  <a class="stat-card stat-link" th:href="@{/director/income}"><div class="stat-label" th:text="#{director.directorDashboard.totalIncome}">Total income</div>
+    <div class="stat-value" th:text="${@fmt.money(d.cards.totalIncome)}">ETB 0</div><div class="stat-note" th:text="#{director.directorDashboard.afterReversals}">after reversals</div></a>
+  <a class="stat-card stat-link stat-blue" th:href="@{/director/expenses(tab='paid')}"><div class="stat-label" th:text="#{director.directorDashboard.totalExpenses}">Total expenses</div>
+    <div class="stat-value" th:text="${@fmt.money(d.cards.totalExpenses)}">ETB 0</div><div class="stat-note" th:text="#{director.directorDashboard.approvedPaid}">approved + paid</div></a>
+  <div class="stat-card" th:classappend="${d.cards.balance.signum() < 0} ? 'stat-red' : ''"><div class="stat-label" th:text="#{director.directorDashboard.balance}">Balance</div>
+    <div class="stat-value" th:text="${@fmt.money(d.cards.balance)}">ETB 0</div><div class="stat-note" th:text="#{director.directorDashboard.incomeExpenses}">income - expenses</div></div>
+  <a class="stat-card stat-link" th:href="@{/director/expenses(tab='pending')}" th:classappend="${d.cards.pendingApprovals > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{director.directorDashboard.pendingApprovals}">Pending approvals</div><div class="stat-value" th:text="${d.cards.pendingApprovals}">0</div>
+    <div class="stat-note" th:text="#{director.directorDashboard.spendingRequests}">spending requests</div></a>
+  <a class="stat-card stat-link" th:href="@{/director/wages(unpaid=true)}" th:classappend="${d.cards.unpaidWages.signum() > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{common.unpaidWages}">Unpaid wages</div><div class="stat-value" th:text="${@fmt.money(d.cards.unpaidWages)}">ETB 0</div>
+    <div class="stat-note" th:text="${d.cards.unpaidPlayers} + (' ' + #{director.directorDashboard.playerS})">0 players</div></a>
+  <a class="stat-card stat-link" th:href="@{/market/my-bids}" th:classappend="${d.transfersWaiting > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{director.directorDashboard.transferMarket}">Transfer market</div><div class="stat-value" th:text="${d.openBids} + (' ' + #{director.directorDashboard.openBids})">0</div>
+    <div class="stat-note" th:text="${d.leadingBids} + (' ' + #{director.directorDashboard.leading} + ' ') + ${d.transfersWaiting} + (' ' + #{director.directorDashboard.transferSWaitingFor})">note</div></a>
+  <a class="stat-card stat-link" th:href="@{/director/trip-approvals}" th:classappend="${d.pendingTrips > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{director.directorDashboard.tripsToApprove}">Trips to approve</div><div class="stat-value" th:text="${d.pendingTrips}">0</div>
+    <div class="stat-note" th:text="${d.tripsOverBudget} + (' ' + #{director.directorDashboard.tripSOverBudget})">0 over budget</div></a>
+  <a class="stat-card stat-link" th:href="@{/director/expenses}" th:classappend="${d.cards.highRiskExpenses > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{director.directorDashboard.highRiskExpenses}">High-risk expenses</div><div class="stat-value" th:text="${d.cards.highRiskExpenses}">0</div>
+    <div class="stat-note" th:text="#{director.directorDashboard.thisSeason}">this season</div></a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.directorDashboard.budgetUsage}">Budget usage</h2><span class="muted small" th:text="#{director.directorDashboard.approvedPaidOfThe}">approved + paid of the plan</span></div>
+    <div class="panel-body">
+      <div class="hbar-list" th:unless="${#lists.isEmpty(d.budget)}">
+        <div class="hbar-row" th:each="b : ${d.budget}">
+          <span class="hbar-label" th:text="${#messages.msgOrNull('enum.ExpenseCategory.' + b.category)} ?: ${@fmt.label(b.category)}">Travel</span>
+          <div class="hbar-track"><div class="hbar-fill" th:classappend="${b.colour}"
+               th:with="dvWidth=${b.percent == null ? 100 : (b.percent.intValue() > 100 ? 100 : b.percent.intValue())}" th:data-width="${dvWidth}"></div>
+            <span class="hbar-text" th:text="${@fmt.money(b.used)} + (' ' + #{common.of} + ' ') + ${@fmt.money(b.planned)} + ' (' + ${@fmt.percent(b.percent)} + ')'">used</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(d.budget)}" th:text="#{director.directorDashboard.noBudgetPlannedFor}">No budget planned for this season.</p>
+      <div class="chart-legend mt" th:unless="${#lists.isEmpty(d.budget)}">
+        <span><i class="legend-dot legend-green"></i><th:block th:text="#{director.directorDashboard.upTo80}">up to 80%</th:block></span>
+        <span><i class="legend-dot legend-yellow"></i><th:block th:text="#{director.directorDashboard.over80}">over 80%</th:block></span>
+        <span><i class="legend-dot legend-red"></i><th:block th:text="#{director.directorDashboard.over100}">over 100%</th:block></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.directorDashboard.incomeVsExpenses}">Income vs expenses</h2><span class="muted small" th:text="#{director.directorDashboard.last6Months}">last 6 months</span></div>
+    <div class="panel-body">
+      <div class="chart-legend">
+        <span><i class="legend-dot legend-green"></i><th:block th:text="#{director.directorDashboard.income}">Income</th:block></span>
+        <span><i class="legend-dot legend-red"></i><th:block th:text="#{director.directorDashboard.expenses}">Expenses</th:block></span>
+      </div>
+      <div class="hbar-list">
+        <div class="hbar-row" th:each="m : ${d.months}">
+          <span class="hbar-label" th:text="${m.label}">Nov 2026</span>
+          <div class="hbar-pair">
+            <div class="hbar-track"><div class="hbar-fill green" th:with="dvWidth=${@fmt.bar(m.income, d.monthMax)}" th:data-width="${dvWidth}"></div>
+              <span class="hbar-text" th:text="${@fmt.money(m.income)}">ETB 0</span></div>
+            <div class="hbar-track"><div class="hbar-fill red" th:with="dvWidth=${@fmt.bar(m.expenses, d.monthMax)}" th:data-width="${dvWidth}"></div>
+              <span class="hbar-text" th:text="${@fmt.money(m.expenses)}">ETB 0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.directorDashboard.incomeBySource}">Income by source</h2><a th:href="@{/director/income}" th:text="#{director.directorDashboard.details}">Details</a></div>
+    <div class="panel-body">
+      <div class="hbar-list" th:unless="${#lists.isEmpty(d.incomeBySource)}">
+        <div class="hbar-row" th:each="s : ${d.incomeBySource}">
+          <span class="hbar-label" th:text="${#messages.msgOrNull('enum.IncomeSource.' + s.label)} ?: ${@fmt.label(s.label)}">Tickets</span>
+          <div class="hbar-track"><div class="hbar-fill" th:with="dvWidth=${@fmt.bar(s.amount, d.sourceMax)}" th:data-width="${dvWidth}"></div>
+            <span class="hbar-text" th:text="${@fmt.money(s.amount)}">ETB 0</span></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(d.incomeBySource)}" th:text="#{director.directorDashboard.noIncomeRecordedThis}">No income recorded this season.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.directorDashboard.overdueSponsorPayments}">Overdue sponsor payments</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.overduePayments)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{director.directorDashboard.sponsor}">Sponsor</th><th th:text="#{common.type}">Type</th><th th:text="#{common.due}">Due</th><th class="num" th:text="#{common.amount}">Amount</th><th class="num" th:text="#{director.directorDashboard.daysLate}">Days late</th></tr></thead>
+        <tbody><tr th:each="o : ${d.overduePayments}" class="row-warning">
+          <td th:text="${o.sponsorName}">sponsor</td><td th:text="${#messages.msgOrNull('enum.SponsorshipType.' + o.type)} ?: ${@fmt.label(o.type)}">Shirt</td>
+          <td th:text="${@fmt.date(o.dueDate)}">date</td><td class="num" th:text="${@fmt.money(o.amount)}">ETB 0</td>
+          <td class="num" th:text="${o.daysOverdue}">1</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.overduePayments)}"><p class="empty-state" th:text="#{director.directorDashboard.noOverdueSponsorPayments}">No overdue sponsor payments.</p></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{director.directorDashboard.contractsEndingWithin90}">Contracts ending within 90 days</h2></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.contractsEnding)}">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{director.directorDashboard.ends}">Ends</th><th class="num" th:text="#{director.directorDashboard.daysLeft}">Days left</th><th class="num" th:text="#{common.monthlyWage}">Monthly wage</th></tr></thead>
+      <tbody><tr th:each="c : ${d.contractsEnding}">
+        <td th:text="${c.playerName}">name</td><td th:text="${@fmt.date(c.endDate)}">date</td>
+        <td class="num" th:text="${c.daysLeft}">30</td><td class="num" th:text="${@fmt.money(c.monthlyWage)}">ETB 0</td></tr></tbody>
+    </table>
+  </div>
+  <div class="panel-body" th:if="${#lists.isEmpty(d.contractsEnding)}"><p class="empty-state" th:text="#{director.directorDashboard.noContractsEndIn}">No contracts end in the next 90 days.</p></div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{director.directorDashboard.latestActivityInThe}">Latest activity in the club</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.audit)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{director.directorDashboard.time}">Time</th><th th:text="#{director.directorDashboard.user}">User</th><th th:text="#{common.action}">Action</th><th th:text="#{director.directorDashboard.table}">Table</th><th th:text="#{director.directorDashboard.newValue}">New value</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${d.audit}">
+            <td class="nowrap" th:text="${@fmt.dateTime(a.time)}">01/12/2026 10:00</td>
+            <td th:text="${a.userName ?: #messages.msg('lit.unknownSystem')}">user</td>
+            <td><span class="badge" th:classappend="${@fmt.badge(a.action)}" th:text="${#messages.msgOrNull('enum.AuditAction.' + a.action)} ?: ${a.action}">LOGIN</span></td>
+            <td th:text="${a.tableName ?: '-'} + ${a.recordId != null ? ' #' + a.recordId : ''}">table</td>
+            <td><code th:if="${a.newValue}" th:text="${#strings.abbreviate(a.newValue, 90)}">value</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.audit)}"><p class="empty-state" th:text="#{director.directorDashboard.noActivityRecordedYet}">No activity recorded yet.</p></div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

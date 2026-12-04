@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{adminAwards.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{adminAwards.title}">Awards</h1><p th:text="#{adminAwards.intro}">intro</p></div>
+  <form method="get" th:action="@{/admin/awards}" class="inline-form" id="suggestionFilter">
+    <label for="season" th:text="#{common.season}">Season</label>
+    <select id="season" name="season"><option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == season}">2026/27</option></select>
+    <label for="month" th:text="#{adminAwards.month}">Month</label>
+    <select id="month" name="month"><option value="" th:text="#{adminAwards.noMonth}">-</option>
+      <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="#{'month.' + ${m}}" th:selected="${month == m}">Jan</option></select>
+    <button type="submit" class="btn btn-outline btn-sm" th:text="#{adminAwards.showSuggestions}">Show</button>
+  </form>
+</div>
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+  <section class="panel" id="suggestions">
+    <div class="panel-header"><h2 th:text="#{adminAwards.suggestions(${season})}">Suggestions</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(suggestions)}">
+      <table class="data-table"><thead><tr><th th:text="#{players.award}">Award</th><th th:text="#{common.player}">Player</th><th th:text="#{adminAwards.why}">Why</th><th></th></tr></thead>
+        <tbody><tr th:each="s : ${suggestions}" th:id="'suggest-' + ${s.award}">
+          <td><span th:text="#{'enum.AwardType.' + ${s.award}}">Top scorer</span><span class="muted small" th:if="${s.month != null}" th:text="' (' + #{'month.' + ${s.month}} + ')'"></span></td>
+          <td><span th:text="${s.playerName}">player</span><div class="muted small" th:text="${s.clubName}">club</div></td>
+          <td class="small" th:text="${s.reason}">reason</td>
+          <td class="action-cell"><a class="btn btn-sm btn-outline" th:href="@{/admin/awards(season=${season},month=${s.month},award=${s.award},playerId=${s.playerId})}" th:text="#{adminAwards.use}">Use</a></td></tr></tbody></table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(suggestions)}"><p class="empty-state" th:text="#{adminAwards.noSuggestions}">No suggestions.</p></div>
+    <div class="panel-body"><p class="muted small" th:text="#{adminAwards.rules}">rules</p></div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{adminAwards.give}">Give an award</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/admin/awards}" th:object="${awardForm}" method="post" id="awardForm" class="form-grid"
+            th:data-confirm="#{adminAwards.confirm}">
+        <div class="form-group"><label for="award" th:text="#{players.award}">Award</label>
+          <select th:field="*{award}" required><option value="" th:text="#{players.choose}">Choose</option>
+            <option th:each="a : ${awardTypes}" th:value="${a}" th:text="#{'enum.AwardType.' + ${a}}">Top scorer</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('award')}" th:errors="*{award}">error</span></div>
+        <div class="form-group"><label for="playerId" th:text="#{common.player}">Player</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{players.choose}">Choose</option>
+            <option th:each="pl : ${players}" th:value="${pl.id}" th:text="${pl.lastName} + ', ' + ${pl.firstName} + ' (' + ${pl.clubName} + ')'">player</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+        <div class="form-group"><label for="awardSeason" th:text="#{common.season}">Season</label>
+          <input type="text" id="awardSeason" th:field="*{season}" pattern="\d{4}/\d{2}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+        <div class="form-group"><label for="awardMonth" th:text="#{adminAwards.monthPotm}">Month</label>
+          <select id="awardMonth" th:field="*{month}"><option value="" th:text="#{adminAwards.noMonth}">-</option>
+            <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="#{'month.' + ${m}}">Jan</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('month')}" th:errors="*{month}">error</span></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{adminAwards.giveButton}">Give award</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="panel" id="awardList">
+  <div class="panel-header"><h2 th:text="#{adminAwards.given}">Given awards</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table"><thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{players.award}">Award</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th></th></tr></thead>
+      <tbody><tr th:each="a : ${awards}"><td th:text="${a.season}">2025/26</td>
+        <td><span th:text="#{'enum.AwardType.' + ${a.award}}">award</span><span class="muted small" th:if="${a.month != null}" th:text="' (' + #{'month.' + ${a.month}} + ')'"></span></td>
+        <td th:text="${a.playerName}">player</td><td th:text="${a.clubName}">club</td>
+        <td class="action-cell"><details class="inline-details"><summary class="btn btn-sm btn-outline" th:text="#{common.remove}">Remove</summary>
+          <form class="details-form" th:action="@{/admin/awards/{id}/remove(id=${a.id})}" method="post">
+            <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{common.reason}" th:aria-label="#{common.reason}">
+            <button type="submit" class="btn btn-sm btn-danger" th:text="#{common.remove}">Remove</button></form></details></td></tr>
+        <tr th:if="${#lists.isEmpty(awards)}"><td colspan="5" class="muted" th:text="#{trophies.noAwards}">none</td></tr></tbody></table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

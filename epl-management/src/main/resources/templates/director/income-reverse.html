@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.incomeReverse.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Reverse income | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.incomeReverse.reverseAnIncome}">Reverse an income</h1>
+    <p th:text="#{director.incomeReverse.theIncomeStaysIn}">The income stays in the records; a reversal row cancels it in every total.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/director/income}" th:text="#{director.incomeReverse.backToIncome}">Back to income</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{lit.incomeNo(${'' + income.id})}">Income</h2></div>
+    <div class="panel-body">
+      <dl class="info-list">
+        <dt th:text="#{common.date}">Date</dt><dd th:text="${@fmt.date(income.date)}">date</dd>
+        <dt th:text="#{director.incomeReverse.source}">Source</dt><dd th:text="${@fmt.label(income.source)}">source</dd>
+        <dt th:text="#{common.amount}">Amount</dt><dd><strong th:text="${@fmt.money(income.amount)}">ETB 0</strong></dd>
+        <dt th:text="#{common.reference}">Reference</dt><dd th:text="${income.reference ?: '-'}">ref</dd>
+        <dt th:text="#{common.description}">Description</dt><dd th:text="${income.description ?: '-'}">desc</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{common.reason}">Reason</h2></div>
+    <div class="panel-body">
+      <div class="alert alert-warning" th:text="#{director.incomeReverse.aReversalCannotBe}">A reversal cannot be undone, and a reversal itself cannot be reversed. It is written to the audit log.</div>
+      <form id="reverseForm" th:action="@{/director/income/{id}/reverse(id=${income.id})}" th:object="${reasonForm}" method="post" novalidate>
+        <div class="form-group">
+          <label for="reason" th:text="#{director.incomeReverse.whyIsThisIncome}">Why is this income wrong?</label>
+          <textarea th:field="*{reason}" maxlength="255" th:placeholder="#{director.incomeReverse.eGEnteredTwice}" required></textarea>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">error</span>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-danger" th:text="#{director.incomeReverse.reverseThisIncome}">Reverse this income</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

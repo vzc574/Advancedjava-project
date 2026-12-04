@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.tvRights.tvRights} + ' | ' + (${site?.appName} ?: 'EPL Manager')">TV Rights | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="League TV contracts and the distribution of TV money to the clubs.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.tvRights.tvRights}">TV Rights</h1>
+    <p th:text="#{admin.tvRights.leagueWideTvContracts}">League-wide TV contracts. Each payment received is shared between all clubs.</p>
+  </div>
+  <a class="btn btn-primary" href="#newContract" th:text="#{admin.tvRights.newTvContract}">New TV contract</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<th:block th:replace="~{fragments/contracts :: list(${contracts}, '/admin/tv-rights', true, 'tv', true)}"></th:block>
+<section th:replace="~{fragments/contracts :: contractForm('/admin/tv-rights/contracts', null, 'tv')}"></section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

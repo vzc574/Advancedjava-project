@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{market.directTransfer.directTransfer} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Direct Transfer | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Offer for a player without an auction.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{market.directTransfer.directTransfer}">Direct Transfer</h1>
+    <p th:text="#{market.directTransfer.makeAnOfferFor}">Make an offer for a player of another club or a free agent - without an auction</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/market/my-bids}" th:text="#{market.directTransfer.myBidsListings}">My bids &amp; listings</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="alert" th:classappend="${window.open} ? 'alert-success' : 'alert-warning'" id="windowBanner">
+  <strong th:text="${window.text()}">Window open until 31/01/2027</strong>
+  <span th:unless="${window.open}" th:text="#{common.listingsBidsAndLeague}"> - listings, bids and league approvals are not possible now.</span>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{market.directTransfer.newOffer}">New offer</h2></div>
+  <div class="panel-body">
+    <ol class="steps small muted">
+      <li th:text="#{market.directTransfer.playerUnderContractHis}">Player under contract: his club must accept the fee first.</li>
+      <li th:text="#{market.directTransfer.thePlayerAcceptsOr}">The player accepts or rejects your contract offer.</li>
+      <li th:text="#{market.directTransfer.theLeagueApprovesThe}">The league approves the transfer (only while a window is open).</li>
+    </ol>
+    <form id="offerForm" th:action="@{/market/direct-transfer}" th:object="${offerForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group full"><label for="playerId" th:text="#{common.player}">Player</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{market.directTransfer.chooseAPlayer}">Choose a player</option>
+            <option th:each="p : ${targets}" th:value="${p.id}" th:text="${p.label()}">player</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+        <div class="form-group"><label for="fee" th:text="#{market.directTransfer.transferFeeEtb}">Transfer fee (ETB)</label>
+          <input type="number" th:field="*{fee}" min="0" step="1000" required><span class="form-hint text-red" th:if="${#fields.hasErrors('fee')}" th:errors="*{fee}">error</span></div>
+        <div class="form-group"><label for="feeExplanation" th:text="#{market.directTransfer.feeExplanation}">Fee explanation</label>
+          <input type="text" th:field="*{feeExplanation}" maxlength="255">
+          <span class="form-hint" th:text="#{market.directTransfer.requiredWhenTheFee}">Required when the fee is 0 for a player under contract (the league sees it).</span><span class="form-hint text-red" th:if="${#fields.hasErrors('feeExplanation')}" th:errors="*{feeExplanation}">error</span></div>
+
+        <div class="form-group"><label for="monthlyWage" th:text="#{market.directTransfer.monthlyWageEtb}">Monthly wage (ETB)</label>
+          <input type="number" th:field="*{monthlyWage}" min="1" step="100" required><span class="form-hint text-red" th:if="${#fields.hasErrors('monthlyWage')}" th:errors="*{monthlyWage}">error</span></div>
+        <div class="form-group"><label for="startDate" th:text="#{market.directTransfer.contractStart}">Contract start</label>
+          <input type="date" th:field="*{startDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">error</span></div>
+        <div class="form-group"><label for="endDate" th:text="#{market.directTransfer.contractEnd15}">Contract end (1-5 years)</label>
+          <input type="date" th:field="*{endDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">error</span></div>
+        <div class="form-group"><label for="releaseClause" th:text="#{market.directTransfer.releaseClauseEtbOptional}">Release clause (ETB, optional)</label>
+          <input type="number" th:field="*{releaseClause}" min="0" step="1000"><span class="form-hint text-red" th:if="${#fields.hasErrors('releaseClause')}" th:errors="*{releaseClause}">error</span></div>
+        <div class="form-group"><label for="agentId" th:text="#{market.directTransfer.agentOptional}">Agent (optional)</label>
+          <select th:field="*{agentId}"><option value="" th:text="#{market.directTransfer.noAgent}">No agent</option>
+            <option th:each="ag : ${agents}" th:value="${ag.id}" th:text="${ag.fullName} + ' (' + ${ag.licenceNo} + ')'">agent</option></select>
+          <span class="form-hint" th:text="#{market.directTransfer.onlyRegisteredAgentsAre}">Only registered agents are listed.</span></div>
+        <div class="form-group"><label for="agentCommission" th:text="#{market.directTransfer.agentCommissionEtb}">Agent commission (ETB)</label>
+          <input type="number" th:field="*{agentCommission}" min="0" step="100">
+          <span class="form-hint" th:text="(#{market.directTransfer.atMost} + ' ') + ${maxCommission} + #{market.directTransfer.ofTheFee}">max</span><span class="form-hint text-red" th:if="${#fields.hasErrors('agentCommission')}" th:errors="*{agentCommission}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{market.directTransfer.sendOffer}">Send offer</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{market.directTransfer.offersMadeAndReceived}">Offers made and received</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="offersTable">
+      <thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.from}">From</th><th th:text="#{common.to}">To</th><th class="num" th:text="#{common.fee}">Fee</th><th th:text="#{common.status}">Status</th><th th:text="#{market.directTransfer.nextStep}">Next step</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${transfers}" th:classappend="${t.status.name() == 'AWAITING_SELLER' and t.fromClub != null and t.fromClub.id == myClubId} ? 'row-warning' : ''">
+          <td th:text="${t.id}">1</td>
+          <td><strong th:text="${t.player.firstName} + ' ' + ${t.player.lastName}">player</strong></td>
+          <td th:text="${t.fromClub != null} ? ${t.fromClub.name} : #{common.freeAgent}">club</td>
+          <td th:text="${t.toClub.name}">club</td>
+          <td class="num" th:text="${@fmt.money(t.fee)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></td>
+          <td class="small" th:text="${t.step()}">step</td>
+          <td><a class="btn btn-sm btn-outline" th:href="@{/market/transfers/{id}(id=${t.id})}" th:text="#{common.open}">Open</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(transfers)}"><td colspan="8" class="empty" th:text="#{market.directTransfer.noOffersYet}">No offers yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

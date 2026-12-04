@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{clubProfile.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{clubProfile.title}">Club profile</h1>
+    <p th:text="#{clubProfile.intro}">intro</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/club/{id}(id=${p.club.id})}" th:text="#{clubProfile.viewPublic}">Public page</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{clubProfile.current}">Current public profile</h2></div>
+  <div class="panel-body">
+    <div class="club-hero club-accent mb" id="currentProfile"
+         th:data-club-primary="${p.club.primaryColor}">
+      <img th:if="${p.club.logoUrl}" class="club-logo large" th:src="@{${p.club.logoUrl}}" alt="">
+      <span th:unless="${p.club.logoUrl}" class="club-logo large initials" th:text="${@fmt.initials(p.club.name)}">SG</span>
+      <div><h3 th:text="${p.club.name}">Club</h3>
+        <p class="muted" th:text="${p.club.shortDescription} ?: #{clubProfile.noDescription}">description</p></div>
+    </div>
+    <dl class="details">
+      <dt th:text="#{clubProfile.primaryColor}">Primary</dt><dd><span th:if="${p.club.primaryColor != null}" class="swatch" th:data-color="${p.club.primaryColor}"></span> <code th:text="${p.club.primaryColor}"></code></dd>
+      <dt th:text="#{clubProfile.secondaryColor}">Secondary</dt><dd><span th:if="${p.club.secondaryColor != null}" class="swatch" th:data-color="${p.club.secondaryColor}"></span> <code th:text="${p.club.secondaryColor}"></code></dd>
+    </dl>
+    <p class="muted small" th:text="#{clubProfile.nameHint}">Only the league admin can change the club name.</p>
+  </div>
+</section>
+
+<section class="panel" id="requestPanel">
+  <div class="panel-header"><h2 th:text="#{clubProfile.request}">Request a change</h2></div>
+  <div class="panel-body">
+    <div class="alert alert-warning" th:if="${p.pending != null}" id="pendingRequest">
+      <strong th:text="#{clubProfile.pending(${@fmt.dateTime(p.pending.createdAt)})}">Pending since</strong>
+      <ul>
+        <li th:if="${p.pending.logoUrl != null}"><span th:text="#{clubProfile.newLogo}">New logo</span>
+          <img th:src="@{${p.pending.logoUrl}}" class="squad-photo" alt=""></li>
+        <li th:if="${p.pending.primaryColor != null}"><span th:text="#{clubProfile.primaryColor}">Primary</span>: <span th:if="${p.pending.primaryColor != null}" class="swatch" th:data-color="${p.pending.primaryColor}"></span> <code th:text="${p.pending.primaryColor}"></code></li>
+        <li th:if="${p.pending.secondaryColor != null}"><span th:text="#{clubProfile.secondaryColor}">Secondary</span>: <span th:if="${p.pending.secondaryColor != null}" class="swatch" th:data-color="${p.pending.secondaryColor}"></span> <code th:text="${p.pending.secondaryColor}"></code></li>
+        <li th:if="${p.pending.shortDescription != null}" th:text="${p.pending.shortDescription}">description</li>
+      </ul>
+    </div>
+    <form th:if="${p.pending == null}" th:action="@{/director/club-profile(_csrf=${_csrf.token})}" th:object="${profileForm}"
+          method="post" enctype="multipart/form-data" id="profileForm" novalidate>
+      <div class="form-group"><label for="logo" th:text="#{clubProfile.newLogo}">New logo</label>
+        <input type="file" id="logo" name="logo" data-max-bytes="2097152" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <span class="form-hint" th:text="#{clubProfile.logoHint}">hint</span></div>
+      <div class="form-grid">
+        <div class="form-group"><label for="primaryColor" th:text="#{clubProfile.primaryColor}">Primary</label>
+          <input type="color" id="primaryColor" name="primaryColor" th:value="${profileForm.primaryColor} ?: (${p.club.primaryColor} ?: '#078930')"><span class="form-hint text-red" th:if="${#fields.hasErrors('primaryColor')}" th:errors="*{primaryColor}">error</span></div>
+        <div class="form-group"><label for="secondaryColor" th:text="#{clubProfile.secondaryColor}">Secondary</label>
+          <input type="color" id="secondaryColor" name="secondaryColor" th:value="${profileForm.secondaryColor} ?: (${p.club.secondaryColor} ?: '#FFFFFF')"><span class="form-hint text-red" th:if="${#fields.hasErrors('secondaryColor')}" th:errors="*{secondaryColor}">error</span></div>
+      </div>
+      <div class="form-group"><label for="shortDescription" th:text="#{clubProfile.shortDescription}">Description</label>
+        <textarea th:field="*{shortDescription}" rows="3" maxlength="500" th:placeholder="${p.club.shortDescription}"></textarea><span class="form-hint text-red" th:if="${#fields.hasErrors('shortDescription')}" th:errors="*{shortDescription}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="sendRequest" th:text="#{clubProfile.send}">Send</button></div>
+    </form>
+  </div>
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{clubProfile.history}">Earlier requests</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{clubProfile.col.date}">Date</th><th th:text="#{clubProfile.col.status}">Status</th>
+        <th th:text="#{clubProfile.col.by}">By</th><th th:text="#{clubProfile.col.note}">Note</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${p.history}">
+          <td th:text="${@fmt.dateTime(r.createdAt)}">date</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.status)}" th:text="#{'enum.ProfileRequestStatus.' + ${r.status}}">APPROVED</span></td>
+          <td th:text="${r.reviewedBy != null} ? ${r.reviewedBy.fullName} : ''">admin</td>
+          <td th:text="${r.reviewNote}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.history)}"><td colspan="4" class="muted" th:text="#{clubProfile.noHistory}">None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

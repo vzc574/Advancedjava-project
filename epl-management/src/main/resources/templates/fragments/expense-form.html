@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  "New spending request" form, used by director/expenses and manager/expense-requests:
+    <section th:replace="~{fragments/expense-form :: requestForm('/director/expenses')}"></section>
+  Needs "expenseForm", "categories" and "methods" in the model.
+  The CSRF token is also put in the URL: with a too-big file the server cannot read the form fields,
+  and the request must still pass the CSRF check to show "file too big" instead of a 403 page.
+-->
+<section th:fragment="requestForm(action)" class="panel" id="newExpense">
+  <div class="panel-header"><h2 th:text="#{fragment.expenseForm.newSpendingRequest}">New spending request</h2></div>
+  <div class="panel-body">
+    <form th:action="@{${action}(_csrf=${_csrf.token})}" th:object="${expenseForm}" method="post"
+          enctype="multipart/form-data" novalidate>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="description" th:text="#{common.description}">Description</label>
+          <input type="text" th:field="*{description}" maxlength="255" th:placeholder="#{fragment.expenseForm.eGBusHire}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="category" th:text="#{common.category}">Category</label>
+          <select th:field="*{category}" required>
+            <option value="" th:text="#{fragment.expenseForm.chooseCategory}">Choose category</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${@fmt.label(c)}">Travel</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="amount" th:text="#{fragment.expenseForm.amountEtb}">Amount (ETB)</label>
+          <input type="number" th:field="*{amount}" min="0.01" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="paymentMethod" th:text="#{fragment.expenseForm.paymentMethod}">Payment method</label>
+          <select th:field="*{paymentMethod}" required>
+            <option value="" th:text="#{fragment.expenseForm.chooseMethod}">Choose method</option>
+            <option th:each="m : ${methods}" th:value="${m}" th:text="${@fmt.label(m)}">Bank</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}">error</span>
+          <span class="form-hint" th:unless="${#fields.hasErrors('paymentMethod')}" th:text="#{fragment.expenseForm.cashPaymentsNeedA}">Cash payments need a receipt before they can be marked as paid.</span>
+        </div>
+        <div class="form-group">
+          <label for="receipt" th:text="#{fragment.expenseForm.receiptOptional}">Receipt (optional)</label>
+          <input type="file" id="receipt" name="receipt" data-max-bytes="5242880" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+          <span class="form-hint" th:text="#{fragment.expenseForm.jpgPngOrPdf}">JPG, PNG or PDF, at most 5 MB.</span>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{fragment.expenseForm.submitRequest}">Submit request</button></div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

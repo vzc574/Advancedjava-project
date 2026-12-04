@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.discipline.discipline} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Discipline | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Suspensions, yellow cards and the discipline history.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.discipline.discipline}">Discipline</h1>
+    <p th:text="(#{admin.discipline.bansAreCalculatedAutomatically} + ' ') + ${yellowsPerBan} + (' ' + #{admin.discipline.yellowsADirectRed})">rules</p>
+  </div>
+  <a class="btn btn-primary" href="#manual" th:text="#{admin.discipline.manualBan}">Manual ban</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card stat-red"><div class="stat-label" th:text="#{admin.discipline.suspendedNow}">Suspended now</div><div class="stat-value" th:text="${#lists.size(suspended)}">0</div></div>
+  <div class="stat-card stat-yellow"><div class="stat-label" th:text="#{admin.discipline.oneYellowFromA} + ${fSeason} + ')'">One yellow</div>
+    <div class="stat-value" th:text="${#lists.size(yellows.?[oneMoreIsBan])}">0</div></div>
+  <div class="stat-card stat-grey"><div class="stat-label" th:text="#{admin.discipline.recordsShown}">Records shown</div><div class="stat-value" th:text="${#lists.size(history)}">0</div></div>
+</div>
+
+<div class="grid-2">
+<section class="panel" id="suspended">
+  <div class="panel-header"><h2 th:text="#{admin.discipline.suspendedPlayers}">Suspended players</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th th:text="#{admin.discipline.matchesLeft}">Matches left</th><th th:text="#{common.reason}">Reason</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${suspended}">
+          <td th:text="${r.player.firstName} + ' ' + ${r.player.lastName}">player</td>
+          <td th:text="${r.player.club != null} ? ${r.player.club.name} : '-'">club</td>
+          <td><strong th:text="${r.matchesLeft}">1</strong></td>
+          <td th:text="${r.reason}">reason</td>
+          <td class="action-cell">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-outline" th:text="#{admin.discipline.reduce}">Reduce</summary>
+              <form class="details-form" th:action="@{/admin/discipline/reduce}" method="post">
+                <input type="hidden" name="playerId" th:value="${r.player.id}">
+                <input type="number" name="matches" min="1" th:max="${r.matchesLeft}" value="1" required class="small-input">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{admin.discipline.reasonEGAppeal}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.discipline.reduce}">Reduce</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(suspended)}"><td colspan="5" class="muted" th:text="#{admin.discipline.nobodyIsSuspended}">Nobody is suspended.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="yellows">
+  <div class="panel-header"><h2 th:text="(#{admin.discipline.yellowCards} + ' ') + ${fSeason}">Yellow cards</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th th:text="#{admin.discipline.yellows}">Yellows</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="y : ${yellows}" th:classappend="${y.oneMoreIsBan} ? 'row-warning' : ''">
+          <td th:text="${y.player.firstName} + ' ' + ${y.player.lastName}">player</td>
+          <td th:text="${y.player.club != null} ? ${y.player.club.name} : '-'">club</td>
+          <td th:text="${y.yellows}">4</td>
+          <td><span th:if="${y.oneMoreIsBan}" class="badge badge-yellow" th:text="#{admin.discipline.nextYellowBan}">Next yellow = ban</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(yellows)}"><td colspan="4" class="muted" th:text="#{admin.discipline.noYellowCardsThis}">No yellow cards this season.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<section class="panel" id="history">
+  <div class="panel-header"><h2 th:text="#{admin.discipline.history}">History</h2></div>
+  <div class="panel-body">
+    <form method="get" th:action="@{/admin/discipline}" class="toolbar">
+      <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+        <select id="season" name="season"><option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == fSeason}">2026/27</option></select></div>
+      <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+        <select id="club" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fClub}">club</option></select></div>
+      <div class="form-group"><label for="kind" th:text="#{admin.discipline.kind}">Kind</label>
+        <select id="kind" name="kind"><option value="" th:text="#{common.all}">All</option>
+          <option value="YELLOW" th:selected="${fKind == 'YELLOW'}" th:text="#{admin.discipline.yellowCards}">Yellow cards</option>
+          <option value="RED" th:selected="${fKind == 'RED'}" th:text="#{admin.discipline.redCards}">Red cards</option>
+          <option value="MANUAL" th:selected="${fKind == 'MANUAL'}" th:text="#{admin.discipline.manualBansReductions}">Manual bans / reductions</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/admin/discipline}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{admin.discipline.match}">Match</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th th:text="#{admin.discipline.card}">Card</th><th th:text="#{admin.discipline.minute}">Minute</th><th th:text="#{admin.discipline.ban}">Ban</th><th th:text="#{common.reason}">Reason</th><th th:text="#{admin.discipline.added}">Added</th></tr></thead>
+      <tbody>
+        <tr th:each="d : ${history}" th:classappend="${d.manual} ? 'row-highlight' : ''">
+          <td><a th:if="${d.fixture != null}" th:href="@{/admin/match-sheet/{id}(id=${d.fixture.id})}"
+                 th:text="${@fmt.date(d.fixture.matchDate.toLocalDate())} + ' ' + ${d.fixture.homeClub.name} + ' - ' + ${d.fixture.awayClub.name}">match</a></td>
+          <td th:text="${d.player.firstName} + ' ' + ${d.player.lastName}">player</td>
+          <td th:text="${d.player.club != null} ? ${d.player.club.name} : '-'">club</td>
+          <td><span th:if="${d.cardType != null}" class="badge" th:classappend="${d.cardType.name() == 'RED'} ? 'badge-red' : 'badge-yellow'" th:text="${d.cardType}">YELLOW</span>
+            <span th:if="${d.manual}" class="badge badge-blue" th:text="#{admin.discipline.manual}">Manual</span></td>
+          <td th:text="${d.minute}"></td>
+          <td th:text="${d.suspensionMatches} == 0 ? '' : ${d.suspensionMatches}"></td>
+          <td th:text="${d.reason}"></td>
+          <td class="small"><span th:if="${d.addedBy != null}" th:text="${d.addedBy.fullName}"></span>
+            <span class="muted" th:if="${d.createdAt != null}" th:text="${@fmt.dateTime(d.createdAt)}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(history)}"><td colspan="8" class="muted" th:text="#{admin.discipline.noRecordsWithThis}">No records with this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="manual">
+  <div class="panel-header"><h2 th:text="#{admin.discipline.manualExtraBan}">Manual extra ban</h2></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="#{admin.discipline.forADecisionOf}">For a decision of the disciplinary committee. The ban counts from the club's next played match.</p>
+    <form th:action="@{/admin/discipline/ban}" th:object="${banForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="playerId" th:text="#{common.player}">Player</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="p : ${players}" th:value="${p.id}" th:text="${p.club.name} + ': ' + ${p.firstName} + ' ' + ${p.lastName}">player</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+        <div class="form-group"><label for="matches" th:text="#{common.matches}">Matches</label>
+          <input type="number" th:field="*{matches}" min="1" max="50" required><span class="form-hint text-red" th:if="${#fields.hasErrors('matches')}" th:errors="*{matches}">error</span></div>
+        <div class="form-group"><label for="reason" th:text="#{common.reasonRequired}">Reason (required)</label>
+          <input type="text" th:field="*{reason}" minlength="5" maxlength="255" required><span class="form-hint text-red" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{admin.discipline.addBan}">Add ban</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{players.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <meta name="description" th:content="#{players.meta}" content="">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{players.title}">Players</h1>
+    <p th:text="#{players.intro(${p.total})}">intro</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-outline btn-sm" th:href="@{/players/compare}" th:text="#{players.compare}">Compare players</a>
+    <a class="btn btn-outline btn-sm" th:href="@{/stats}" th:text="#{nav.statistics}">Statistics</a>
+  </div>
+</div>
+
+<form method="get" th:action="@{/players}" class="panel filter-panel" id="playerFilter">
+  <div class="panel-body form-grid">
+    <div class="form-group"><label for="q" th:text="#{players.filter.name}">Name</label>
+      <input type="search" id="q" name="q" th:value="${f.q}" maxlength="60" th:placeholder="#{players.filter.namePlaceholder}"></div>
+    <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+      <select id="club" name="club"><option value="" th:text="#{players.filter.all}">All</option>
+        <option th:each="c : ${p.clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${f.club == c.id}">Club</option></select></div>
+    <div class="form-group"><label for="position" th:text="#{common.position}">Position</label>
+      <select id="position" name="position"><option value="" th:text="#{players.filter.all}">All</option>
+        <option th:each="pos : ${p.positions}" th:value="${pos}" th:text="#{'enum.Position.' + ${pos}}" th:selected="${f.position == pos}">GK</option></select></div>
+    <div class="form-group"><label for="minAge" th:text="#{players.filter.age}">Age</label>
+      <div class="inline-form"><input type="number" id="minAge" name="minAge" min="14" max="50" th:value="${f.minAge}" class="small-input" th:placeholder="#{players.filter.from}">
+        <input type="number" id="maxAge" name="maxAge" min="14" max="50" th:value="${f.maxAge}" class="small-input" th:placeholder="#{players.filter.to}" th:aria-label="#{players.filter.maxAge}"></div></div>
+    <div class="form-group"><label for="nationality" th:text="#{players.nationality}">Nationality</label>
+      <select id="nationality" name="nationality"><option value="" th:text="#{players.filter.all}">All</option>
+        <option th:each="n : ${p.nationalities}" th:value="${n}" th:text="${n}" th:selected="${f.nationality == n}">Ethiopian</option></select></div>
+    <div class="form-group"><label for="minOverall" th:text="#{players.filter.minOverall}">Minimum overall</label>
+      <input type="number" id="minOverall" name="minOverall" min="1" max="10" step="0.1" th:value="${f.minOverall}" class="small-input"></div>
+    <div class="form-group"><label for="sort" th:text="#{players.filter.sort}">Sort by</label>
+      <select id="sort" name="sort">
+        <option th:each="s : ${sorts}" th:value="${s}" th:text="#{'players.sort.' + ${s}}"
+                th:selected="${f.sortOrDefault() == s}">overall</option></select></div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{players.filter.apply}">Filter</button>
+      <a class="btn btn-outline" th:href="@{/players}" th:text="#{players.filter.reset}">Reset</a></div>
+  </div>
+</form>
+
+<div class="pcard-grid" id="playerCards" th:unless="${#lists.isEmpty(p.cards)}">
+  <th:block th:each="c : ${p.cards}"><th:block th:replace="~{fragments/player-card :: card(${c})}"></th:block></th:block>
+</div>
+<div class="panel" th:if="${#lists.isEmpty(p.cards)}"><div class="panel-body"><p class="empty-state" th:text="#{players.none}">No players found.</p></div></div>
+
+<nav class="pagination" th:if="${p.totalPages > 1}" th:aria-label="#{players.pages}">
+  <a class="btn btn-outline btn-sm" th:if="${p.hasPrevious()}"
+     th:href="@{/players(q=${f.q},club=${f.club},position=${f.position},minAge=${f.minAge},maxAge=${f.maxAge},nationality=${f.nationality},minOverall=${f.minOverall},sort=${f.sortOrDefault()},page=${p.page - 1})}"
+     th:text="#{players.previous}">Previous</a>
+  <span th:text="#{players.pageOf(${p.page + 1}, ${p.totalPages})}">Page 1 of 2</span>
+  <a class="btn btn-outline btn-sm" th:if="${p.hasNext()}"
+     th:href="@{/players(q=${f.q},club=${f.club},position=${f.position},minAge=${f.minAge},maxAge=${f.maxAge},nationality=${f.nationality},minOverall=${f.minOverall},sort=${f.sortOrDefault()},page=${p.page + 1})}"
+     th:text="#{players.next}">Next</a>
+</nav>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

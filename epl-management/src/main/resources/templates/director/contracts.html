@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{contracts.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{contracts.title}">Player contracts</h1>
+    <p th:text="#{contracts.intro}">intro</p>
+  </div>
+  <form class="toolbar" method="get" th:action="@{/director/contracts}" id="contractFilter">
+    <div class="form-group"><label for="search" th:text="#{contracts.search}">Search</label>
+      <input type="search" id="search" name="search" th:value="${search}" th:placeholder="#{contracts.searchPlaceholder}"></div>
+    <div class="form-group"><label for="endingSoon" th:text="#{contracts.show}">Show</label>
+      <select id="endingSoon" name="endingSoon">
+        <option value="false" th:text="#{contracts.all}">All contracts</option>
+        <option value="true" th:selected="${endingSoon}" th:text="#{contracts.endingSoon}">Ending within 90 days</option>
+      </select></div>
+    <button type="submit" class="btn btn-outline" th:text="#{contracts.filter}">Filter</button>
+  </form>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{contracts.card.running}">Running contracts</div>
+    <div class="stat-value" th:text="${c.running}">0</div></div>
+  <div class="stat-card" th:classappend="${c.endingSoon > 0} ? 'stat-yellow' : 'stat-grey'">
+    <div class="stat-label" th:text="#{contracts.card.endingSoon}">Ending within 90 days</div>
+    <div class="stat-value" th:text="${c.endingSoon}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{contracts.card.wages}">Monthly wages</div>
+    <div class="stat-value" th:text="${@fmt.money(c.monthlyWages)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${#lists.isEmpty(c.waiting)} ? 'stat-grey' : 'stat-yellow'">
+    <div class="stat-label" th:text="#{contracts.card.waiting}">Waiting for the league</div>
+    <div class="stat-value" th:text="${#lists.size(c.waiting)}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="contractTable">
+      <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{common.position}">Position</th>
+        <th th:text="#{contracts.col.start}">Start</th><th th:text="#{contracts.col.end}">End</th>
+        <th class="num" th:text="#{contracts.col.daysLeft}">Days left</th><th class="num" th:text="#{contracts.col.wage}">Monthly wage</th>
+        <th class="num" th:text="#{contracts.col.bonus}">Signing bonus</th><th class="num" th:text="#{contracts.col.release}">Release clause</th>
+        <th th:text="#{contracts.col.status}">Status</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${c.rows}" th:classappend="${r.endingSoon} ? 'row-warning' : ''">
+          <td><a th:href="@{/director/contracts/{id}(id=${r.contract.id})}" th:text="${r.player.firstName} + ' ' + ${r.player.lastName}">player</a></td>
+          <td th:text="${@fmt.label(r.player.position)}">MID</td>
+          <td th:text="${@fmt.date(r.contract.startDate)}">start</td>
+          <td th:text="${@fmt.date(r.contract.endDate)}">end</td>
+          <td class="num" th:text="${r.running} ? ${r.daysLeft} : '-'">0</td>
+          <td class="num" th:text="${@fmt.money(r.contract.monthlyWage)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(r.contract.signingBonus)}">ETB 0</td>
+          <td class="num" th:text="${r.contract.releaseClause != null} ? ${@fmt.money(r.contract.releaseClause)} : '-'">-</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.contract.status)}" th:text="${@fmt.label(r.contract.status)}">Active</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(c.rows)}"><td colspan="9" class="muted" th:text="#{contracts.none}">No contracts.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="small muted"><span class="legend-dot legend-yellow"></span> <th:block th:text="#{contracts.legend}">Ends within 90 days</th:block></p>
+
+<section class="panel" th:unless="${#lists.isEmpty(c.waiting)}" id="waitingPanel">
+  <div class="panel-header"><h2 th:text="#{contracts.waiting}">Registrations waiting for the league</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <tbody><tr th:each="p : ${c.waiting}">
+        <td th:text="${p.firstName} + ' ' + ${p.lastName}">player</td><td th:text="${@fmt.label(p.position)}">MID</td>
+        <td th:text="'#' + ${p.shirtNumber}">#9</td><td th:text="${@fmt.dateTime(p.registeredAt)}">date</td>
+        <td><span class="badge badge-yellow" th:text="${@fmt.label(p.status)}">Pending</span></td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+<section class="panel" id="registerPanel">
+  <div class="panel-header"><h2 th:text="#{contracts.register.title}">Register a new player</h2></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="#{contracts.register.intro}">intro</p>
+    <form th:action="@{/director/contracts/register}" th:object="${registrationForm}" method="post" id="registrationForm" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="firstName" th:text="#{contracts.register.firstName}">firstName</label>
+          <input type="text" th:field="*{firstName}" maxlength="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">error</span></div>
+        <div class="form-group"><label for="lastName" th:text="#{contracts.register.lastName}">lastName</label>
+          <input type="text" th:field="*{lastName}" maxlength="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">error</span></div>
+        <div class="form-group"><label for="dateOfBirth" th:text="#{contracts.register.dateOfBirth}">dateOfBirth</label>
+          <input type="date" th:field="*{dateOfBirth}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}">error</span></div>
+        <div class="form-group"><label for="nationalId" th:text="#{contracts.register.nationalId}">nationalId</label>
+          <input type="text" th:field="*{nationalId}" maxlength="40" required><span class="form-hint text-red" th:if="${#fields.hasErrors('nationalId')}" th:errors="*{nationalId}">error</span></div>
+        <div class="form-group"><label for="nationality" th:text="#{contracts.register.nationality}">nationality</label>
+          <input type="text" th:field="*{nationality}" maxlength="60"><span class="form-hint text-red" th:if="${#fields.hasErrors('nationality')}" th:errors="*{nationality}">error</span></div>
+        <div class="form-group"><label for="position" th:text="#{common.position}">position</label>
+          <select th:field="*{position}" required><option value="" th:text="#{common.choose}">Choose</option><option th:each="x : ${positions}" th:value="${x}" th:text="${@fmt.label(x)}">GK</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('position')}" th:errors="*{position}">error</span></div>
+        <div class="form-group"><label for="shirtNumber" th:text="#{contracts.register.shirtNumber}">shirtNumber</label>
+          <input type="number" th:field="*{shirtNumber}" min="1" max="99" required><span class="form-hint text-red" th:if="${#fields.hasErrors('shirtNumber')}" th:errors="*{shirtNumber}">error</span></div>
+        <div class="form-group"><label for="preferredFoot" th:text="#{contracts.register.foot}">preferredFoot</label>
+          <select th:field="*{preferredFoot}"><option value="" th:text="#{common.choose}">Choose</option><option th:each="x : ${feet}" th:value="${x}" th:text="${@fmt.label(x)}">RIGHT</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('preferredFoot')}" th:errors="*{preferredFoot}">error</span></div>
+        <div class="form-group"><label for="heightCm" th:text="#{contracts.register.height}">heightCm</label>
+          <input type="number" th:field="*{heightCm}" min="120" max="230"><span class="form-hint text-red" th:if="${#fields.hasErrors('heightCm')}" th:errors="*{heightCm}">error</span></div>
+        <div class="form-group"><label for="weightKg" th:text="#{contracts.register.weight}">weightKg</label>
+          <input type="number" th:field="*{weightKg}" min="40" max="150"><span class="form-hint text-red" th:if="${#fields.hasErrors('weightKg')}" th:errors="*{weightKg}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="registerPlayer" th:text="#{contracts.register.submit}">Register</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="contractPanel">
+  <div class="panel-header"><h2 th:text="#{contracts.new.title}">New contract</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(c.withoutContract)}" th:text="#{contracts.new.nobody}">Every registered player has a running contract.</p>
+    <form th:unless="${#lists.isEmpty(c.withoutContract)}" th:action="@{/director/contracts/new}" th:object="${contractForm}" method="post" id="contractForm" novalidate>
+      <div class="form-group"><label for="playerId" th:text="#{common.player}">playerId</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{common.choose}">Choose</option><option th:each="p : ${c.withoutContract}" th:value="${p.id}" th:text="${p.firstName} + ' ' + ${p.lastName} + ' (#' + ${p.shirtNumber} + ')'">player</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+      <div class="form-grid">
+        <div class="form-group"><label for="startDate" th:text="#{contracts.col.start}">startDate</label>
+          <input type="date" th:field="*{startDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">error</span></div>
+        <div class="form-group"><label for="endDate" th:text="#{contracts.col.end}">endDate</label>
+          <input type="date" th:field="*{endDate}" required><span class="form-hint" th:text="#{contracts.new.endHint}">hint</span><span class="form-hint text-red" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">error</span></div>
+        <div class="form-group"><label for="monthlyWage" th:text="#{contracts.col.wage}">monthlyWage</label>
+          <input type="number" th:field="*{monthlyWage}" min="1" step="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('monthlyWage')}" th:errors="*{monthlyWage}">error</span></div>
+        <div class="form-group"><label for="signingBonus" th:text="#{contracts.col.bonus}">signingBonus</label>
+          <input type="number" th:field="*{signingBonus}" min="0" step="0.01"><span class="form-hint text-red" th:if="${#fields.hasErrors('signingBonus')}" th:errors="*{signingBonus}">error</span></div>
+        <div class="form-group"><label for="releaseClause" th:text="#{contracts.col.release}">releaseClause</label>
+          <input type="number" th:field="*{releaseClause}" min="0" step="0.01"><span class="form-hint text-red" th:if="${#fields.hasErrors('releaseClause')}" th:errors="*{releaseClause}">error</span></div>
+      </div>
+      <div class="form-group"><label for="bonusTerms" th:text="#{contracts.new.bonusTerms}">bonusTerms</label>
+          <input type="text" th:field="*{bonusTerms}" maxlength="255"><span class="form-hint text-red" th:if="${#fields.hasErrors('bonusTerms')}" th:errors="*{bonusTerms}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="createContract" th:text="#{contracts.new.submit}">Save contract</button></div>
+    </form>
+  </div>
+</section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

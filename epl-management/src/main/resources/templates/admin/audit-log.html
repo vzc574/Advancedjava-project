@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.auditLog.auditLog} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Audit Log | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.auditLog.auditLog}">Audit Log</h1>
+    <p th:text="#{admin.auditLog.everyChangeInThe}">Every change in the system - read only</p>
+  </div>
+  <a class="btn btn-outline" id="exportCsv" th:href="@{${base} + '/export.csv'} + (${query.isEmpty()} ? '' : '?' + ${query})" th:text="#{admin.auditLog.exportCsv}">Export CSV</a>
+</div>
+
+<div class="alert alert-info" th:text="#{admin.auditLog.theAuditLogIs}">
+  The audit log is written by the system on every create, change, approval, payment and login.
+  Nobody can edit or delete it - the database itself refuses it, even for the league admin.
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{${base}}" th:object="${filter}" class="toolbar" id="auditFilter">
+      <div class="form-group">
+        <label for="userId" th:text="#{admin.auditLog.user}">User</label>
+        <select th:field="*{userId}">
+          <option value="" th:text="#{admin.auditLog.allUsers}">All users</option>
+          <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.fullName + ' (' + u.username + ')'}">user</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="action" th:text="#{common.action}">Action</label>
+        <select th:field="*{action}">
+          <option value="" th:text="#{admin.auditLog.allActions}">All actions</option>
+          <option th:each="a : ${actions}" th:value="${a}" th:text="${a}">LOGIN</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tableName" th:text="#{admin.auditLog.table}">Table</label>
+        <select th:field="*{tableName}">
+          <option value="" th:text="#{admin.auditLog.allTables}">All tables</option>
+          <option th:each="t : ${tables}" th:value="${t}" th:text="${t}">expenses</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="from" th:text="#{common.from}">From</label><input type="date" th:field="*{from}"></div>
+      <div class="form-group"><label for="to" th:text="#{common.to}">To</label><input type="date" th:field="*{to}"></div>
+      <div class="form-group action-cell">
+        <button type="submit" class="btn btn-primary" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{${base}}" th:text="#{common.clear}">Clear</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{admin.auditLog.entries}">Entries</h2>
+    <span class="muted small" id="countLabel" th:text="${page.totalElements + ' ' + #messages.msg('lit.entriesPage') + ' ' + (page.number + 1) + (' ' + #messages.msg('common.of') + ' ') + (page.totalPages == 0 ? 1 : page.totalPages)}">0 entries</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="auditTable">
+      <thead><tr><th th:text="#{admin.auditLog.dateTime}">Date / time</th><th th:text="#{admin.auditLog.user}">User</th><th th:text="#{common.action}">Action</th><th th:text="#{admin.auditLog.table}">Table</th><th th:text="#{admin.auditLog.record}">Record</th><th th:text="#{admin.auditLog.oldValue}">Old value</th><th th:text="#{admin.auditLog.newValue}">New value</th><th th:text="#{admin.auditLog.ip}">IP</th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${page.content}">
+          <td class="nowrap" th:text="${@fmt.dateTime(a.timestamp)}">date</td>
+          <td th:text="${a.user != null} ? ${a.user.fullName} : #{lit.unknownSystem}">user</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(a.action)}" th:text="${#messages.msgOrNull('enum.AuditAction.' + a.action)} ?: ${a.action}">LOGIN</span></td>
+          <td th:text="${a.tableName ?: '-'}">table</td>
+          <td th:text="${a.recordId ?: '-'}">1</td>
+          <td><code th:if="${a.oldValue}" th:text="${a.oldValue}">old</code></td>
+          <td><code th:if="${a.newValue}" th:text="${a.newValue}">new</code></td>
+          <td class="small" th:text="${a.ipAddress ?: '-'}">ip</td>
+        </tr>
+        <tr th:if="${page.content.isEmpty()}"><td colspan="8" class="empty" th:text="#{admin.auditLog.noEntriesForThis}">No entries for this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<nav class="pagination" th:if="${page.totalPages > 1}" th:aria-label="#{admin.auditLog.pages}">
+  <a class="btn btn-sm btn-outline" th:if="${page.hasPrevious()}"
+     th:href="@{${base}} + '?' + ${query} + (${query.isEmpty()} ? '' : '&') + 'page=' + ${page.number - 1}" th:text="#{admin.auditLog.newer}">&larr; Newer</a>
+  <span class="muted small" th:text="${(#messages.msg('admin.auditLog.page') + ' ') + (page.number + 1) + (' ' + #messages.msg('common.of') + ' ') + page.totalPages}">Page 1</span>
+  <a class="btn btn-sm btn-outline" th:if="${page.hasNext()}"
+     th:href="@{${base}} + '?' + ${query} + (${query.isEmpty()} ? '' : '&') + 'page=' + ${page.number + 1}" th:text="#{admin.auditLog.older}">Older &rarr;</a>
+</nav>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

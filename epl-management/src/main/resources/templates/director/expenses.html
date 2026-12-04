@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.expenses.expensesApprovals} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Expenses & Approvals | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.expenses.expensesApprovals}">Expenses &amp; Approvals</h1>
+    <p th:text="#{director.expenses.spendingRequestsOfThe}">Spending requests of the club and their approval status</p>
+  </div>
+  <a class="btn btn-primary" href="#newExpense" th:text="#{director.expenses.newSpendingRequest}">New spending request</a>
+</div>
+
+<div class="alert alert-info">
+  <strong th:text="#{director.expenses.approvalRule}">Approval rule:</strong> <th:block th:text="#{director.expenses.thePersonWhoRequested}">the person who requested a spending</th:block> <strong th:text="#{director.expenses.cannotApproveOrReject}">cannot approve or reject it</strong><th:block th:text="#{director.expenses.anotherDirectorMustDecide}">.
+  Another director must decide. Every decision is written to the audit log.</th:block>
+  <span class="badge badge-red" th:text="#{common.highRisk}">High risk</span> <th:block th:text="#{director.expenses.amountOfAtLeast}">= amount of at least</th:block> <span th:text="${@fmt.money(risk.largeExpense)}">ETB 500,000</span><th:block th:text="#{director.expenses.orCashOfAt}">,
+  or cash of at least</th:block> <span th:text="${@fmt.money(risk.largeCash)}">ETB 50,000</span>.
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="tabs" id="expenseTabs">
+  <a th:each="s : ${statuses}" class="tab-btn" th:classappend="${s == activeTab} ? 'active'"
+     th:href="@{/director/expenses(tab=${#strings.toLowerCase(s.name())})}"
+     th:text="${@fmt.label(s) + ' (' + #lists.size(tabs.get(s)) + ')'}">Pending (0)</a>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="expenseTable">
+      <thead>
+        <tr><th>#</th><th th:text="#{common.requested}">Requested</th><th th:text="#{common.description}">Description</th><th th:text="#{common.category}">Category</th><th th:text="#{common.method}">Method</th><th class="num" th:text="#{common.amount}">Amount</th>
+          <th th:text="#{director.expenses.requestedBy}">Requested by</th>
+          <th th:if="${activeTab.name() != 'PENDING'}" th:text="${activeTab.name() == 'REJECTED'} ? #{director.expenses.rejectedBy} : #{director.expenses.approvedBy}">Approved by</th>
+          <th th:text="#{director.expenses.receipt}">Receipt</th><th th:text="${activeTab.name() == 'REJECTED'} ? #{common.reason} : (${activeTab.name() == 'PAID'} ? #{director.expenses.payment} : #{common.action})">Action</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="e : ${rows}" th:classappend="${@expenseService.isHighRisk(e)} ? 'row-danger' : ''">
+          <td th:text="${e.id}">1</td>
+          <td class="nowrap" th:text="${@fmt.dateTime(e.requestDate)}">date</td>
+          <td th:text="${e.description}">desc</td>
+          <td th:text="${@fmt.label(e.category)}">Travel</td>
+          <td th:text="${@fmt.label(e.paymentMethod)}">Bank</td>
+          <td class="num nowrap"><span th:text="${@fmt.money(e.amount)}">ETB 0</span>
+            <div th:if="${@expenseService.isHighRisk(e)}"><span class="badge badge-red" th:text="#{common.highRisk}">High risk</span></div></td>
+          <td th:text="${e.requestedBy.fullName}">name</td>
+          <td th:if="${activeTab.name() != 'PENDING'}"><span th:text="${e.approvedBy != null} ? ${e.approvedBy.fullName} : '-'">name</span>
+            <div class="small muted" th:text="${@fmt.dateTime(e.decisionDate)}">date</div></td>
+          <td><a th:if="${e.receiptUrl}" th:href="@{/expenses/{id}/receipt(id=${e.id})}" target="_blank" rel="noopener" th:text="#{common.view}">View</a>
+            <span th:unless="${e.receiptUrl}" class="muted">-</span></td>
+
+          <!-- PENDING: approve / reject, or "needs another director" for my own requests -->
+          <td th:if="${activeTab.name() == 'PENDING'}">
+            <th:block th:if="${e.requestedBy.id == meId}">
+              <span class="badge badge-yellow badge-wrap" th:text="#{director.expenses.needsApprovalByAnother}">Needs approval by another director</span>
+              <div class="small muted" th:unless="${otherDirectorExists}" th:text="#{director.expenses.thereIsNoOther}">There is no other director in this club yet.</div>
+            </th:block>
+            <th:block th:unless="${e.requestedBy.id == meId}">
+              <form th:action="@{/director/expenses/{id}/approve(id=${e.id})}" method="post" class="inline-form">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{director.expenses.approve}">Approve</button>
+              </form>
+              <details class="inline-details">
+                <summary class="btn btn-sm btn-outline" th:text="#{common.reject}">Reject</summary>
+                <form th:action="@{/director/expenses/{id}/reject(id=${e.id})}" method="post" class="details-form">
+                  <label th:for="'reason' + ${e.id}" th:text="#{common.reasonRequired}">Reason (required)</label>
+                  <input type="text" th:id="'reason' + ${e.id}" name="reason" maxlength="255" required>
+                  <button type="submit" class="btn btn-sm btn-danger" th:text="#{director.expenses.rejectRequest}">Reject request</button>
+                </form>
+              </details>
+            </th:block>
+          </td>
+
+          <!-- APPROVED: mark as paid -->
+          <td th:if="${activeTab.name() == 'APPROVED'}">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-primary" th:text="#{director.expenses.markAsPaid}">Mark as paid</summary>
+              <form th:action="@{/director/expenses/{id}/paid(id=${e.id},_csrf=${_csrf.token})}" method="post"
+                    enctype="multipart/form-data" class="details-form">
+                <label th:for="'ref' + ${e.id}" th:text="#{director.expenses.paymentReference}">Payment reference</label>
+                <input type="text" th:id="'ref' + ${e.id}" name="paymentReference" maxlength="80" required>
+                <label th:for="'date' + ${e.id}" th:text="#{director.expenses.paidDate}">Paid date</label>
+                <input type="date" th:id="'date' + ${e.id}" name="paidDate" th:value="${today}" th:attr="max=${today}" required>
+                <label th:for="'file' + ${e.id}" th:text="${e.paymentMethod.name() == 'CASH' and e.receiptUrl == null} ? #{director.expenses.receiptRequiredForCash} : #{director.expenses.receiptOptional}">Receipt</label>
+                <input type="file" th:id="'file' + ${e.id}" name="receipt" data-max-bytes="5242880" accept=".jpg,.jpeg,.png,.pdf">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{director.expenses.saveAsPaid}">Save as paid</button>
+              </form>
+            </details>
+          </td>
+
+          <td th:if="${activeTab.name() == 'REJECTED'}" th:text="${e.rejectionReason ?: '-'}">reason</td>
+
+          <td th:if="${activeTab.name() == 'PAID'}"><span th:text="${e.paymentReference ?: e.receiptNo ?: '-'}">ref</span>
+            <div class="small muted" th:text="${@fmt.date(e.paidDate)}">date</div></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="10" class="empty" th:text="#{director.expenses.nothingHere}">Nothing here.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section th:replace="~{fragments/expense-form :: requestForm('/director/expenses')}"></section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{market.transferDetail.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Transfer | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="One transfer and its next step.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{lit.transferNo(${'' + t.id})} + ': ' + ${t.player.firstName} + ' ' + ${t.player.lastName}">Transfer</h1>
+    <p th:text="(${t.fromClub != null} ? ${t.fromClub.name} : #{common.freeAgent}) + (' ' + #{market.transferDetail.to} + ' ') + ${t.toClub.name} + ' - ' + (${t.listing != null} ? #{lit.auctionNo(${'' + t.listing.id})} : #{market.transferDetail.directOffer})">from - to</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/market/my-bids}" th:text="#{market.transferDetail.myBidsListings}">My bids &amp; listings</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{common.status}">Status</div><div class="stat-value"><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></div>
+    <div class="stat-note" th:text="${t.step()}">step</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{market.transferDetail.transferFee}">Transfer fee</div><div class="stat-value" th:text="${@fmt.money(t.fee)}">0</div>
+    <div class="stat-note" th:if="${t.feeExplanation}" th:text="${t.feeExplanation}">explanation</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{market.transferDetail.sellingClub}">Selling club</div><div class="stat-value small-value" th:text="${@fmt.label(t.sellerDecision)}">-</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{common.player}">Player</div><div class="stat-value small-value" th:text="${@fmt.label(t.playerDecision)}">-</div>
+    <div class="stat-note" th:if="${t.playerDecisionNote}" th:text="(#{market.transferDetail.recordedByTheLeague} + ' ') + ${t.playerDecisionNote}">note</div></div>
+</div>
+
+<div class="alert alert-danger" th:if="${t.rejectionReason}" th:text="${t.rejectionReason}">reason</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{market.transferDetail.contractOfferToThe}">Contract offer to the player</h2></div>
+  <div class="panel-body">
+    <dl class="info-list" th:if="${t.hasTerms()}">
+      <dt th:text="#{common.monthlyWage}">Monthly wage</dt><dd th:text="${@fmt.money(t.proposedMonthlyWage)}">0</dd>
+      <dt th:text="#{market.transferDetail.contract}">Contract</dt><dd th:text="${@fmt.date(t.proposedStartDate)} + ' - ' + ${@fmt.date(t.proposedEndDate)}">dates</dd>
+      <dt th:text="#{market.transferDetail.releaseClause}">Release clause</dt><dd th:text="${t.proposedReleaseClause != null} ? ${@fmt.money(t.proposedReleaseClause)} : '-'">-</dd>
+      <dt th:text="#{common.agent}">Agent</dt><dd th:text="${t.agent != null} ? ${t.agent.fullName} + ' - ' + #{lit.commission} + ' ' + ${@fmt.money(t.agentCommission)} : #{market.transferDetail.noAgent}">-</dd>
+    </dl>
+    <p class="muted" th:unless="${t.hasTerms()}" th:text="#{market.transferDetail.noContractOfferYet}">No contract offer yet.</p>
+
+    <form th:if="${buyer and isDirector and (t.status.name() == 'AWAITING_PLAYER' or t.status.name() == 'AWAITING_SELLER')}"
+          id="termsForm" th:action="@{/market/transfers/{id}/terms(id=${t.id})}" th:object="${termsForm}" method="post" novalidate>
+      <h3 class="small-title" th:text="${t.hasTerms()} ? #{market.transferDetail.changeTheOfferUntil} : #{market.transferDetail.enterTheContractOffer}">Offer</h3>
+      <div class="form-grid">
+        <div class="form-group"><label for="monthlyWage" th:text="#{market.transferDetail.monthlyWageEtb}">Monthly wage (ETB)</label>
+          <input type="number" th:field="*{monthlyWage}" min="1" step="100" required><span class="form-hint text-red" th:if="${#fields.hasErrors('monthlyWage')}" th:errors="*{monthlyWage}">error</span></div>
+        <div class="form-group"><label for="startDate" th:text="#{market.transferDetail.contractStart}">Contract start</label>
+          <input type="date" th:field="*{startDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">error</span></div>
+        <div class="form-group"><label for="endDate" th:text="#{market.transferDetail.contractEnd15}">Contract end (1-5 years)</label>
+          <input type="date" th:field="*{endDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">error</span></div>
+        <div class="form-group"><label for="releaseClause" th:text="#{market.transferDetail.releaseClauseEtbOptional}">Release clause (ETB, optional)</label>
+          <input type="number" th:field="*{releaseClause}" min="0" step="1000"><span class="form-hint text-red" th:if="${#fields.hasErrors('releaseClause')}" th:errors="*{releaseClause}">error</span></div>
+        <div class="form-group"><label for="agentId" th:text="#{market.transferDetail.agentOptional}">Agent (optional)</label>
+          <select th:field="*{agentId}"><option value="" th:text="#{market.transferDetail.noAgent}">No agent</option>
+            <option th:each="ag : ${agents}" th:value="${ag.id}" th:text="${ag.fullName} + ' (' + ${ag.licenceNo} + ')'">agent</option></select>
+          <span class="form-hint" th:text="#{market.transferDetail.onlyRegisteredAgentsAre}">Only registered agents are listed.</span></div>
+        <div class="form-group"><label for="agentCommission" th:text="#{market.transferDetail.agentCommissionEtb}">Agent commission (ETB)</label>
+          <input type="number" th:field="*{agentCommission}" min="0" step="100">
+          <span class="form-hint" th:text="(#{market.transferDetail.atMost} + ' ') + ${maxCommission} + #{market.transferDetail.ofTheFee}">max</span><span class="form-hint text-red" th:if="${#fields.hasErrors('agentCommission')}" th:errors="*{agentCommission}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{market.transferDetail.saveContractOffer}">Save contract offer</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" th:if="${seller and isDirector and t.status.name() == 'AWAITING_SELLER'}" id="sellerDecision">
+  <div class="panel-header"><h2 th:text="#{market.transferDetail.yourAnswerAsThe}">Your answer as the selling club</h2></div>
+  <div class="panel-body form-actions">
+    <form th:action="@{/market/transfers/{id}/seller-decision(id=${t.id})}" method="post" class="inline-form"
+          th:data-confirm="#{confirm.offer.acceptClub}">
+      <input type="hidden" name="accept" value="true"><button type="submit" class="btn btn-primary" th:text="#{market.transferDetail.acceptOffer}">Accept offer</button></form>
+    <details class="inline-details">
+      <summary class="btn btn-outline" th:text="#{common.reject}">Reject</summary>
+      <form th:action="@{/market/transfers/{id}/seller-decision(id=${t.id})}" method="post" class="details-form">
+        <input type="hidden" name="accept" value="false">
+        <label for="sellerReason" th:text="#{common.reasonRequired}">Reason (required)</label>
+        <input type="text" id="sellerReason" name="reason" minlength="5" maxlength="200" required>
+        <button type="submit" class="btn btn-sm btn-danger" th:text="#{market.transferDetail.rejectOffer}">Reject offer</button>
+      </form>
+    </details>
+  </div>
+</section>
+
+<section class="panel" th:if="${buyer and isDirector and t.listing == null and (t.status.name() == 'AWAITING_SELLER' or t.status.name() == 'AWAITING_PLAYER')}">
+  <div class="panel-body">
+    <form th:action="@{/market/transfers/{id}/cancel(id=${t.id})}" method="post" th:data-confirm="#{confirm.offer.withdraw}">
+      <button type="submit" class="btn btn-danger" th:text="#{market.transferDetail.withdrawOffer}">Withdraw offer</button></form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

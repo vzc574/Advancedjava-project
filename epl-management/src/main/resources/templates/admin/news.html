@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.news.news} + ' | ' + (${site?.appName} ?: 'EPL Manager')">News | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Create and publish league news.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.news.news}">News</h1>
+    <p th:text="#{admin.news.publishedNewsAppearsOn}">Published news appears on the public home page</p>
+  </div>
+  <a class="btn btn-primary" th:href="@{/admin/news/new}" id="newNews" th:text="#{admin.news.writeNews}">Write news</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="newsTable">
+      <thead><tr><th th:text="#{admin.news.title}">Title</th><th th:text="#{common.club}">Club</th><th th:text="#{common.status}">Status</th><th th:text="#{admin.news.published}">Published</th><th th:text="#{admin.news.author}">Author</th><th th:text="#{common.actions}">Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="n : ${news}">
+          <td><strong th:text="${n.title}">title</strong> <span th:if="${n.hasImage}" class="badge badge-grey" th:text="#{admin.news.photo}">photo</span></td>
+          <td th:text="${n.clubName} ?: #{admin.news.league}">League</td>
+          <td><span class="badge" th:classappend="${n.status.name() == 'PUBLISHED'} ? 'badge-green' : 'badge-grey'" th:text="${@fmt.label(n.status)}">Draft</span></td>
+          <td class="nowrap" th:text="${@fmt.dateTime(n.publishedAt)}">-</td>
+          <td th:text="${n.authorName}">admin</td>
+          <td class="action-cell">
+            <a class="btn btn-sm btn-outline" th:href="@{/admin/news/{id}/edit(id=${n.id})}" th:text="#{admin.news.edit}">Edit</a>
+            <a class="btn btn-sm btn-outline" th:if="${n.status.name() == 'PUBLISHED'}" th:href="@{/news/{id}(id=${n.id})}" target="_blank" rel="noopener" th:text="#{common.view}">View</a>
+            <form th:if="${n.status.name() == 'DRAFT'}" th:action="@{/admin/news/{id}/publish(id=${n.id})}" method="post" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.news.publish}">Publish</button></form>
+            <form th:if="${n.status.name() == 'PUBLISHED'}" th:action="@{/admin/news/{id}/unpublish(id=${n.id})}" method="post" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-warning" th:text="#{admin.news.unpublish}">Unpublish</button></form>
+            <form th:action="@{/admin/news/{id}/delete(id=${n.id})}" method="post" class="inline-form"
+                  th:data-confirm="#{confirm.news.delete}">
+              <button type="submit" class="btn btn-sm btn-danger" th:text="#{admin.news.delete}">Delete</button></form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(news)}"><td colspan="6" class="empty" th:text="#{admin.news.noNewsYetPress}">No news yet. Press "Write news".</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

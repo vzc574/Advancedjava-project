@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{squad.editTitle(${player.firstName + ' ' + player.lastName})} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{squad.editTitle(${player.firstName + ' ' + player.lastName})}">Edit profile</h1><p th:text="#{squad.editIntro}">intro</p></div>
+  <div class="toolbar">
+    <a class="btn btn-outline btn-sm" th:href="@{${base}}" th:text="#{squad.backToSquad}">Back</a>
+    <a class="btn btn-outline btn-sm" th:href="@{/players/{id}(id=${player.id})}" th:text="#{squad.viewPublic}">Public profile</a>
+  </div>
+</div>
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{squad.profileData}">Profile</h2></div>
+    <div class="panel-body">
+      <form th:action="@{${base} + '/' + ${player.id} + '/profile'}" th:object="${profileForm}" method="post" id="profileForm" class="form-grid">
+        <div class="form-group"><label for="heightCm" th:text="#{players.heightCm}">Height (cm)</label>
+          <input type="number" th:field="*{heightCm}" min="140" max="220"><span class="form-hint text-red" th:if="${#fields.hasErrors('heightCm')}" th:errors="*{heightCm}">error</span></div>
+        <div class="form-group"><label for="weightKg" th:text="#{players.weightKg}">Weight (kg)</label>
+          <input type="number" th:field="*{weightKg}" min="40" max="130"><span class="form-hint text-red" th:if="${#fields.hasErrors('weightKg')}" th:errors="*{weightKg}">error</span></div>
+        <div class="form-group"><label for="preferredFoot" th:text="#{players.foot}">Preferred foot</label>
+          <select th:field="*{preferredFoot}"><option value="" th:text="#{adminAwards.noMonth}">-</option>
+            <option th:each="ft : ${feet}" th:value="${ft}" th:text="#{'enum.PreferredFoot.' + ${ft}}">Right</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('preferredFoot')}" th:errors="*{preferredFoot}">error</span></div>
+        <div class="form-group full"><label for="bio" th:text="#{players.bio}">Bio</label>
+          <textarea th:field="*{bio}" rows="5" maxlength="500"></textarea>
+          <span class="form-hint" th:text="#{squad.bioHint}">max 500, plain text</span><span class="form-hint text-red" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}">error</span></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{squad.col.photo}">Photo</h2></div>
+    <div class="panel-body">
+      <img class="profile-hero-photo" th:if="${player.photoUrl != null}" th:src="@{${player.photoUrl}}" alt="">
+      <form th:action="@{${base} + '/' + ${player.id} + '/photo'(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data" class="mt">
+        <input type="file" name="photo" required data-max-bytes="2097152" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" th:aria-label="#{squad.uploadPhoto}">
+        <button type="submit" class="btn btn-sm btn-primary" th:text="#{squad.save}">Save</button>
+      </form>
+      <p class="muted small" th:text="#{squad.photoRules}">rules</p>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  A list of contracts with their payment schedule.
+    <th:block th:replace="~{fragments/contracts :: list(${contracts}, '/director/commercial', true, 'sponsorship', false)}"></th:block>
+  actionBase: where the forms post to. editable: show "Record payment" / "End early".
+  tvAdmin: league TV contracts on admin/tv-rights (payments can be distributed to the clubs).
+-->
+<th:block th:fragment="list(contracts, actionBase, editable, tab, tvAdmin)">
+  <section class="panel contract" th:each="c : ${contracts}" th:id="'contract' + ${c.id}">
+    <div class="panel-header">
+      <div>
+        <h2 th:text="${c.sponsorName}">Sponsor</h2>
+        <span class="badge badge-blue" th:text="${@fmt.label(c.type)}">Shirt</span>
+        <span class="badge badge-grey" th:text="${@fmt.label(c.schedule)}">Quarterly</span>
+        <span class="badge badge-red" th:if="${c.overdueCount > 0}" th:text="#{fragment.contracts.overdue} + ${c.overdueCount} + ')'">OVERDUE</span>
+        <span class="badge badge-grey" th:if="${c.endedOn != null}" th:text="(#{fragment.contracts.endedEarly} + ' ') + ${@fmt.date(c.endedOn)}">Ended</span>
+        <span class="badge badge-grey" th:if="${c.endedOn == null and c.endDate.isBefore(today)}" th:text="#{fragment.contracts.finished}">Finished</span>
+      </div>
+      <a th:if="${c.hasDocument}" th:href="@{/contracts/{id}/document(id=${c.id})}" target="_blank" rel="noopener" th:text="#{fragment.contracts.signedContractPdf}">Signed contract (PDF)</a>
+    </div>
+    <div class="panel-body">
+      <div class="contract-summary">
+        <dl class="info-list">
+          <dt th:text="#{common.period}">Period</dt><dd th:text="${@fmt.date(c.startDate)} + ' - ' + ${@fmt.date(c.endDate)}">dates</dd>
+          <dt th:text="#{fragment.contracts.totalValue}">Total value</dt><dd><strong th:text="${@fmt.money(c.value)}">ETB 0</strong></dd>
+          <dt th:text="#{fragment.contracts.received}">Received</dt><dd th:text="${@fmt.money(c.received)}">ETB 0</dd>
+          <dt th:text="#{fragment.contracts.stillToCome}">Still to come</dt><dd th:text="${@fmt.money(c.remaining)}">ETB 0</dd>
+          <dt th:text="#{fragment.contracts.nextDue}">Next due</dt><dd th:text="${c.nextDue != null} ? ${@fmt.date(c.nextDue)} : '-'">-</dd>
+          <th:block th:if="${c.endReason}"><dt th:text="#{fragment.contracts.reasonEnded}">Reason ended</dt><dd th:text="${c.endReason}">reason</dd></th:block>
+        </dl>
+        <div class="contract-progress">
+          <div class="progress"><div class="progress-bar" th:with="dvWidth=${c.percent == null ? 0 : (c.percent.intValue() > 100 ? 100 : c.percent.intValue())}" th:data-width="${dvWidth}"></div></div>
+          <div class="progress-label" th:text="${@fmt.percent(c.percent)} + (' ' + #{fragment.contracts.received2})">0% received</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table payments-table">
+          <thead><tr><th th:text="#{common.due}">Due</th><th class="num" th:text="#{common.amount}">Amount</th><th th:text="#{common.status}">Status</th><th th:text="#{common.reference}">Reference</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${c.payments}" th:classappend="${p.overdue} ? 'row-danger' : ''">
+              <td class="nowrap" th:text="${@fmt.date(p.dueDate)}">date</td>
+              <td class="num nowrap" th:text="${@fmt.money(p.amount)}">ETB 0</td>
+              <td>
+                <span th:if="${p.receivedDate != null}" class="badge badge-green" th:text="(#{fragment.contracts.received} + ' ') + ${@fmt.date(p.receivedDate)}">Received</span>
+                <span th:if="${p.cancelled}" class="badge badge-grey" th:text="#{fragment.contracts.cancelled}">Cancelled</span>
+                <span th:if="${p.overdue}" class="badge badge-red" th:text="#{fragment.contracts.overdue2}">OVERDUE</span>
+                <span th:if="${p.receivedDate == null and !p.cancelled and !p.overdue}" class="badge badge-yellow" th:text="#{fragment.contracts.expected}">Expected</span>
+                <span th:if="${p.distributedAt != null}" class="badge badge-blue" th:text="(#{fragment.contracts.distributed} + ' ') + ${@fmt.date(p.distributedAt.toLocalDate())}">Distributed</span>
+              </td>
+              <td th:text="${p.reference} ?: '-'">-</td>
+              <td class="action-cell">
+                <details class="inline-details" th:if="${editable and p.receivedDate == null and !p.cancelled}">
+                  <summary class="btn btn-sm btn-primary" th:text="#{fragment.contracts.recordPayment}">Record payment</summary>
+                  <form th:action="@{${actionBase} + '/payments/' + ${p.id} + '/receive'}" method="post" class="details-form">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <label th:for="'rd' + ${p.id}" th:text="#{fragment.contracts.receivedOn}">Received on</label>
+                    <input type="date" th:id="'rd' + ${p.id}" name="receivedDate" th:value="${today}" th:attr="max=${today}" required>
+                    <label th:for="'ref' + ${p.id}" th:text="#{fragment.contracts.bankReference}">Bank reference</label>
+                    <input type="text" th:id="'ref' + ${p.id}" name="reference" maxlength="80" required>
+                    <button type="submit" class="btn btn-sm btn-primary" th:text="#{common.save}">Save</button>
+                  </form>
+                </details>
+                <a th:if="${tvAdmin and p.receivedDate != null}" class="btn btn-sm btn-outline"
+                   th:href="@{/admin/tv-rights/payments/{id}/distribute(id=${p.id})}"
+                   th:text="${p.distributedAt == null} ? #{fragment.contracts.distribute} : #{fragment.contracts.viewShares}">Distribute</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="inline-details mt" th:if="${editable and c.endedOn == null and !c.endDate.isBefore(today)}">
+        <summary class="btn btn-sm btn-outline" th:text="#{fragment.contracts.endContractEarly}">End contract early</summary>
+        <form th:action="@{${actionBase} + '/contracts/' + ${c.id} + '/end'}" method="post" class="details-form">
+          <input type="hidden" name="tab" th:value="${tab}">
+          <label th:for="'reason' + ${c.id}" th:text="#{common.reasonRequired}">Reason (required)</label>
+          <input type="text" th:id="'reason' + ${c.id}" name="reason" maxlength="255" required>
+          <button type="submit" class="btn btn-sm btn-danger" th:text="#{fragment.contracts.endToday}">End today</button>
+        </form>
+      </details>
+    </div>
+  </section>
+  <section class="panel" th:if="${#lists.isEmpty(contracts)}">
+    <div class="panel-body"><p class="empty-state" th:text="#{fragment.contracts.noContractsYet}">No contracts yet.</p></div>
+  </section>
+</th:block>
+
+<!--
+  New contract form. types: the allowed types (null = TV, no type choice).
+    <section th:replace="~{fragments/contracts :: contractForm('/director/commercial/contracts', ${contractTypes}, 'sponsorship')}"></section>
+-->
+<section th:fragment="contractForm(action, types, tab)" class="panel" id="newContract">
+  <div class="panel-header"><h2 th:text="#{fragment.contracts.newContract}">New contract</h2></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="#{fragment.contracts.thePaymentScheduleIs}">The payment schedule is created automatically: the payments add up exactly to the total value.</p>
+    <form th:action="@{${action}(_csrf=${_csrf.token},tab=${tab})}" th:object="${contractForm}" method="post"
+          enctype="multipart/form-data" novalidate id="contractForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="sponsorName" th:text="#{fragment.contracts.sponsorBroadcaster}">Sponsor / broadcaster</label>
+          <input type="text" th:field="*{sponsorName}" maxlength="120" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('sponsorName')}" th:errors="*{sponsorName}">error</span>
+        </div>
+        <div class="form-group" th:if="${types != null}">
+          <label for="type" th:text="#{common.type}">Type</label>
+          <select th:field="*{type}">
+            <option th:each="t : ${types}" th:value="${t}" th:text="${@fmt.label(t)}">Shirt</option>
+          </select>
+        </div>
+        <input th:if="${types == null}" type="hidden" name="type" value="TV">
+        <div class="form-group">
+          <label for="value" th:text="#{fragment.contracts.totalValueEtb}">Total value (ETB)</label>
+          <input type="number" th:field="*{value}" min="0.01" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('value')}" th:errors="*{value}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="paymentSchedule" th:text="#{fragment.contracts.paymentSchedule}">Payment schedule</label>
+          <select th:field="*{paymentSchedule}">
+            <option th:each="s : ${schedules}" th:value="${s}" th:text="${@fmt.label(s)}">Quarterly</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="startDate" th:text="#{fragment.contracts.startDate}">Start date</label>
+          <input type="date" th:field="*{startDate}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="endDate" th:text="#{fragment.contracts.endDate}">End date</label>
+          <input type="date" th:field="*{endDate}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">error</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('endAfterStart')}" th:errors="*{endAfterStart}">error</span>
+        </div>
+        <div class="form-group full">
+          <label for="document" th:text="#{fragment.contracts.signedContractOptional}">Signed contract (optional)</label>
+          <input type="file" id="document" name="document" accept=".pdf,application/pdf" data-max-bytes="5242880">
+          <span class="form-hint" th:text="#{fragment.contracts.pdfOnlyAtMost}">PDF only, at most 5 MB.</span>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{fragment.contracts.saveContractAndCreate}">Save contract and create schedule</button></div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

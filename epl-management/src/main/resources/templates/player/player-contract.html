@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{myContract.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{myContract.title}">My contract</h1>
+    <p th:text="#{myContract.intro}">The contract registered with the league</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/player/complaint}" th:text="#{myContract.report}">Report a problem</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-warning" th:if="${v.current == null}" id="noContract" th:text="#{myContract.none}">No running contract.</div>
+<div class="alert alert-warning" th:if="${v.current != null and v.current.endingSoon}" th:text="#{myContract.endingSoon(${v.current.daysLeft})}">ends soon</div>
+
+<div class="cards" th:if="${v.current != null}">
+  <div class="stat-card"><div class="stat-label" th:text="#{contracts.col.wage}">Monthly wage</div>
+    <div class="stat-value" th:text="${@fmt.money(v.current.contract.monthlyWage)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${v.current.endingSoon} ? 'stat-yellow' : 'stat-blue'">
+    <div class="stat-label" th:text="#{contracts.col.daysLeft}">Days left</div><div class="stat-value" th:text="${v.current.daysLeft}">0</div></div>
+  <div class="stat-card stat-grey"><div class="stat-label" th:text="#{common.club}">Club</div>
+    <div class="stat-value small-value" th:text="${v.current.contract.club.name}">club</div></div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{myContract.details}">Contract details</h2>
+      <span th:if="${v.current != null}" class="badge" th:classappend="${@fmt.badge(v.current.contract.status)}"
+            th:text="${@fmt.label(v.current.contract.status)}">Active</span></div>
+    <div class="panel-body">
+      <dl class="info-list" id="contractInfo" th:if="${v.current != null}">
+        <dt th:text="#{contracts.col.start}">Start</dt><dd th:text="${@fmt.date(v.current.contract.startDate)}">start</dd>
+        <dt th:text="#{contracts.col.end}">End</dt><dd th:text="${@fmt.date(v.current.contract.endDate)}">end</dd>
+        <dt th:text="#{contracts.col.wage}">Monthly wage</dt><dd th:text="${@fmt.money(v.current.contract.monthlyWage)}">ETB 0</dd>
+        <dt th:text="#{contracts.col.bonus}">Signing bonus</dt><dd th:text="${@fmt.money(v.current.contract.signingBonus)}">ETB 0</dd>
+        <dt th:text="#{contracts.col.release}">Release clause</dt>
+        <dd th:text="${v.current.contract.releaseClause != null} ? ${@fmt.money(v.current.contract.releaseClause)} : '-'">-</dd>
+        <dt th:text="#{contracts.new.bonusTerms}">Bonus terms</dt><dd th:text="${v.current.contract.bonusTerms} ?: '-'">-</dd>
+      </dl>
+      <p class="muted" th:if="${v.current == null}" th:text="#{myContract.noDetails}">-</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{myContract.player}">Player details</h2></div>
+    <div class="panel-body">
+      <dl class="info-list" id="playerInfo">
+        <dt th:text="#{common.player}">Player</dt><dd th:text="${v.player.firstName} + ' ' + ${v.player.lastName}">name</dd>
+        <dt th:text="#{common.position}">Position</dt><dd th:text="${@fmt.label(v.player.position)}">MID</dd>
+        <dt th:text="#{contracts.register.shirtNumber}">Shirt</dt><dd th:text="${v.player.shirtNumber} ?: '-'">9</dd>
+        <dt th:text="#{contracts.register.dateOfBirth}">Born</dt><dd th:text="${@fmt.date(v.player.dateOfBirth)}">dob</dd>
+        <dt th:text="#{contracts.col.status}">Status</dt><dd th:text="${@fmt.label(v.player.status)}">Active</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<section class="panel" th:if="${v.current != null}">
+  <div class="panel-header"><h2 th:text="#{myContract.period}">Contract period</h2></div>
+  <div class="panel-body" id="contractProgress">
+    <div class="progress"><div class="progress-bar" th:classappend="${v.current.endingSoon} ? 'yellow' : ''"
+         th:data-width="${v.current.percentDone}"></div></div>
+    <div class="progress-label" th:text="#{contracts.detail.done(${v.current.percentDone})}">50%</div>
+  </div>
+</section>
+
+<section class="panel" th:unless="${#lists.isEmpty(v.history)}">
+  <div class="panel-header"><h2 th:text="#{myContract.history}">Earlier contracts</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.club}">Club</th><th th:text="#{contracts.col.start}">Start</th><th th:text="#{contracts.col.end}">End</th>
+        <th class="num" th:text="#{contracts.col.wage}">Wage</th><th th:text="#{contracts.col.status}">Status</th></tr></thead>
+      <tbody><tr th:each="r : ${v.history}"><td th:text="${r.contract.club.name}">club</td>
+        <td th:text="${@fmt.date(r.contract.startDate)}">s</td><td th:text="${@fmt.date(r.contract.endDate)}">e</td>
+        <td class="num" th:text="${@fmt.money(r.contract.monthlyWage)}">ETB</td>
+        <td><span class="badge" th:classappend="${@fmt.badge(r.contract.status)}" th:text="${@fmt.label(r.contract.status)}">Expired</span></td></tr></tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

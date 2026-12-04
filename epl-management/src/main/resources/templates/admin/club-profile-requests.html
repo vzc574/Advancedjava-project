@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{clubProfileReq.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{clubProfileReq.title}">Club profile requests</h1>
+    <p th:text="#{clubProfileReq.intro}">intro</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/clubs}" th:text="#{clubProfileReq.toClubs}">Clubs</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-info" th:if="${#lists.isEmpty(p.pending)}" th:text="#{clubProfileReq.none}">No pending requests.</div>
+
+<section class="panel request-card" th:each="r : ${p.pending}" th:id="'request-' + ${r.id}">
+  <div class="panel-header"><h2 th:text="${r.club.name}">Club</h2>
+    <span class="muted small" th:text="#{clubProfileReq.requestedBy(${r.requestedBy.fullName}, ${@fmt.dateTime(r.createdAt)})}">by</span></div>
+  <div class="panel-body">
+    <div class="compare-grid">
+      <div>
+        <h3 th:text="#{clubProfileReq.current}">Current</h3>
+        <p><img th:if="${r.club.logoUrl}" th:src="@{${r.club.logoUrl}}" class="preview-logo" alt="">
+          <span th:unless="${r.club.logoUrl}" class="muted" th:text="#{clubProfileReq.noLogo}">No logo</span></p>
+        <p><span th:text="#{clubProfile.primaryColor}">Primary</span>: <span th:if="${r.club.primaryColor != null}" class="swatch" th:data-color="${r.club.primaryColor}"></span> <code th:text="${r.club.primaryColor}"></code></p>
+        <p><span th:text="#{clubProfile.secondaryColor}">Secondary</span>: <span th:if="${r.club.secondaryColor != null}" class="swatch" th:data-color="${r.club.secondaryColor}"></span> <code th:text="${r.club.secondaryColor}"></code></p>
+        <p class="muted" th:text="${r.club.shortDescription} ?: '-'">description</p>
+      </div>
+      <div class="requested">
+        <h3 th:text="#{clubProfileReq.requested}">Requested</h3>
+        <p th:classappend="${r.logoUrl != null} ? 'changed' : ''"><img th:if="${r.logoUrl}" th:src="@{${r.logoUrl}}" class="preview-logo" alt="">
+          <span th:unless="${r.logoUrl}" class="muted" th:text="#{clubProfileReq.unchanged}">unchanged</span></p>
+        <p th:classappend="${r.primaryColor != null} ? 'changed' : ''"><span th:text="#{clubProfile.primaryColor}">Primary</span>:
+          <span th:if="${r.primaryColor != null}" class="swatch" th:data-color="${r.primaryColor}"></span> <code th:text="${r.primaryColor}"></code><span th:unless="${r.primaryColor}" class="muted" th:text="#{clubProfileReq.unchanged}"></span></p>
+        <p th:classappend="${r.secondaryColor != null} ? 'changed' : ''"><span th:text="#{clubProfile.secondaryColor}">Secondary</span>:
+          <span th:if="${r.secondaryColor != null}" class="swatch" th:data-color="${r.secondaryColor}"></span> <code th:text="${r.secondaryColor}"></code><span th:unless="${r.secondaryColor}" class="muted" th:text="#{clubProfileReq.unchanged}"></span></p>
+        <p th:classappend="${r.shortDescription != null} ? 'changed' : ''"
+           th:text="${r.shortDescription} ?: #{clubProfileReq.unchanged}">description</p>
+      </div>
+    </div>
+    <div class="form-actions">
+      <form th:action="@{/admin/club-profile-requests/{id}/approve(id=${r.id})}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-primary js-approve" th:text="#{clubProfileReq.approve}">Approve</button></form>
+      <details class="inline-details">
+        <summary class="btn btn-danger" th:text="#{clubProfileReq.reject}">Reject</summary>
+        <form class="details-form" th:action="@{/admin/club-profile-requests/{id}/reject(id=${r.id})}" method="post">
+          <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{clubProfileReq.reasonPlaceholder}">
+          <button type="submit" class="btn btn-danger" th:text="#{clubProfileReq.reject}">Reject</button>
+        </form>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{clubProfileReq.decided}">Recent decisions</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{clubProfile.col.date}">Date</th><th th:text="#{clubProfileReq.col.club}">Club</th>
+        <th th:text="#{clubProfile.col.status}">Status</th><th th:text="#{clubProfile.col.by}">By</th><th th:text="#{clubProfile.col.note}">Note</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${p.decided}">
+          <td th:text="${@fmt.dateTime(r.reviewedAt)}">date</td>
+          <td th:text="${r.club.name}">club</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.status)}" th:text="#{'enum.ProfileRequestStatus.' + ${r.status}}">APPROVED</span></td>
+          <td th:text="${r.reviewedBy != null} ? ${r.reviewedBy.fullName} : ''">admin</td>
+          <td th:text="${r.reviewNote}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.decided)}"><td colspan="5" class="muted" th:text="#{clubProfile.noHistory}">None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

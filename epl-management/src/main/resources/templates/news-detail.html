@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${n.title} + (' ' + #{page.newsDetail.eplManager})">News | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" th:content="${n.summary}" content="League news.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${n.title}">Title</h1>
+    <p><span th:text="${@fmt.date(n.publishedAt?.toLocalDate())}">date</span>
+      <th:block th:if="${n.clubName}"> &middot; <a th:href="@{/club/{id}(id=${n.clubId})}" th:text="${n.clubName}">club</a></th:block></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/}" th:text="#{page.newsDetail.home}">Home</a>
+</div>
+
+<article class="panel news-article">
+  <img th:if="${n.imageUrl}" class="news-article-image" th:src="@{${n.imageUrl}}" alt="">
+  <div class="panel-body">
+    <p class="news-summary" th:text="${n.summary}">Summary</p>
+    <!-- plain text with line breaks: th:text escapes it, so no HTML from the text is ever run -->
+    <div class="news-text" th:if="${n.body}" th:text="${n.body}">Body</div>
+  </div>
+</article>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

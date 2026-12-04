@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.matchSheet.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Match Sheet | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Enter or edit the result of a match.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${v.fixture.homeClub.name} + (' ' + #{common.vs} + ' ') + ${v.fixture.awayClub.name}">Home vs Away</h1>
+    <p><span th:text="${v.fixture.season} + (#{admin.matchSheet.week} + ' ') + ${v.fixture.week} + ', ' + ${@fmt.dateTime(v.fixture.matchDate)}">date</span>
+      <span th:if="${v.fixture.stadium != null}" th:text="(' ' + #{admin.matchSheet.at} + ' ') + ${v.fixture.stadium.name}"></span>
+      <span class="badge" th:classappend="${@fmt.badge(v.fixture.status)}" th:text="${@fmt.label(v.fixture.status)}">Pending</span></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/fixtures(season=${v.fixture.season},week=${v.fixture.week})}" th:text="#{admin.matchSheet.backToFixtures}">Back to fixtures</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="alert alert-danger" id="sheetErrors" th:if="${sheetErrors != null and !#lists.isEmpty(sheetErrors)}">
+  <strong th:text="#{admin.matchSheet.theMatchSheetWas}">The match sheet was not saved:</strong>
+  <ul><li th:each="e : ${sheetErrors}" th:text="${e}">error</li></ul>
+</div>
+<div class="alert alert-warning" th:if="${v.notEditableReason != null}" th:text="${v.notEditableReason}">not editable</div>
+<div class="alert alert-info" th:if="${v.played and v.notEditableReason == null}">
+  <th:block th:text="#{admin.matchSheet.thisResultWasEntered}">This result was entered</th:block><span th:if="${v.fixture.resultEnteredBy != null}" th:text="(' ' + #{admin.matchSheet.by} + ' ') + ${v.fixture.resultEnteredBy.fullName}"></span>
+  <span th:if="${v.fixture.resultEnteredAt != null}" th:text="(' ' + #{admin.matchSheet.on} + ' ') + ${@fmt.dateTime(v.fixture.resultEnteredAt)}"></span><th:block th:text="#{admin.matchSheet.anEditNeedsA}">.
+  An edit needs a reason and is possible until</th:block> <strong th:text="${@fmt.dateTime(v.editDeadline)}">deadline</strong><th:block th:text="#{admin.matchSheet.goalsStatsAndCards}">.
+  Goals, stats and cards are replaced; suspensions are recalculated.</th:block>
+</div>
+
+<form th:action="@{/admin/match-sheet/{id}(id=${v.fixture.id})}" th:object="${sheetForm}" method="post" id="sheetForm" novalidate>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.matchSheet.score}">Score</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="homeScore" th:text="${v.fixture.homeClub.name} + (' ' + #{admin.matchSheet.goals})">Home goals</label>
+          <input type="number" th:field="*{homeScore}" min="0" max="30" required></div>
+        <div class="form-group"><label for="awayScore" th:text="${v.fixture.awayClub.name} + (' ' + #{admin.matchSheet.goals})">Away goals</label>
+          <input type="number" th:field="*{awayScore}" min="0" max="30" required></div>
+        <div class="form-group"><label for="attendance" th:text="#{admin.matchSheet.attendance}">Attendance</label>
+          <input type="number" th:field="*{attendance}" min="0"></div>
+      </div>
+      <p class="muted small" th:text="(#{admin.matchSheet.exactly11StartersAnd} + ' ') + ${maxSubs} + (' ' + #{admin.matchSheet.substitutesPerClubSuspended})">rules</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${v.fixture.homeClub.name} + (' ' + #{admin.matchSheet.home})">Home</h2>
+      <span class="muted small"><span class="js-count" data-side="home">0</span> <th:block th:text="#{admin.matchSheet.starters}">starters</th:block></span></div>
+
+    <div class="panel-body flush table-wrap">
+      <table class="data-table lineup">
+        <thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{admin.matchSheet.pos}">Pos</th><th th:text="#{common.status}">Status</th><th th:text="#{common.role}">Role</th><th th:text="#{admin.matchSheet.minutes}">Minutes</th><th th:text="#{admin.matchSheet.shotsOnTarget}">Shots on target</th><th th:text="#{admin.matchSheet.savesGk}">Saves (GK)</th></tr></thead>
+        <tbody>
+          <tr th:each="s, i : ${v.homeSquad}" th:classappend="${s.suspended and !s.selectableWhileSuspended} ? 'row-muted' : (${s.injured} ? 'row-warning' : '')">
+            <td th:text="${s.player.shirtNumber}">9</td>
+            <td><input type="hidden" th:field="*{home[__${i.index}__].playerId}">
+              <span th:text="${s.player.firstName} + ' ' + ${s.player.lastName}">player</span></td>
+            <td th:text="${s.player.position}">FWD</td>
+            <td><span th:if="${s.suspended}" class="badge badge-red" th:text="#{admin.matchSheet.suspended}">Suspended</span>
+              <span th:if="${s.injured}" class="badge badge-yellow" th:title="#{admin.matchSheet.injuredSelectingIsAllowed}" th:text="#{admin.matchSheet.injured}">Injured</span>
+              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span></td>
+            <td><select th:field="*{home[__${i.index}__].role}" th:disabled="${s.suspended and !s.selectableWhileSuspended}">
+                <option value="" th:text="#{admin.matchSheet.notInSquad}">Not in squad</option><option value="STARTER" th:text="#{admin.matchSheet.starter}">Starter</option><option value="SUB" th:text="#{admin.matchSheet.substitute}">Substitute</option></select></td>
+            <td><input type="number" class="small-input" th:field="*{home[__${i.index}__].minutes}" min="0" max="120"></td>
+            <td><input type="number" class="small-input" th:field="*{home[__${i.index}__].shotsOnTarget}" min="0" max="50"></td>
+            <td><input th:if="${s.player.position.name() == 'GK'}" type="number" class="small-input" th:field="*{home[__${i.index}__].saves}" min="0" max="50">
+              <span th:unless="${s.player.position.name() == 'GK'}" class="muted">-</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="${v.fixture.awayClub.name} + (' ' + #{admin.matchSheet.away})">Away</h2>
+      <span class="muted small"><span class="js-count" data-side="away">0</span> <th:block th:text="#{admin.matchSheet.starters}">starters</th:block></span></div>
+
+    <div class="panel-body flush table-wrap">
+      <table class="data-table lineup">
+        <thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{admin.matchSheet.pos}">Pos</th><th th:text="#{common.status}">Status</th><th th:text="#{common.role}">Role</th><th th:text="#{admin.matchSheet.minutes}">Minutes</th><th th:text="#{admin.matchSheet.shotsOnTarget}">Shots on target</th><th th:text="#{admin.matchSheet.savesGk}">Saves (GK)</th></tr></thead>
+        <tbody>
+          <tr th:each="s, i : ${v.awaySquad}" th:classappend="${s.suspended and !s.selectableWhileSuspended} ? 'row-muted' : (${s.injured} ? 'row-warning' : '')">
+            <td th:text="${s.player.shirtNumber}">9</td>
+            <td><input type="hidden" th:field="*{away[__${i.index}__].playerId}">
+              <span th:text="${s.player.firstName} + ' ' + ${s.player.lastName}">player</span></td>
+            <td th:text="${s.player.position}">FWD</td>
+            <td><span th:if="${s.suspended}" class="badge badge-red" th:text="#{admin.matchSheet.suspended}">Suspended</span>
+              <span th:if="${s.injured}" class="badge badge-yellow" th:title="#{admin.matchSheet.injuredSelectingIsAllowed}" th:text="#{admin.matchSheet.injured}">Injured</span>
+              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span></td>
+            <td><select th:field="*{away[__${i.index}__].role}" th:disabled="${s.suspended and !s.selectableWhileSuspended}">
+                <option value="" th:text="#{admin.matchSheet.notInSquad}">Not in squad</option><option value="STARTER" th:text="#{admin.matchSheet.starter}">Starter</option><option value="SUB" th:text="#{admin.matchSheet.substitute}">Substitute</option></select></td>
+            <td><input type="number" class="small-input" th:field="*{away[__${i.index}__].minutes}" min="0" max="120"></td>
+            <td><input type="number" class="small-input" th:field="*{away[__${i.index}__].shotsOnTarget}" min="0" max="50"></td>
+            <td><input th:if="${s.player.position.name() == 'GK'}" type="number" class="small-input" th:field="*{away[__${i.index}__].saves}" min="0" max="50">
+              <span th:unless="${s.player.position.name() == 'GK'}" class="muted">-</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{common.goals}">Goals</h2><button type="button" class="btn btn-sm btn-outline js-add-row" data-table="goalRows" th:text="#{admin.matchSheet.addGoalRow}">Add goal row</button></div>
+    <div class="panel-body">
+      <p class="muted small" th:text="#{admin.matchSheet.anOwnGoalChoose}">An own goal: choose the player who scored it; it counts for the other club. Empty rows are ignored.</p>
+      <table class="data-table">
+        <thead><tr><th th:text="#{admin.matchSheet.minute}">Minute</th><th th:text="#{admin.matchSheet.scorer}">Scorer</th><th th:text="#{admin.matchSheet.assist}">Assist</th><th th:text="#{common.type}">Type</th></tr></thead>
+        <tbody id="goalRows">
+          <tr th:each="g, i : *{goals}">
+            <td><input type="number" class="small-input" th:field="*{goals[__${i.index}__].minute}" min="1" th:max="${maxMinute}"></td>
+            <td><select th:field="*{goals[__${i.index}__].scorerId}"><option value="">-</option>
+                <optgroup th:label="${v.fixture.homeClub.name}">
+                  <option th:each="p : ${v.homeSquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup>
+                <optgroup th:label="${v.fixture.awayClub.name}">
+                  <option th:each="p : ${v.awaySquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup></select></td>
+            <td><select th:field="*{goals[__${i.index}__].assistId}"><option value="" th:text="#{admin.matchSheet.noAssist}">No assist</option>
+                <optgroup th:label="${v.fixture.homeClub.name}">
+                  <option th:each="p : ${v.homeSquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup>
+                <optgroup th:label="${v.fixture.awayClub.name}">
+                  <option th:each="p : ${v.awaySquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup></select></td>
+            <td><select th:field="*{goals[__${i.index}__].type}">
+                <option th:each="t : ${goalTypes}" th:value="${t}" th:text="${@fmt.label(t)}">NORMAL</option></select></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{admin.matchSheet.cards}">Cards</h2><button type="button" class="btn btn-sm btn-outline js-add-row" data-table="cardRows" th:text="#{admin.matchSheet.addCardRow}">Add card row</button></div>
+    <div class="panel-body">
+      <p class="muted small" th:text="#{admin.matchSheet.enterASecondYellow}">Enter a second yellow as YELLOW: it becomes a red card automatically. A player has at most 2 yellows.</p>
+      <table class="data-table">
+        <thead><tr><th th:text="#{admin.matchSheet.minute}">Minute</th><th th:text="#{common.player}">Player</th><th th:text="#{admin.matchSheet.card}">Card</th></tr></thead>
+        <tbody id="cardRows">
+          <tr th:each="c, i : *{cards}">
+            <td><input type="number" class="small-input" th:field="*{cards[__${i.index}__].minute}" min="1" th:max="${maxMinute}"></td>
+            <td><select th:field="*{cards[__${i.index}__].playerId}"><option value="">-</option>
+                <optgroup th:label="${v.fixture.homeClub.name}">
+                  <option th:each="p : ${v.homeSquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup>
+                <optgroup th:label="${v.fixture.awayClub.name}">
+                  <option th:each="p : ${v.awaySquad}" th:value="${p.player.id}" th:text="${p.player.firstName} + ' ' + ${p.player.lastName} + ' (' + ${p.player.shirtNumber} + ')'">player</option></optgroup></select></td>
+            <td><select th:field="*{cards[__${i.index}__].type}">
+                <option th:each="t : ${cardTypes}" th:value="${t}" th:text="${@fmt.label(t)}">YELLOW</option></select></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" th:if="${v.notEditableReason == null}">
+    <div class="panel-body">
+      <div class="form-group" th:if="${v.played}"><label for="editReason" th:text="#{admin.matchSheet.reasonForTheEdit}">Reason for the edit (required)</label>
+        <textarea th:field="*{editReason}" rows="2" minlength="5" maxlength="255" required></textarea></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveSheet"
+              th:text="${v.played} ? #{admin.matchSheet.saveEditedResult} : #{admin.matchSheet.saveResult}">Save result</button></div>
+    </div>
+  </section>
+</form>
+
+<section class="panel" id="ratings" th:if="${v.played}">
+  <div class="panel-header"><h2 th:text="#{admin.matchSheet.playerRatings}">Player ratings</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th th:text="#{admin.matchSheet.min}">Min</th><th>G</th><th>A</th><th th:text="#{admin.matchSheet.cards}">Cards</th><th th:text="#{admin.matchSheet.cleanSheet}">Clean sheet</th><th th:text="#{admin.matchSheet.calculated}">Calculated</th><th th:text="#{admin.matchSheet.adjusted}">Adjusted</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="st : ${v.savedStats}">
+          <td th:text="${st.player.firstName} + ' ' + ${st.player.lastName} + (${st.started} ? '' : (' ' + #{admin.matchSheet.sub}))">player</td>
+          <td th:text="${st.club.name}">club</td>
+          <td th:text="${st.minutesPlayed}">90</td>
+          <td th:text="${st.goals}">0</td>
+          <td th:text="${st.assists}">0</td>
+          <td><span th:if="${st.yellowCards > 0}" class="badge badge-yellow" th:text="${st.yellowCards} + ' Y'">Y</span>
+            <span th:if="${st.redCard}" class="badge badge-red" th:text="#{admin.matchSheet.red}">Red</span>
+            <span th:if="${st.ownGoals > 0}" class="badge badge-grey" th:text="${st.ownGoals} + (' ' + #{admin.matchSheet.og})">OG</span></td>
+          <td th:text="${st.cleanSheet} ? #{admin.matchSheet.yes} : ''"></td>
+          <td th:text="${st.calculatedRating}">6.0</td>
+          <td><strong th:text="${st.adjustedRating}"></strong>
+            <div class="muted small" th:if="${st.adjustmentReason}" th:text="${st.adjustmentReason}"></div></td>
+          <td class="action-cell">
+            <details class="inline-details">
+              <summary class="btn btn-sm btn-outline" th:text="#{admin.matchSheet.adjust}">Adjust</summary>
+              <form class="details-form" th:action="@{/admin/match-sheet/{id}/rating/{sid}(id=${v.fixture.id},sid=${st.id})}" method="post">
+                <input type="number" name="rating" min="1" max="10" step="0.1" required class="small-input"
+                       th:value="${st.adjustedRating != null} ? ${st.adjustedRating} : ${st.calculatedRating}">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{common.reason}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{common.save}">Save</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+<script src="/js/match-sheet.js" th:src="@{/js/match-sheet.js}"></script>
+</body>
+</html>

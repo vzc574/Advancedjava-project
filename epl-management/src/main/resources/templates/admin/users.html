@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.users.users} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Users | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="All user accounts of the league.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.users.users}">Users</h1>
+    <p th:text="#{admin.users.everyAccountOfEvery}">Every account of every club. The league admin can create every role, including directors and government auditors.</p>
+  </div>
+  <a class="btn btn-primary" href="#newUser" th:text="#{admin.users.newAccount}">New account</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<th:block th:replace="~{fragments/users :: tempPassword}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/admin/users}" class="toolbar">
+      <div class="form-group"><label for="fClub" th:text="#{common.club}">Club</label>
+        <select id="fClub" name="clubId"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == clubId}">club</option></select></div>
+      <div class="form-group"><label for="fRole" th:text="#{common.role}">Role</label>
+        <select id="fRole" name="role"><option value="" th:text="#{admin.users.allRoles}">All roles</option>
+          <option th:each="r : ${roles}" th:value="${r}" th:text="${@fmt.label(r)}" th:selected="${r == role}">role</option></select></div>
+      <div class="form-group"><label for="fActive" th:text="#{common.status}">Status</label>
+        <select id="fActive" name="active"><option value="" th:text="#{common.all}">All</option>
+          <option value="true" th:selected="${active == true}" th:text="#{common.active}">Active</option>
+          <option value="false" th:selected="${active == false}" th:text="#{admin.users.inactive}">Inactive</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/admin/users}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <th:block th:replace="~{fragments/users :: table(${users}, '/admin/users', ${meId}, true)}"></th:block>
+</section>
+
+<section class="panel" id="newUser">
+  <div class="panel-header"><h2 th:text="#{admin.users.newAccount}">New account</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/users}" th:object="${userForm}" method="post" novalidate id="userForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fullName" th:text="#{common.fullName}">Full name</label>
+          <input type="text" th:field="*{fullName}" maxlength="120" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="username" th:text="#{common.username}">Username</label>
+          <input type="text" th:field="*{username}" maxlength="60" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="role" th:text="#{common.role}">Role</label>
+          <select th:field="*{role}">
+            <option th:each="r : ${roles}" th:value="${r}" th:text="${@fmt.label(r)}">Manager</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="clubId" th:text="#{admin.users.clubForPlayerManager}">Club (for player, manager and director)</label>
+          <select th:field="*{clubId}">
+            <option value="" th:text="#{admin.users.noClubAdminGovernment}">No club (admin / government)</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">club</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="playerId" th:text="#{admin.users.playerOnlyForA}">Player (only for a PLAYER account)</label>
+          <select th:field="*{playerId}">
+            <option value="">-</option>
+            <optgroup th:each="g : ${playersByClub}" th:label="${g.key}">
+              <option th:each="p : ${g.value}" th:value="${p.id}" th:text="${p.firstName + ' ' + p.lastName}">player</option>
+            </optgroup>
+          </select>
+          <span class="form-hint" th:text="#{admin.users.activePlayersOfThe}">Active players of the club who have no account yet.</span>
+        </div>
+        <div class="form-group">
+          <label for="email" th:text="#{admin.users.eMailOptional}">E-mail (optional)</label>
+          <input type="email" th:field="*{email}" maxlength="120">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="phone" th:text="#{admin.users.phoneOptional}">Phone (optional)</label>
+          <input type="text" th:field="*{phone}" maxlength="30">
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{admin.users.createAccount}">Create account</button></div>
+      <p class="muted small" th:text="#{admin.users.aTemporaryPasswordIs}">A temporary password is created and shown once. The user must change it at the first login.</p>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

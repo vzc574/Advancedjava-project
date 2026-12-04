@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{market.transferHistory.transferHistory} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Transfer History | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Completed transfers approved by the league.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{market.transferHistory.transferHistory}">Transfer History</h1>
+    <p th:text="#{market.transferHistory.completedTransfersApprovedBy}">Completed transfers approved by the league</p>
+  </div>
+  <form method="get" th:action="@{/market/transfer-history}" class="toolbar">
+    <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+      <select id="season" name="season"><option value="" th:text="#{market.transferHistory.allSeasons}">All seasons</option>
+        <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == season}">2026/27</option></select></div>
+    <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+      <select id="club" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+        <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == club}">club</option></select></div>
+    <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button></div>
+  </form>
+</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{market.transferHistory.completedTransfers}">Completed transfers</div><div class="stat-value" th:text="${#lists.size(rows)}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{market.transferHistory.totalFees}">Total fees</div><div class="stat-value" th:text="${@fmt.money(totalFees)}">0</div></div>
+  <div class="stat-card stat-yellow" th:if="${showCommission}"><div class="stat-label" th:text="#{market.transferHistory.agentCommissions}">Agent commissions</div><div class="stat-value" th:text="${@fmt.money(totalCommission)}">0</div></div>
+  <div class="stat-card stat-red"><div class="stat-label" th:text="#{market.transferHistory.freeZeroFee}">Free / zero-fee</div><div class="stat-value" th:text="${zeroFee}">0</div><div class="stat-note" th:text="#{market.transferHistory.checkedByGovernment}">Checked by government</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="historyTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{common.player}">Player</th><th th:text="#{market.transferHistory.fromClub}">From club</th><th th:text="#{market.transferHistory.toClub}">To club</th><th th:text="#{common.type}">Type</th><th class="num" th:text="#{common.fee}">Fee</th><th th:text="#{common.agent}">Agent</th><th class="num" th:if="${showCommission}" th:text="#{market.transferHistory.commission}">Commission</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rows}">
+          <td class="nowrap" th:text="${@fmt.date(r.date)}">date</td>
+          <td><strong th:text="${r.playerName}">player</strong></td>
+          <td th:text="${r.fromClub} ?: #{common.freeAgent}">club</td>
+          <td th:text="${r.toClub}">club</td>
+          <td th:text="${r.auction} ? #{market.transferHistory.auction} : #{market.transferHistory.direct}">Auction</td>
+          <td class="num" th:classappend="${r.fee.signum() == 0} ? 'text-red' : ''" th:text="${@fmt.money(r.fee)}">0</td>
+          <td th:text="${r.agentName} ?: '-'">agent</td>
+          <td class="num" th:if="${showCommission}" th:text="${@fmt.money(r.commission)}">0</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td th:colspan="${showCommission} ? 8 : 7" class="empty" th:text="#{market.transferHistory.noTransfersFound}">No transfers found.</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="5" th:text="#{market.transferHistory.totalShown}">Total shown</td><td class="num" th:text="${@fmt.money(totalFees)}">0</td><td></td>
+        <td class="num" th:if="${showCommission}" th:text="${@fmt.money(totalCommission)}">0</td></tr></tfoot>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

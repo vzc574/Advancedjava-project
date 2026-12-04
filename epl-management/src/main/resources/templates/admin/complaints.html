@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.complaints.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Complaints | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.complaints.playerComplaints}">Player Complaints</h1>
+    <p th:text="#{admin.complaints.reportsFromPlayersMostly}">Reports from players, mostly about unpaid wages</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/admin/complaints}" class="toolbar">
+      <div class="form-group">
+        <label for="status" th:text="#{common.status}">Status</label>
+        <select id="status" name="status">
+          <option value="" th:text="#{common.all}">All</option>
+          <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == status}">Open</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="clubId" th:text="#{common.club}">Club</label>
+        <select id="clubId" name="clubId">
+          <option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == clubId}">Club</option>
+        </select>
+      </div>
+      <div class="form-group action-cell">
+        <button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/admin/complaints}" th:text="#{common.clear}">Clear</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="complaintsTable">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{common.player}">Player</th><th th:text="#{common.club}">Club</th><th th:text="#{common.subject}">Subject</th><th class="num" th:text="#{admin.complaints.amountOwed}">Amount owed</th><th th:text="#{common.status}">Status</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${complaints}" th:classappend="${c.status.name() == 'OPEN'} ? 'row-warning' : ''">
+          <td th:text="${c.id}">1</td>
+          <td class="nowrap" th:text="${@fmt.dateTime(c.createdAt)}">date</td>
+          <td th:text="${c.player.firstName + ' ' + c.player.lastName}">name</td>
+          <td th:text="${c.player.club != null} ? ${c.player.club.name} : '-'">club</td>
+          <td th:text="${c.subject}">subject</td>
+          <td class="num" th:text="${@fmt.money(c.amountOwed)}">ETB 0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(c.status)}" th:text="${@fmt.label(c.status)}">Open</span></td>
+          <td><a class="btn btn-sm btn-outline" th:href="@{/admin/complaints/{id}(id=${c.id})}" th:text="#{common.open}">Open</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(complaints)}"><td colspan="8" class="empty" th:text="#{admin.complaints.noComplaintsForThis}">No complaints for this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

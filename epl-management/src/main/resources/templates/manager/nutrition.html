@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.nutrition.nutrition} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Nutrition | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="The team's weekly meal plan and food budget.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.nutrition.nutrition}">Nutrition</h1>
+    <p th:text="(#{manager.nutrition.weekOf} + ' ') + ${@fmt.date(w.weekStart)} + ' - ' + ${@fmt.date(w.weekEnd)}">week</p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-sm btn-outline" th:href="@{/manager/nutrition(week=${previousWeek})}" th:text="#{manager.nutrition.previousWeek}">&larr; Previous week</a>
+    <a class="btn btn-sm btn-outline" th:href="@{/manager/nutrition(week=${nextWeek})}" th:text="#{manager.nutrition.nextWeek}">Next week &rarr;</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{manager.nutrition.costPerPlayerWeek}">Cost per player (week)</div><div class="stat-value" th:text="${@fmt.money(w.costPerPlayerForWeek)}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{manager.nutrition.playersFed}">Players fed</div><div class="stat-value" th:text="${w.players}">0</div>
+    <div class="stat-note" th:text="#{manager.nutrition.activeInjured}">active + injured</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{manager.nutrition.weeklyFoodCost}">Weekly food cost</div><div class="stat-value" id="weeklyCost" th:text="${@fmt.money(w.weeklyCost)}">0</div></div>
+  <div class="stat-card" th:classappend="${w.nutritionRemaining != null and w.nutritionRemaining.compareTo(w.weeklyCost) < 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{manager.nutrition.nutritionBudgetLeft}">Nutrition budget left</div>
+    <div class="stat-value" th:text="${w.nutritionRemaining != null} ? ${@fmt.money(w.nutritionRemaining)} : #{manager.nutrition.noBudget}">-</div>
+    <div class="stat-note" th:text="#{manager.nutrition.forTheSeason}">for the season</div></div>
+</div>
+
+<div class="alert alert-info" th:unless="${w.editable}" th:text="#{manager.nutrition.thisWeekIsOver}">This week is over: the plan can no longer be changed.</div>
+
+<form th:action="@{/manager/nutrition}" method="post" id="mealForm">
+  <input type="hidden" name="weekStart" th:value="${w.weekStart}">
+  <section class="panel">
+    <div class="panel-body flush table-wrap">
+      <table class="data-table meal-table">
+        <thead><tr><th th:text="#{manager.nutrition.day}">Day</th><th th:text="#{manager.nutrition.breakfast}">Breakfast</th><th th:text="#{manager.nutrition.lunch}">Lunch</th><th th:text="#{manager.nutrition.dinner}">Dinner</th><th class="num" th:text="#{manager.nutrition.costPerPlayerEtb}">Cost per player (ETB)</th></tr></thead>
+        <tbody>
+          <tr th:each="d, it : ${w.days}">
+            <td class="nowrap"><strong th:text="${@fmt.label(d.day)}">Mon</strong>
+              <div class="small muted" th:text="${@fmt.date(d.date)}">date</div>
+              <input type="hidden" th:name="'days[' + ${it.index} + '].day'" th:value="${d.day}"></td>
+            <td><input type="text" th:name="'days[' + ${it.index} + '].breakfast'" th:value="${d.breakfast}" maxlength="150" th:readonly="${!w.editable}"></td>
+            <td><input type="text" th:name="'days[' + ${it.index} + '].lunch'" th:value="${d.lunch}" maxlength="150" th:readonly="${!w.editable}"></td>
+            <td><input type="text" th:name="'days[' + ${it.index} + '].dinner'" th:value="${d.dinner}" maxlength="150" th:readonly="${!w.editable}"></td>
+            <td><input type="number" th:name="'days[' + ${it.index} + '].costPerPlayer'" th:value="${d.costPerPlayer}" min="0" step="0.01" th:readonly="${!w.editable}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="form-actions" th:if="${w.editable}"><button type="submit" class="btn btn-primary" th:text="#{manager.nutrition.saveMealPlan}">Save meal plan</button></div>
+</form>
+
+<div class="grid-2 mt">
+  <section class="panel" th:if="${w.editable and w.empty}">
+    <div class="panel-header"><h2 th:text="#{manager.nutrition.copyLastWeek}">Copy last week</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/manager/nutrition/copy}" method="post"><input type="hidden" name="week" th:value="${w.weekStart}">
+        <button type="submit" class="btn btn-outline" id="copyWeek" th:text="#{manager.nutrition.copyLastWeekS}">Copy last week's plan</button></form>
+    </div>
+  </section>
+  <section class="panel" th:if="${w.editable}">
+    <div class="panel-header"><h2 th:text="#{manager.nutrition.foodBudget}">Food budget</h2></div>
+    <div class="panel-body">
+      <p th:if="${w.requested}"><span class="badge badge-blue" th:text="#{common.requested}">Requested</span> <th:block th:text="#{manager.nutrition.theFoodBudgetOf}">The food budget of this week was already requested.</th:block></p>
+      <form th:unless="${w.requested}" th:action="@{/manager/nutrition/request}" method="post" id="foodRequest">
+        <input type="hidden" name="week" th:value="${w.weekStart}">
+        <div class="form-group"><label for="notes" th:text="#{manager.nutrition.notesEGFasting}">Notes (e.g. fasting period, special diets)</label>
+          <input type="text" id="notes" name="notes" maxlength="120"></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" th:disabled="${w.weeklyCost.signum() == 0}"
+            th:text="(#{manager.nutrition.request} + ' ') + ${@fmt.money(w.weeklyCost)} + (' ' + #{manager.nutrition.forThisWeek})">Request</button></div>
+        <p class="muted small" th:text="#{manager.nutrition.createsAPendingNutrition}">Creates a PENDING nutrition expense that a director approves.</p>
+      </form>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

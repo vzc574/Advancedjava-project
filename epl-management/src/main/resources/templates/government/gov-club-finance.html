@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{government.govClubFinance.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Club Finance | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Read-only financial oversight of one club.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="(#{government.govClubFinance.clubFinance} + ' ') + ${p.club.name}">Club finance</h1>
+    <p th:text="(#{government.govClubFinance.readOnlySeason} + ' ') + ${p.season} + (' ' + #{government.govClubFinance.from} + ' ') + ${@fmt.date(p.seasonStart)} + (#{government.govClubFinance.licence} + ' ') + ${@fmt.label(p.club.licenceStatus)}">read only</p>
+  </div>
+  <div class="toolbar">
+    <a th:each="c : ${clubs}" class="btn btn-sm" th:classappend="${c.id == p.club.id} ? 'btn-primary' : 'btn-outline'"
+       th:href="@{/government/club-finance/{id}(id=${c.id})}" th:text="${c.name}">club</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{government.govClubFinance.governmentFundingNet}">Government funding (net)</div><div class="stat-value" th:text="${@fmt.money(p.fundingTotal)}">0</div>
+    <div class="stat-note" th:if="${p.reconciliation != null and p.reconciliation.mismatch()}"><span class="badge badge-red" th:text="#{government.govClubFinance.mismatch}">Mismatch</span></div></div>
+  <div class="stat-card stat-grey"><div class="stat-label" th:text="#{government.govClubFinance.incomeNetOfReversals}">Income (net of reversals)</div><div class="stat-value" th:text="${@fmt.money(p.incomeNet)}">0</div>
+    <div class="stat-note" th:text="${p.reversals} + (' ' + #{government.govClubFinance.reversalS})">0</div></div>
+  <div class="stat-card stat-yellow"><div class="stat-label" th:text="#{government.govClubFinance.approvedPaidExpenses}">Approved / paid expenses</div><div class="stat-value" th:text="${@fmt.money(p.expenseTotal)}">0</div>
+    <div class="stat-note" th:text="${p.highRiskCount} + ' ' + #{lit.highRisk}">0</div></div>
+  <div class="stat-card stat-red"><div class="stat-label" th:text="#{common.unpaidWages}">Unpaid wages</div><div class="stat-value" th:text="${@fmt.money(p.wages.unpaidTotal)}">0</div>
+    <div class="stat-note" th:text="${p.wages.onTimePercent() != null} ? ${p.wages.onTimePercent()} + #{government.govClubFinance.paidOnTime} : #{government.govClubFinance.noWagesDueYet}">%</div></div>
+</div>
+
+<section class="panel" id="funding">
+  <div class="panel-header"><h2 th:text="#{common.governmentFunding}">Government funding</h2><a class="btn btn-sm btn-outline" th:href="@{/government/funding(club=${p.club.id})}" th:text="#{government.govClubFinance.manage}">Manage</a></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{government.govClubFinance.budgetYear}">Budget year</th><th th:text="#{government.govClubFinance.purpose}">Purpose</th><th th:text="#{common.amount}">Amount</th><th th:text="#{common.note}">Note</th></tr></thead>
+      <tbody>
+        <tr th:each="g : ${p.funding}" th:classappend="${g.correctsFunding != null} ? 'row-reversed' : ''">
+          <td th:text="${g.id}">1</td><td th:text="${@fmt.date(g.date)}">date</td><td th:text="${g.budgetYear}">2026/27</td>
+          <td th:text="${g.purpose}">purpose</td>
+          <td th:classappend="${g.amount.signum() < 0} ? 'text-red' : ''" th:text="${@fmt.money(g.amount)}">0</td>
+          <td><span th:if="${g.correctsFunding != null}" class="badge badge-yellow" th:text="#{lit.correctsNo(${'' + g.correctsFunding.id})}">Correction</span>
+            <span th:text="${g.note}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.funding)}"><td colspan="6" class="muted" th:text="#{government.govClubFinance.noFundingRecorded}">No funding recorded.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body" th:if="${p.reconciliation != null}">
+    <span th:text="(#{government.govClubFinance.governmentRecorded} + ' ') + ${@fmt.money(p.reconciliation.governmentTotal)} + (#{government.govClubFinance.theClubRecorded} + ' ') + ${@fmt.money(p.reconciliation.clubIncome)} + (' ' + #{government.govClubFinance.asGovernmentIncome})">rec</span>
+    <span th:if="${p.reconciliation.mismatch()}" class="badge badge-red" th:text="#{government.govClubFinance.mismatch}">Mismatch</span>
+    <span th:unless="${p.reconciliation.mismatch()}" class="badge badge-green" th:text="#{common.matches}">Matches</span>
+  </div>
+</section>
+
+<section class="panel" id="incomes">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.incomes}">Incomes</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{government.govClubFinance.source}">Source</th><th th:text="#{common.reference}">Reference</th><th th:text="#{common.description}">Description</th><th th:text="#{common.amount}">Amount</th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${p.incomes}" th:classappend="${i.isReversal} ? 'row-reversed' : ''">
+          <td th:text="${i.id}">1</td><td th:text="${@fmt.date(i.date)}">date</td><td th:text="${@fmt.label(i.source)}">source</td>
+          <td th:text="${i.reference}"></td>
+          <td><span th:if="${i.isReversal}" class="badge badge-red" th:text="#{lit.reversalOf(${i.reversesIncome != null ? '' + i.reversesIncome.id : '?'})}">Reversal</span>
+            <span th:text="${i.isReversal} ? ${i.reversalReason} : ${i.description}"></span></td>
+          <td th:classappend="${i.isReversal} ? 'text-red' : ''" th:text="(${i.isReversal} ? '- ' : '') + ${@fmt.money(i.amount)}">0</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.incomes)}"><td colspan="6" class="muted" th:text="#{government.govClubFinance.noIncomes}">No incomes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="expenses">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.expensesThisSeason}">Expenses this season</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th th:text="#{common.requested}">Requested</th><th th:text="#{common.category}">Category</th><th th:text="#{common.description}">Description</th><th th:text="#{common.amount}">Amount</th><th th:text="#{common.method}">Method</th><th th:text="#{government.govClubFinance.requester}">Requester</th><th th:text="#{government.govClubFinance.approver}">Approver</th><th th:text="#{common.status}">Status</th><th th:text="#{government.govClubFinance.receipt}">Receipt</th></tr></thead>
+      <tbody>
+        <tr th:each="e : ${p.expenses}" th:classappend="${p.highRisk(e)} ? 'row-warning' : ''">
+          <td th:text="${e.id}">1</td>
+          <td th:text="${@fmt.dateTime(e.requestDate)}">date</td>
+          <td th:text="${@fmt.label(e.category)}">cat</td>
+          <td><span th:text="${e.description}">desc</span> <span th:if="${p.highRisk(e)}" class="badge badge-red" th:text="#{common.highRisk}">High risk</span></td>
+          <td th:text="${@fmt.money(e.amount)}">0</td>
+          <td th:text="${e.paymentMethod} ?: '-'">CASH</td>
+          <td th:text="${e.requesterName}">req</td>
+          <td><span th:text="${e.approverName} ?: '-'"></span>
+            <div class="muted small" th:if="${e.decisionDate != null}" th:text="${@fmt.dateTime(e.decisionDate)}"></div></td>
+          <td><span class="badge" th:classappend="${@fmt.badge(e.status)}" th:text="${@fmt.label(e.status)}">Pending</span></td>
+          <td><a th:if="${e.receiptUrl != null}" th:href="@{/expenses/{id}/receipt(id=${e.id})}" target="_blank" rel="noopener" th:text="#{common.view}">View</a>
+            <span th:if="${e.receiptUrl == null and e.hasReceipt}" class="muted" th:text="#{government.govClubFinance.numberOnly}">Number only</span>
+            <span th:if="${!e.hasReceipt}" class="text-red" th:text="#{government.govClubFinance.none}">None</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.expenses)}"><td colspan="10" class="muted" th:text="#{government.govClubFinance.noExpensesThisSeason}">No expenses this season.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="wages">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.wageCompliance}">Wage compliance</h2>
+    <span class="muted small" th:text="${p.wages.paidOnTime} + (' ' + #{common.of} + ' ') + ${p.wages.rowsDue} + (' ' + #{government.govClubFinance.wagePaymentsOnTime})">x</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{government.govClubFinance.playerUnpaid2Months}">Player unpaid 2+ months</th><th th:text="#{government.govClubFinance.monthsUnpaid}">Months unpaid</th><th th:text="#{government.govClubFinance.oldestMonth}">Oldest month</th><th th:text="#{government.govClubFinance.owed}">Owed</th></tr></thead>
+      <tbody>
+        <tr th:each="u : ${p.unpaid}" class="row-danger">
+          <td th:text="${u.playerName}">player</td><td th:text="${u.monthsUnpaid}">2</td>
+          <td th:text="${@fmt.month(u.oldestMonth)}">month</td><td th:text="${@fmt.money(u.amountOwed)}">0</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.unpaid)}"><td colspan="4" class="muted" th:text="#{government.govClubFinance.noPlayerIsUnpaid}">No player is unpaid for 2 months or more.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="budget">
+  <div class="panel-header"><h2 th:text="(#{government.govClubFinance.budgetVsActual} + ' ') + ${p.budget.season}">Budget</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.category}">Category</th><th th:text="#{government.govClubFinance.planned}">Planned</th><th th:text="#{government.govClubFinance.actual}">Actual</th><th th:text="#{government.govClubFinance.difference}">Difference</th><th th:text="#{government.govClubFinance.used}">Used</th></tr></thead>
+      <tbody>
+        <tr th:each="b : ${p.budget.rows}" th:classappend="${b.colour == 'red'} ? 'row-danger' : (${b.colour == 'yellow'} ? 'row-warning' : '')">
+          <td th:text="${@fmt.label(b.category)}">cat</td><td th:text="${@fmt.money(b.planned)}">0</td>
+          <td th:text="${@fmt.money(b.actual)}">0</td><td th:text="${@fmt.money(b.difference)}">0</td>
+          <td th:text="${b.percent != null} ? ${@fmt.percent(b.percent)} : #{government.govClubFinance.noPlan}">%</td>
+        </tr>
+        <tr><th th:text="#{common.total}">Total</th><th th:text="${@fmt.money(p.budget.totalPlanned)}">0</th><th th:text="${@fmt.money(p.budget.totalActual)}">0</th>
+          <th></th><th th:text="${p.budget.totalPercent != null} ? ${@fmt.percent(p.budget.totalPercent)} : ''"></th></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="commercial">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.commercialContracts}">Commercial contracts</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{government.govClubFinance.sponsor}">Sponsor</th><th th:text="#{common.type}">Type</th><th th:text="#{government.govClubFinance.value}">Value</th><th th:text="#{common.period}">Period</th><th th:text="#{government.govClubFinance.schedule}">Schedule</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${p.contracts}" th:classappend="${c.endedOn != null} ? 'row-muted' : ''">
+          <td th:text="${c.sponsorName}">s</td><td th:text="${@fmt.label(c.type)}">t</td><td th:text="${@fmt.money(c.value)}">0</td>
+          <td th:text="${@fmt.date(c.startDate)} + ' - ' + ${@fmt.date(c.endedOn != null ? c.endedOn : c.endDate)}">period</td>
+          <td th:text="${@fmt.label(c.schedule)}">s</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.contracts)}"><td colspan="5" class="muted" th:text="#{government.govClubFinance.noCommercialContracts}">No commercial contracts.</td></tr>
+      </tbody>
+    </table>
+    <table class="data-table" th:if="${!#lists.isEmpty(p.overduePayments)}">
+      <thead><tr><th colspan="4" th:text="#{government.govClubFinance.overduePayments}">Overdue payments</th></tr><tr><th th:text="#{government.govClubFinance.sponsor}">Sponsor</th><th th:text="#{common.type}">Type</th><th th:text="#{common.due}">Due</th><th th:text="#{common.amount}">Amount</th></tr></thead>
+      <tbody><tr th:each="o : ${p.overduePayments}" class="row-danger">
+        <td th:text="${o.sponsorName}">s</td><td th:text="${@fmt.label(o.type)}">t</td><td th:text="${@fmt.date(o.dueDate)}">d</td><td th:text="${@fmt.money(o.amount)}">0</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="trips">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.awayTrips}">Away trips</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{government.govClubFinance.destination}">Destination</th><th th:text="#{government.govClubFinance.departure}">Departure</th><th th:text="#{government.govClubFinance.planned}">Planned</th><th th:text="#{government.govClubFinance.actual}">Actual</th><th th:text="#{common.status}">Status</th><th th:text="#{government.govClubFinance.quotes}">Quotes</th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${p.trips}" th:classappend="${t.notCheapest()} ? 'row-warning' : ''">
+          <td th:text="${t.destination}">d</td><td th:text="${@fmt.date(t.departureDate)}">d</td>
+          <td th:text="${@fmt.money(t.plannedTotal)}">0</td><td th:text="${t.actualTotal != null} ? ${@fmt.money(t.actualTotal)} : '-'">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></td>
+          <td><span th:if="${t.notCheapest()}" class="badge badge-yellow" th:text="#{government.govClubFinance.notTheCheapest}">Not the cheapest</span>
+            <div class="muted small" th:if="${t.notCheapest()}" th:text="${t.justification}"></div>
+            <span th:unless="${t.notCheapest()}" class="muted" th:text="#{government.govClubFinance.cheapest}">Cheapest</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.trips)}"><td colspan="6" class="muted" th:text="#{government.govClubFinance.noTrips}">No trips.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="transfers">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.transfers}">Transfers</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{common.player}">Player</th><th th:text="#{common.from}">From</th><th th:text="#{common.to}">To</th><th th:text="#{common.fee}">Fee</th><th th:text="#{common.agent}">Agent</th><th th:text="#{government.govClubFinance.commission}">Commission</th><th th:text="#{common.status}">Status</th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${p.transfers}">
+          <td th:text="${@fmt.date(t.date)}">d</td><td th:text="${t.playerName}">p</td><td th:text="${t.fromClub} ?: #{common.freeAgent}">f</td>
+          <td th:text="${t.toClub}">t</td><td th:text="${@fmt.money(t.fee)}">0</td><td th:text="${t.agentName} ?: '-'">a</td>
+          <td th:text="${@fmt.money(t.commission)}">0</td><td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(p.transfers)}"><td colspan="8" class="muted" th:text="#{government.govClubFinance.noTransfers}">No transfers.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="inventory">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.inventoryLossesThisSeason}">Inventory losses this season</h2><span class="muted small" th:text="${p.lostQuantity} + (' ' + #{government.govClubFinance.itemSLost})">0</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{government.govClubFinance.item}">Item</th><th th:text="#{government.govClubFinance.quantity}">Quantity</th><th th:text="#{common.reason}">Reason</th></tr></thead>
+      <tbody>
+        <tr th:each="l : ${p.losses}"><td th:text="${@fmt.dateTime(l.date)}">d</td><td th:text="${l.itemName}">i</td>
+          <td th:text="${l.quantity}">1</td><td th:text="${l.reason}">r</td></tr>
+        <tr th:if="${#lists.isEmpty(p.losses)}"><td colspan="4" class="muted" th:text="#{government.govClubFinance.noLosses}">No losses.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="reports">
+  <div class="panel-header"><h2 th:text="#{government.govClubFinance.downloadAReport}">Download a report</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/government/club-finance/{id}/report(id=${p.club.id})}" method="post" class="toolbar">
+      <div class="form-group"><label for="type" th:text="#{government.govClubFinance.report}">Report</label>
+        <select id="type" name="type" required><option th:each="t : ${reportTypes}" th:value="${t}" th:text="${@fmt.label(t)}">INCOME</option></select></div>
+      <input type="hidden" name="period" value="SEASON">
+      <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+        <input type="text" id="season" name="season" th:value="${p.season}" pattern="\d{4}/\d{2}" required class="small-input"></div>
+      <div class="form-group"><label for="format" th:text="#{government.govClubFinance.format}">Format</label>
+        <select id="format" name="format" required><option th:each="f : ${formats}" th:value="${f}" th:text="${f}">PDF</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-primary" th:text="#{government.govClubFinance.download}">Download</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

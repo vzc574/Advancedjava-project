@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.wages.wages} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Wages | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.wages.wages}">Wages</h1>
+    <p><th:block th:text="#{director.wages.payrollOf}">Payroll of</th:block> <span th:text="${#authentication.principal.clubName}">club</span> -
+      <strong th:text="${@fmt.month(monthFirstDay)}">December 2026</strong></p>
+  </div>
+  <!-- safe to press twice: existing rows are skipped -->
+  <form th:action="@{/director/wages/generate}" method="post" class="inline-form">
+    <input type="hidden" name="month" th:value="${month}">
+    <button type="submit" class="btn btn-primary" id="generatePayroll" th:text="#{director.wages.generatePayrollForThis}">Generate payroll for this month</button>
+  </form>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/director/wages}" class="toolbar">
+      <div class="form-group">
+        <label for="month" th:text="#{common.month}">Month</label>
+        <input type="month" id="month" name="month" th:value="${month}">
+      </div>
+      <div class="form-group">
+        <label class="check-label"><input type="checkbox" name="unpaid" value="true" th:checked="${onlyUnpaid}"> <th:block th:text="#{director.wages.onlyUnpaid}">Only unpaid</th:block></label>
+      </div>
+      <div class="form-group">
+        <button type="submit" class="btn btn-outline" th:text="#{director.wages.show}">Show</button>
+      </div>
+      <div class="form-group action-cell">
+        <a class="btn btn-sm btn-outline" th:href="@{/director/wages(month=${previousMonth},unpaid=${onlyUnpaid})}" th:text="#{director.wages.previousMonth}">&larr; Previous month</a>
+        <a class="btn btn-sm btn-outline" th:href="@{/director/wages(month=${nextMonth},unpaid=${onlyUnpaid})}" th:text="#{director.wages.nextMonth}">Next month &rarr;</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{common.players}">Players</div><div class="stat-value" th:text="${#lists.size(rows)}">0</div>
+    <div class="stat-note" th:text="${onlyUnpaid} ? #{director.wages.withMoneyStillOwed} : #{director.wages.onThePayroll}">on the payroll</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{director.wages.amountDue}">Amount due</div><div class="stat-value" th:text="${@fmt.money(totalDue)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{common.paid}">Paid</div><div class="stat-value" th:text="${@fmt.money(totalPaid)}">ETB 0</div></div>
+  <div class="stat-card" th:classappend="${totalRemaining.signum() > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{director.wages.stillOwed}">Still owed</div><div class="stat-value" th:text="${@fmt.money(totalRemaining)}">ETB 0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="(#{director.wages.wagesFor} + ' ') + ${@fmt.month(monthFirstDay)}">Wages</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="wagesTable">
+      <thead>
+        <tr><th th:text="#{common.player}">Player</th><th class="num" th:text="#{director.wages.amountDue}">Amount due</th><th class="num" th:text="#{common.paid}">Paid</th><th class="num" th:text="#{director.wages.remaining}">Remaining</th>
+          <th th:text="#{common.status}">Status</th><th th:text="#{common.method}">Method</th><th th:text="#{common.reference}">Reference</th><th th:text="#{director.wages.lastPayment}">Last payment</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="w : ${rows}" th:with="left=${w.amountDue.subtract(w.amountPaid)}"
+            th:classappend="${w.status.name() == 'UNPAID'} ? 'row-danger' : (${w.status.name() == 'PARTIAL'} ? 'row-warning' : '')">
+          <td><strong th:text="${w.contract.player.firstName + ' ' + w.contract.player.lastName}">Name</strong>
+            <div class="small muted" th:text="${'#' + (w.contract.player.shirtNumber ?: '-') + ' - ' + w.contract.player.position}">#9 - FWD</div></td>
+          <td class="num" th:text="${@fmt.money(w.amountDue)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(w.amountPaid)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(left)}">ETB 0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(w.status)}" th:text="${@fmt.label(w.status)}">Unpaid</span></td>
+          <td th:text="${@fmt.label(w.paymentMethod)}">-</td>
+          <td th:text="${w.paymentReference ?: '-'}">-</td>
+          <td class="nowrap" th:text="${@fmt.date(w.paymentDate)}">-</td>
+          <td><a th:if="${left.signum() > 0}" class="btn btn-sm btn-primary" th:href="@{/director/wages/{id}/pay(id=${w.id})}" th:text="#{director.wages.recordPayment}">Record payment</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="9" class="empty">
+          <th:block th:text="#{director.wages.noWageRowsFor}">No wage rows for this month. Press</th:block> <strong th:text="#{director.wages.generatePayrollForThis}">Generate payroll for this month</strong> <th:block th:text="#{director.wages.toCreateThem}">to create them.</th:block></td></tr>
+      </tbody>
+      <tfoot th:unless="${#lists.isEmpty(rows)}">
+        <tr><td th:text="#{common.total}">Total</td><td class="num" th:text="${@fmt.money(totalDue)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(totalPaid)}">ETB 0</td>
+          <td class="num" th:text="${@fmt.money(totalRemaining)}">ETB 0</td><td colspan="5"></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+<p class="muted small" th:text="#{director.wages.theStatusIsCalculated}">The status is calculated by the system: paid in full by the last day of the month = Paid,
+  paid in full later = Late, partly paid = Partial. The payroll is also created automatically at 01:00 on the 1st of every month.</p>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

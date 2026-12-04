@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{government.govFunding.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Government Funding | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Record government funding, corrections and the reconciliation.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{common.governmentFunding}">Government funding</h1>
+    <p th:text="#{government.govFunding.fundingRowsAreNever}">Funding rows are never changed or deleted. A wrong row is fixed with a negative correction that points to it.</p>
+  </div>
+  <div class="toolbar"><a class="btn btn-primary" href="#record" th:text="#{government.govFunding.recordFunding}">Record funding</a><a class="btn btn-outline" href="#correction" th:text="#{government.govFunding.correctARow}">Correct a row</a></div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{government.govFunding.netTotalShownRows}">Net total (shown rows)</div><div class="stat-value" th:text="${@fmt.money(totals.total)}">0</div></div>
+  <div class="stat-card stat-red"><div class="stat-label" th:text="#{government.govFunding.corrections}">Corrections</div><div class="stat-value" th:text="${@fmt.money(totals.corrections)}">0</div></div>
+  <div class="stat-card stat-yellow"><div class="stat-label" th:text="#{government.govFunding.clubsWithAMismatch}">Clubs with a mismatch</div>
+    <div class="stat-value" th:text="${#lists.size(reconciliation.?[mismatch()])}">0</div></div>
+</div>
+
+<section class="panel" id="reconciliation">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.reconciliationWithTheClubs}">Reconciliation with the clubs' GOVERNMENT income</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.club}">Club</th><th th:text="#{government.govFunding.governmentRecorded}">Government recorded</th><th th:text="#{government.govFunding.clubRecorded}">Club recorded</th><th th:text="#{government.govFunding.difference}">Difference</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${reconciliation}" th:classappend="${r.mismatch()} ? 'row-danger' : ''">
+          <td><a th:href="@{/government/club-finance/{id}(id=${r.clubId})}" th:text="${r.clubName}">club</a></td>
+          <td th:text="${@fmt.money(r.governmentTotal)}">0</td><td th:text="${@fmt.money(r.clubIncome)}">0</td>
+          <td th:text="${@fmt.money(r.difference())}">0</td>
+          <td><span th:if="${r.mismatch()}" class="badge badge-red" th:text="#{government.govFunding.mismatch}">Mismatch</span><span th:unless="${r.mismatch()}" class="badge badge-green" th:text="#{government.govFunding.ok}">OK</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="history">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.history}">History</h2></div>
+  <div class="panel-body">
+    <form method="get" th:action="@{/government/funding}" class="toolbar">
+      <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+        <select id="club" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fClub}">club</option></select></div>
+      <div class="form-group"><label for="year" th:text="#{government.govFunding.budgetYear}">Budget year</label>
+        <select id="year" name="year"><option value="" th:text="#{government.govFunding.allYears}">All years</option>
+          <option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == fYear}">2026/27</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/government/funding}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="fundingTable">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{common.club}">Club</th><th th:text="#{government.govFunding.budgetYear}">Budget year</th><th th:text="#{government.govFunding.purpose}">Purpose</th><th th:text="#{common.amount}">Amount</th><th th:text="#{common.note}">Note</th><th th:text="#{government.govFunding.recordedBy}">Recorded by</th></tr></thead>
+      <tbody>
+        <tr th:each="g : ${rows}" th:classappend="${g.correctsFunding != null} ? 'row-reversed' : ''">
+          <td th:text="${g.id}">1</td><td th:text="${@fmt.date(g.date)}">d</td><td th:text="${g.club.name}">club</td>
+          <td th:text="${g.budgetYear}">y</td><td th:text="${g.purpose}">p</td>
+          <td th:classappend="${g.amount.signum() < 0} ? 'text-red' : ''" th:text="${@fmt.money(g.amount)}">0</td>
+          <td><span th:if="${g.correctsFunding != null}" class="badge badge-yellow" th:text="#{lit.correctsNo(${'' + g.correctsFunding.id})}">c</span>
+            <span th:text="${g.note}"></span></td>
+          <td th:text="${g.recordedBy != null} ? ${g.recordedBy.fullName} : '-'">user</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="muted" th:text="#{government.govFunding.noFundingWithThis}">No funding with this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.totalsPerClub}">Totals per club</h2></div>
+  <div class="panel-body flush table-wrap"><table class="data-table"><tbody>
+    <tr th:each="e : ${totals.perClub}"><td th:text="${e.key}">club</td><td th:text="${@fmt.money(e.value)}">0</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.totalsPerBudgetYear}">Totals per budget year</h2></div>
+  <div class="panel-body flush table-wrap"><table class="data-table"><tbody>
+    <tr th:each="e : ${totals.perBudgetYear}"><td th:text="${e.key}">year</td><td th:text="${@fmt.money(e.value)}">0</td></tr></tbody></table></div>
+</section>
+</div>
+
+<div class="grid-2">
+<section class="panel" id="record">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.recordFunding}">Record funding</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/government/funding}" th:object="${fundingForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="clubId" th:text="#{common.club}">Club</label>
+          <select th:field="*{clubId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">club</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('clubId')}" th:errors="*{clubId}">error</span></div>
+        <div class="form-group"><label for="amount" th:text="#{government.govFunding.amountEtb}">Amount (ETB)</label>
+          <input type="number" th:field="*{amount}" min="1" step="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span></div>
+        <div class="form-group"><label for="date" th:text="#{common.date}">Date</label>
+          <input type="date" th:field="*{date}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('date')}" th:errors="*{date}">error</span></div>
+        <div class="form-group"><label for="budgetYear" th:text="#{government.govFunding.budgetYear}">Budget year</label>
+          <input type="text" th:field="*{budgetYear}" maxlength="10" required><span class="form-hint text-red" th:if="${#fields.hasErrors('budgetYear')}" th:errors="*{budgetYear}">error</span></div>
+        <div class="form-group"><label for="purpose" th:text="#{government.govFunding.purpose}">Purpose</label>
+          <input type="text" th:field="*{purpose}" maxlength="255" required><span class="form-hint text-red" th:if="${#fields.hasErrors('purpose')}" th:errors="*{purpose}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{government.govFunding.recordFunding}">Record funding</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="correction">
+  <div class="panel-header"><h2 th:text="#{government.govFunding.correctAWrongRow}">Correct a wrong row</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/government/funding/correction}" th:object="${correctionForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="fundingId" th:text="#{government.govFunding.rowToCorrect}">Row to correct</label>
+          <select th:field="*{fundingId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="g : ${originals}" th:value="${g.id}"
+                    th:text="'#' + ${g.id} + ' ' + ${g.club.name} + ', ' + ${@fmt.date(g.date)} + ', ' + ${@fmt.money(g.amount)}">row</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('fundingId')}" th:errors="*{fundingId}">error</span></div>
+        <div class="form-group"><label for="amount" th:text="#{government.govFunding.correctionNegativeEtb}">Correction (negative, ETB)</label>
+          <input type="number" th:field="*{amount}" max="-1" step="0.01" required placeholder="-500000"><span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span></div>
+        <div class="form-group"><label for="note" th:text="#{government.govFunding.noteRequired}">Note (required)</label>
+          <input type="text" th:field="*{note}" minlength="5" maxlength="255" required><span class="form-hint text-red" th:if="${#fields.hasErrors('note')}" th:errors="*{note}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-warning" th:text="#{government.govFunding.recordCorrection}">Record correction</button></div>
+    </form>
+  </div>
+</section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

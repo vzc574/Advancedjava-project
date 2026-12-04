@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{error.500.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">500 - Something went wrong | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body class="page-error">
+<!-- Kept simple on purpose (no header/sidebar fragments), so it still shows when something is badly broken. -->
+<header class="app-header">
+  <a class="brand" th:href="@{/}" href="/"><span class="brand-flag"></span><th:block th:text="#{common.eplManager}">EPL Manager</th:block></a>
+</header>
+
+<main class="content">
+  <div class="login-wrap">
+    <div class="login-card">
+      <h1 th:text="#{error.500.n500SomethingWentWrong}">500 &ndash; Something went wrong</h1>
+      <div class="alert alert-danger" th:text="#{error.500.theServerHadA}">The server had a problem and could not finish your request.</div>
+      <p class="muted" th:text="#{error.500.pleaseTryAgainIn}">Please try again in a moment. If it keeps happening, tell the system administrator
+        (the details are in the server log).</p>
+      <div class="form-actions">
+      <a sec:authorize="!isAuthenticated()" class="btn btn-outline" th:href="@{/}" href="/" th:text="#{common.backHome}">Back to home</a>
+        <a class="btn btn-primary" th:href="@{/dashboard}" href="/dashboard" th:text="#{common.goToMyDashboard}">Go to my dashboard</a>
+        <a class="btn btn-outline" href="/" th:href="@{/}" data-back th:text="#{common.goBack}">Go back</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="app-footer">
+  <span th:text="#{common.n2026EthiopianPremierLeague}">&copy; 2026 Ethiopian Premier League Management System</span>
+</footer>
+</body>
+</html>

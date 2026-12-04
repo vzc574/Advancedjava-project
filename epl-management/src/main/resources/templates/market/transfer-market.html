@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{market.transferMarket.transferMarket} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Transfer Market | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Players listed for transfer by league clubs.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{market.transferMarket.transferMarket}">Transfer Market</h1>
+    <p><th:block th:text="#{market.transferMarket.playersListedForTransfer}">Players listed for transfer by league clubs. Every completed transfer needs league approval.</th:block>
+      <span class="badge badge-grey" id="liveStatus" th:text="#{market.transferMarket.connecting}">Connecting...</span></p>
+  </div>
+  <div class="action-cell">
+    <a class="btn btn-outline" th:href="@{/market/my-bids}" th:text="#{market.transferMarket.myBidsListings}">My bids &amp; listings</a>
+    <a class="btn btn-primary" sec:authorize="hasRole('DIRECTOR')" href="#listPlayer" th:text="#{market.transferMarket.listAPlayer}">List a player</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="alert" th:classappend="${window.open} ? 'alert-success' : 'alert-warning'" id="windowBanner">
+  <strong th:text="${window.text()}">Window open until 31/01/2027</strong>
+  <span th:unless="${window.open}" th:text="#{common.listingsBidsAndLeague}"> - listings, bids and league approvals are not possible now.</span>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/market/transfer-market}" class="toolbar" id="marketFilter">
+      <div class="form-group"><label for="position" th:text="#{common.position}">Position</label>
+        <select id="position" name="position"><option value="" th:text="#{market.transferMarket.allPositions}">All positions</option>
+          <option th:each="p : ${positions}" th:value="${p}" th:text="${@fmt.label(p)}" th:selected="${p.name() == fPosition}">FWD</option></select></div>
+      <div class="form-group"><label for="minAge" th:text="#{market.transferMarket.ageFrom}">Age from</label>
+        <input type="number" id="minAge" name="minAge" min="15" max="45" th:value="${fMinAge}" class="small-input"></div>
+      <div class="form-group"><label for="maxAge" th:text="#{market.transferMarket.to}">to</label>
+        <input type="number" id="maxAge" name="maxAge" min="15" max="45" th:value="${fMaxAge}" class="small-input"></div>
+      <div class="form-group"><label for="maxPrice" th:text="#{market.transferMarket.maxPriceEtb}">Max price (ETB)</label>
+        <input type="number" id="maxPrice" name="maxPrice" min="0" step="10000" th:value="${fMaxPrice}"></div>
+      <div class="form-group"><label for="club" th:text="#{common.club}">Club</label>
+        <select id="club" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fClub}">club</option></select></div>
+      <div class="form-group"><label for="sort" th:text="#{market.transferMarket.sortBy}">Sort by</label>
+        <select id="sort" name="sort">
+          <option value="end" th:selected="${sort == 'end'}" th:text="#{market.transferMarket.endingSoonest}">Ending soonest</option>
+          <option value="price" th:selected="${sort == 'price'}" th:text="#{market.transferMarket.highestPrice}">Highest price</option>
+          <option value="rating" th:selected="${sort == 'rating'}" th:text="#{market.transferMarket.bestRating}">Best rating</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/market/transfer-market}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+</section>
+
+<div class="alert alert-info hidden" id="newListingNote"><th:block th:text="#{market.transferMarket.aNewPlayerWas}">A new player was listed.</th:block> <a th:href="@{/market/transfer-market}" th:text="#{market.transferMarket.reloadTheMarket}">Reload the market</a>.</div>
+
+<div class="market-grid" id="marketGrid" th:data-server-time="${serverTime}" th:data-my-club="${myClubId}"
+     th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+     th:data-status-base="@{/market/auction/}">
+  <article class="player-card" th:each="c : ${cards}" th:data-listing-id="${c.listingId}">
+    <div class="player-photo">
+      <img th:if="${c.photoUrl}" th:src="@{${c.photoUrl}}" th:alt="${c.playerName}" class="card-photo">
+      <span th:unless="${c.photoUrl}" th:text="${@fmt.initials(c.playerName)}">AT</span>
+      <span th:if="${c.sellingClubId == myClubId}" class="badge badge-blue js-state" th:text="#{market.transferMarket.yourListing}">Your listing</span>
+      <span th:unless="${c.sellingClubId == myClubId}" class="badge badge-green js-state" th:text="#{common.open}">Open</span>
+    </div>
+    <div class="player-body">
+      <h3 th:text="${c.playerName}">Player</h3>
+      <div class="muted small" th:text="${@fmt.label(c.position)} + ' &middot; ' + ${c.age} + (' ' + #{market.transferMarket.years})">FWD - 24 years</div>
+      <div class="small"><th:block th:text="#{market.transferMarket.club}">Club:</th:block> <strong th:text="${c.sellingClub}">club</strong></div>
+      <div class="small muted" th:text="${c.goals} + (' ' + #{market.transferMarket.goals} + ' ') + ${c.assists} + (' ' + #{market.transferMarket.assistsRating} + ' ') + (${c.rating != null} ? ${#numbers.formatDecimal(c.rating, 1, 1)} : '-')">stats</div>
+      <div class="price-row"><span th:text="#{market.transferMarket.startingPrice}">Starting price</span><strong th:text="${@fmt.money(c.startingPrice)}">0</strong></div>
+      <div class="price-row"><span th:text="#{market.transferMarket.currentPrice}">Current price</span><strong class="text-green js-price" th:text="${@fmt.money(c.currentPrice)}">0</strong></div>
+      <div class="price-row"><span class="js-bids" th:text="${c.bidCount} + (${c.bidCount == 1} ? (' ' + #{market.transferMarket.bid}) : (' ' + #{market.transferMarket.bids}))">0 bids</span>
+        <span class="small js-leader" th:text="${c.leadingClub != null} ? ${c.leadingClub} + (${c.leadingClubId == myClubId} ? (' ' + #{market.transferMarket.you}) : '') : #{market.transferMarket.noBidsYet}">-</span></div>
+      <div class="price-row"><span th:text="#{market.transferMarket.endsIn}">Ends in</span><span class="countdown" th:data-end="${c.endTime}">-</span></div>
+    </div>
+    <div class="player-actions"><a class="btn btn-primary btn-block js-enter" th:href="@{/market/auction-room/{id}(id=${c.listingId})}" th:text="#{market.transferMarket.enterAuctionRoom}">Enter auction room</a></div>
+  </article>
+</div>
+<div class="alert alert-info" th:if="${#lists.isEmpty(cards)}" th:text="#{market.transferMarket.noOpenAuctionsWith}">No open auctions with this filter.</div>
+
+<section class="panel" id="listPlayer" sec:authorize="hasRole('DIRECTOR')">
+  <div class="panel-header"><h2 th:text="#{market.transferMarket.listAPlayer}">List a player</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:unless="${window.open}" th:text="#{market.transferMarket.playersCanOnlyBe}">Players can only be listed while a transfer window is open.</p>
+    <p class="muted" th:if="${window.open and #lists.isEmpty(listable)}" th:text="#{market.transferMarket.noPlayerCanBe}">No player can be listed: only ACTIVE players with an active contract who are not already on the market or in a transfer.</p>
+    <form th:if="${window.open and !#lists.isEmpty(listable)}" th:action="@{/market/listings}" th:object="${listingForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="playerId" th:text="#{common.player}">Player</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="p : ${listable}" th:value="${p.id}" th:text="${p.firstName} + ' ' + ${p.lastName} + ' (' + ${@fmt.label(p.position)} + ')'">player</option></select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+        <div class="form-group"><label for="startingPrice" th:text="#{market.transferMarket.startingPriceEtb}">Starting price (ETB)</label>
+          <input type="number" th:field="*{startingPrice}" min="1" step="1000" required><span class="form-hint text-red" th:if="${#fields.hasErrors('startingPrice')}" th:errors="*{startingPrice}">error</span></div>
+        <div class="form-group"><label for="durationDays" th:text="#{market.transferMarket.durationDays}">Duration (days)</label>
+          <input type="number" th:field="*{durationDays}" min="1" th:max="${maxDays}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('durationDays')}" th:errors="*{durationDays}">error</span></div>
+        <div class="form-group"><label for="minIncrement" th:text="#{market.transferMarket.minimumIncrementEtb}">Minimum increment (ETB)</label>
+          <input type="number" th:field="*{minIncrement}" min="1" step="1000" th:placeholder="${defaultIncrement}">
+          <span class="form-hint" th:text="(#{market.transferMarket.empty} + ' ') + ${@fmt.money(defaultIncrement)}">default</span><span class="form-hint text-red" th:if="${#fields.hasErrors('minIncrement')}" th:errors="*{minIncrement}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{market.transferMarket.listPlayer}">List player</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+<script src="/js/vendor/stomp.umd.min.js" th:src="@{/js/vendor/stomp.umd.min.js}"></script>
+<script src="/js/market.js" th:src="@{/js/market.js}"></script>
+</body>
+</html>

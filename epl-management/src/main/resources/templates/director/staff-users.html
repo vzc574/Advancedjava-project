@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.staffUsers.staffUsers} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Staff & Users | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="User accounts of the club.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.staffUsers.staffUsers}">Staff &amp; Users</h1>
+    <p th:text="#{director.staffUsers.accountsOfYourClub}">Accounts of your club. You can create PLAYER and MANAGER accounts; new directors are created by the league.</p>
+  </div>
+  <a class="btn btn-primary" href="#newUser" th:text="#{director.staffUsers.newAccount}">New account</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<th:block th:replace="~{fragments/users :: tempPassword}"></th:block>
+
+<section class="panel">
+  <th:block th:replace="~{fragments/users :: table(${users}, '/director/staff-users', ${meId}, false)}"></th:block>
+</section>
+
+<section class="panel" id="newUser">
+  <div class="panel-header"><h2 th:text="#{director.staffUsers.newAccount}">New account</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/director/staff-users}" th:object="${userForm}" method="post" novalidate id="userForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fullName" th:text="#{common.fullName}">Full name</label>
+          <input type="text" th:field="*{fullName}" maxlength="120" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="username" th:text="#{common.username}">Username</label>
+          <input type="text" th:field="*{username}" maxlength="60" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="role" th:text="#{common.role}">Role</label>
+          <select th:field="*{role}">
+            <option th:each="r : ${roles}" th:value="${r}" th:text="${@fmt.label(r)}">Manager</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="playerId" th:text="#{director.staffUsers.playerOnlyForA}">Player (only for a PLAYER account)</label>
+          <select th:field="*{playerId}">
+            <option value="">-</option>
+            <option th:each="p : ${players}" th:value="${p.id}" th:text="${p.firstName + ' ' + p.lastName + ' (#' + (p.shirtNumber ?: '-') + ')'}">player</option>
+          </select>
+          <span class="form-hint" th:text="#{director.staffUsers.activePlayersOfThe}">Active players of the club who have no account yet.</span>
+        </div>
+        <div class="form-group">
+          <label for="email" th:text="#{director.staffUsers.eMailOptional}">E-mail (optional)</label>
+          <input type="email" th:field="*{email}" maxlength="120">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="phone" th:text="#{director.staffUsers.phoneOptional}">Phone (optional)</label>
+          <input type="text" th:field="*{phone}" maxlength="30">
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{director.staffUsers.createAccount}">Create account</button></div>
+      <p class="muted small" th:text="#{director.staffUsers.aTemporaryPasswordIs}">A temporary password is created and shown once. The user must change it at the first login.</p>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

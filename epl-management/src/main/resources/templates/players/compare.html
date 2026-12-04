@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{players.compareTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <meta name="description" th:content="#{players.compareIntro(${c.currentSeason})}" content="">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{players.compareTitle}">Compare players</h1><p th:text="#{players.compareIntro(${c.currentSeason})}">intro</p></div>
+</div>
+
+<form method="get" th:action="@{/players/compare}" class="panel" id="comparePicker">
+  <div class="panel-body form-grid">
+    <div class="form-group"><label for="pickerSearch" th:text="#{players.compareSearch}">Search</label>
+      <input type="search" id="pickerSearch" data-filter-selects="#a,#b" maxlength="60" th:placeholder="#{players.filter.namePlaceholder}"></div>
+    <div class="form-group"><label for="a" th:text="#{players.playerA}">Player A</label>
+      <select id="a" name="a" required><option value="" th:text="#{players.choose}">Choose</option>
+        <option th:each="o : ${c.choices}" th:value="${o.id}" th:text="${o.name()} + ' (' + ${o.clubName} + ')'" th:selected="${c.a != null and c.a.card.id == o.id}">P</option></select></div>
+    <div class="form-group"><label for="b" th:text="#{players.playerB}">Player B</label>
+      <select id="b" name="b" required><option value="" th:text="#{players.choose}">Choose</option>
+        <option th:each="o : ${c.choices}" th:value="${o.id}" th:text="${o.name()} + ' (' + ${o.clubName} + ')'" th:selected="${c.b != null and c.b.card.id == o.id}">P</option></select></div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{players.compare}">Compare</button></div>
+  </div>
+</form>
+
+<th:block th:if="${c.a != null and c.b != null}">
+  <div class="compare-cards">
+    <div class="compare-side" th:if="${c.a != null}">
+      <th:block th:replace="~{fragments/player-card :: card(${c.a.card})}"></th:block>
+      <div class="compare-form" th:unless="${#lists.isEmpty(c.a.form)}">
+        <svg th:replace="~{fragments/player-card :: form(${c.a.form})}"></svg></div>
+    </div>
+    <div class="compare-side" th:if="${c.b != null}">
+      <th:block th:replace="~{fragments/player-card :: card(${c.b.card})}"></th:block>
+      <div class="compare-form" th:unless="${#lists.isEmpty(c.b.form)}">
+        <svg th:replace="~{fragments/player-card :: form(${c.b.form})}"></svg></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <section class="panel" id="compareSeason">
+      <div class="panel-header"><h2 th:text="#{players.seasonTitle(${c.currentSeason})}">Season</h2></div>
+      <div class="panel-body flush table-wrap"><table class="data-table compare-table">
+        <thead><tr><th></th><th class="num" th:text="${c.a.card.lastName}">A</th><th class="num" th:text="${c.b.card.lastName}">B</th></tr></thead>
+        <tbody><tr th:each="r : ${c.seasonRows}"><th th:text="#{${r.labelKey}}">row</th>
+          <td class="num" th:classappend="${r.better == 1} ? 'better'" th:text="${r.a}">0</td>
+          <td class="num" th:classappend="${r.better == 2} ? 'better'" th:text="${r.b}">0</td></tr></tbody></table></div>
+    </section>
+    <section class="panel" id="compareCareer">
+      <div class="panel-header"><h2 th:text="#{players.tab.career}">Career</h2></div>
+      <div class="panel-body flush table-wrap"><table class="data-table compare-table">
+        <thead><tr><th></th><th class="num" th:text="${c.a.card.lastName}">A</th><th class="num" th:text="${c.b.card.lastName}">B</th></tr></thead>
+        <tbody><tr th:each="r : ${c.careerRows}"><th th:text="#{${r.labelKey}}">row</th>
+          <td class="num" th:classappend="${r.better == 1} ? 'better'" th:text="${r.a}">0</td>
+          <td class="num" th:classappend="${r.better == 2} ? 'better'" th:text="${r.b}">0</td></tr></tbody></table></div>
+    </section>
+  </div>
+  <p class="muted small" th:text="#{players.compareNote}">note</p>
+</th:block>
+<div class="panel" th:unless="${c.a != null and c.b != null}"><div class="panel-body"><p class="empty-state" th:text="#{players.compareChoose}">Choose two players.</p></div></div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+<script src="/js/players.js" th:src="@{/js/players.js}"></script>
+</body>
+</html>

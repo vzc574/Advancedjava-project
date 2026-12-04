@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{player.playerDashboard.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">My Dashboard | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Your club, next match, contract, wages and season statistics.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="(#{player.playerDashboard.welcome} + ' ') + ${d.profile.fullName}">Welcome</h1>
+    <p th:text="(${d.profile.clubName} ?: #{player.playerDashboard.noClub}) + ' - ' + #{common.season} + ' ' + ${d.stats.season}">Club - season</p>
+  </div>
+  <a class="btn btn-outline btn-sm" id="myPublicProfile" th:if="${publicProfile}" th:href="@{/players/{id}(id=${myCard.id})}"
+     th:text="#{players.viewMyProfile}">View my public profile</a>
+</div>
+
+<section class="panel my-rating" id="myRatingCard" th:if="${myCard != null}">
+  <div class="panel-body my-rating-body">
+    <span class="rating-badge large" th:classappend="${myCard.tierClass()}" th:text="${myCard.overall != null} ? ${myCard.overall} : '-'">7.4</span>
+    <div>
+      <div class="stat-label" th:text="#{players.myOverall}">My overall rating</div>
+      <div class="pcard-tier" th:text="${myCard.tier != null} ? #{'players.tier.' + ${myCard.tier}} : #{players.notEnoughMatches}">Gold</div>
+      <div class="muted small" th:text="#{players.overallHint}">hint</div>
+    </div>
+  </div>
+</section>
+
+<div class="alert alert-danger" th:if="${d.monthsUnpaid >= 2}">
+  <strong><th:block th:text="#{player.playerDashboard.unpaidWages}">Unpaid wages:</th:block> <span th:text="${@fmt.money(d.amountOwed)}">ETB 0</span></strong> <th:block th:text="#{player.playerDashboard.for}">for</th:block>
+  <span th:text="${d.monthsUnpaid}">2</span> <th:block th:text="#{player.playerDashboard.months}">months.</th:block> <a th:href="@{/player/complaint}" th:text="#{player.playerDashboard.reportThisToThe}">Report this to the league</a>.
+</div>
+
+<div class="cards">
+  <a class="stat-card stat-link stat-yellow" th:href="@{/player/transfer-offers}" th:if="${d.pendingOffers > 0}">
+    <div class="stat-label" th:text="#{player.playerDashboard.transferOffers}">Transfer offers</div><div class="stat-value" th:text="${d.pendingOffers}">0</div>
+    <div class="stat-note" th:text="#{player.playerDashboard.waitingForYourAnswer}">waiting for your answer</div></a>
+  <a class="stat-card stat-link" th:href="@{/player/payments}"
+     th:classappend="${d.amountOwed.signum() > 0} ? 'stat-red' : 'stat-grey'">
+    <div class="stat-label" th:text="#{player.playerDashboard.wagesOwedToYou}">Wages owed to you</div>
+    <div class="stat-value" th:text="${@fmt.money(d.amountOwed)}">ETB 0</div>
+    <div class="stat-note" th:text="${d.monthsUnpaid} + (' ' + #{player.playerDashboard.monthSNotFully})">0 months</div>
+  </a>
+  <div class="stat-card" th:classappend="${d.contract != null and d.contract.endingSoon()} ? 'stat-red' : 'stat-blue'">
+    <div class="stat-label" th:text="#{player.playerDashboard.contractEnds}">Contract ends</div>
+    <div class="stat-value" th:text="${d.contract != null} ? ${@fmt.date(d.contract.endDate)} : '-'">-</div>
+    <div class="stat-note" th:text="${d.contract != null} ? ${d.contract.daysLeft + (' ' + #messages.msg('player.playerDashboard.daysLeft'))} : #{player.playerDashboard.noActiveContract}">days</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label" th:text="#{player.playerDashboard.appearances}">Appearances</div>
+    <div class="stat-value" th:text="${d.stats.appearances}">0</div>
+    <div class="stat-note" th:text="${d.stats.minutes} + (' ' + #{player.playerDashboard.minutes})">0 minutes</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label" th:text="#{player.playerDashboard.goalsAssists}">Goals / assists</div>
+    <div class="stat-value" th:text="${d.stats.goals} + ' / ' + ${d.stats.assists}">0 / 0</div>
+    <div class="stat-note" th:text="#{player.playerDashboard.thisSeason}">this season</div>
+  </div>
+  <div class="stat-card stat-blue">
+    <div class="stat-label" th:text="#{player.playerDashboard.averageRating}">Average rating</div>
+    <div class="stat-value" th:text="${d.stats.averageRating} ?: '-'">-</div>
+    <div class="stat-note" th:text="(#{player.playerDashboard.form} + ' ') + (${d.stats.formRating} ?: '-') + (' ' + #{player.playerDashboard.last} + ' ') + ${d.stats.formMatches} + ')'">form</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{player.playerDashboard.myProfile}">My profile</h2></div>
+    <div class="panel-body profile-box">
+      <div class="profile-photo">
+        <img th:if="${d.profile.photoUrl}" th:src="@{${d.profile.photoUrl}}" th:alt="#{player.playerDashboard.playerPhoto}">
+        <span th:unless="${d.profile.photoUrl}" th:text="${@fmt.initials(d.profile.fullName)}">AT</span>
+      </div>
+      <dl class="info-list">
+        <dt th:text="#{common.name}">Name</dt><dd th:text="${d.profile.fullName}">name</dd>
+        <dt th:text="#{common.club}">Club</dt><dd th:text="${d.profile.clubName} ?: '-'">club</dd>
+        <dt th:text="#{common.position}">Position</dt><dd th:text="${d.profile.position}">FWD</dd>
+        <dt th:text="#{player.playerDashboard.shirtNumber}">Shirt number</dt><dd th:text="${d.profile.shirtNumber} ?: '-'">9</dd>
+        <dt th:text="#{common.status}">Status</dt>
+        <dd><span class="badge" th:classappend="${@fmt.badge(d.profile.status)}" th:text="${@fmt.label(d.profile.status)}">Active</span></dd>
+        <th:block th:if="${d.profile.status.name() == 'INJURED'}">
+          <dt th:text="#{player.playerDashboard.injury}">Injury</dt><dd th:text="${d.profile.injuryDescription} ?: #{player.playerDashboard.notDescribed}">injury</dd>
+          <dt th:text="#{player.playerDashboard.expectedReturn}">Expected return</dt><dd th:text="${@fmt.date(d.profile.expectedReturnDate)}">date</dd>
+        </th:block>
+        <th:block th:if="${d.profile.status.name() == 'SUSPENDED'}">
+          <dt th:text="#{player.playerDashboard.suspension}">Suspension</dt><dd th:text="(${d.profile.suspensionMatchesLeft} ?: 0) + (' ' + #{player.playerDashboard.matchEsLeft})">1 match left</dd>
+        </th:block>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{player.playerDashboard.nextMatch}">Next match</h2><a th:href="@{/fixtures}" th:text="#{player.playerDashboard.allFixtures}">All fixtures</a></div>
+    <div class="panel-body">
+      <div class="next-match" th:if="${d.nextMatch}">
+        <div class="muted" th:text="(#{common.week} + ' ') + ${d.nextMatch.week}">Week 3</div>
+        <div class="teams" th:text="(${d.nextMatch.home} ? (#{common.vs} + ' ') : (#{player.playerDashboard.at} + ' ')) + ${d.nextMatch.opponentName}">vs Club</div>
+        <div th:text="${@fmt.dateTime(d.nextMatch.matchDate)}">date</div>
+        <div class="muted" th:text="${d.nextMatch.stadiumName} ?: #{player.playerDashboard.stadiumNotSet}">stadium</div>
+        <div class="mt"><span class="badge badge-blue" th:text="${d.nextMatch.home} ? #{player.playerDashboard.home} : #{player.playerDashboard.away}">Home</span></div>
+      </div>
+      <p class="empty-state" th:unless="${d.nextMatch}" th:text="#{player.playerDashboard.noUpcomingMatches}">No upcoming matches.</p>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="(#{common.season} + ' ') + ${d.stats.season}">Season</h2></div>
+    <div class="panel-body">
+      <dl class="info-list">
+        <dt th:text="#{player.playerDashboard.appearances}">Appearances</dt><dd th:text="${d.stats.appearances}">0</dd>
+        <dt th:text="#{player.playerDashboard.minutes2}">Minutes</dt><dd th:text="${d.stats.minutes}">0</dd>
+        <dt th:text="#{common.goals}">Goals</dt><dd th:text="${d.stats.goals}">0</dd>
+        <dt th:text="#{common.assists}">Assists</dt><dd th:text="${d.stats.assists}">0</dd>
+        <dt th:text="#{player.playerDashboard.yellowRedCards}">Yellow / red cards</dt><dd th:text="${d.stats.yellowCards} + ' / ' + ${d.stats.redCards}">0 / 0</dd>
+        <dt th:text="#{player.playerDashboard.averageRating}">Average rating</dt><dd th:text="${d.stats.averageRating} ?: '-'">-</dd>
+        <dt th:text="#{player.playerDashboard.formLast10}">Form (last 10)</dt><dd th:text="${d.stats.formRating} ?: '-'">-</dd>
+        <dt th:text="#{player.playerDashboard.awards}">Awards</dt><dd th:text="${d.stats.awards}">0</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{player.playerDashboard.recentWagePayments}">Recent wage payments</h2><a th:href="@{/player/payments}" th:text="#{player.playerDashboard.allPayments}">All payments</a></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(d.lastPayments)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.month}">Month</th><th class="num" th:text="#{common.due}">Due</th><th class="num" th:text="#{common.paid}">Paid</th><th th:text="#{common.status}">Status</th></tr></thead>
+        <tbody>
+          <tr th:each="w : ${d.lastPayments}">
+            <td th:text="${@fmt.month(w.month)}">month</td>
+            <td class="num" th:text="${@fmt.money(w.amountDue)}">ETB 0</td>
+            <td class="num" th:text="${@fmt.money(w.amountPaid)}">ETB 0</td>
+            <td><span class="badge" th:classappend="${@fmt.badge(w.status)}" th:text="${@fmt.label(w.status)}">Paid</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(d.lastPayments)}"><p class="empty-state" th:text="#{player.playerDashboard.noWagePaymentsRecorded}">No wage payments recorded yet.</p></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{player.playerDashboard.myLatestComplaint}">My latest complaint</h2><a th:href="@{/player/complaint}" th:text="#{player.playerDashboard.complaints}">Complaints</a></div>
+  <div class="panel-body">
+    <dl class="info-list" th:if="${d.latestComplaint}">
+      <dt th:text="#{player.playerDashboard.sent}">Sent</dt><dd th:text="${@fmt.dateTime(d.latestComplaint.createdAt)}">date</dd>
+      <dt th:text="#{common.subject}">Subject</dt><dd th:text="${d.latestComplaint.subject}">subject</dd>
+      <dt th:text="#{common.status}">Status</dt><dd><span class="badge" th:classappend="${@fmt.badge(d.latestComplaint.status)}"
+                               th:text="${@fmt.label(d.latestComplaint.status)}">Open</span></dd>
+      <dt th:text="#{player.playerDashboard.leagueNote}">League note</dt><dd th:text="${d.latestComplaint.resolutionNote} ?: '-'">-</dd>
+    </dl>
+    <p class="empty-state" th:unless="${d.latestComplaint}" th:text="#{player.playerDashboard.youHaveNotSent}">You have not sent any complaint.</p>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

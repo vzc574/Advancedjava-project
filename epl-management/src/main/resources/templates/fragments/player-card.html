@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Stage 13: a public player card and the rating badge.
+    <th:block th:replace="~{fragments/player-card :: card(${c})}"></th:block>
+    <span th:replace="~{fragments/player-card :: badge(${c})}"></span>
+-->
+<a th:fragment="card(c)" class="pcard" th:href="@{/players/{id}(id=${c.id})}" th:id="'pcard-' + ${c.id}">
+  <div class="pcard-top">
+    <img class="pcard-photo" th:src="@{${c.photo()}}" src="/images/players/mid.svg" alt="" loading="lazy">
+    <span class="rating-badge" th:classappend="${c.tierClass()}" th:text="${c.overall != null} ? ${c.overall} : '-'"
+          th:title="${c.tier != null} ? #{'players.tier.' + ${c.tier}} : #{players.notEnoughMatches}">7.4</span>
+    <span class="pcard-shirt" th:if="${c.shirtNumber != null}" th:text="${c.shirtNumber}">9</span>
+  </div>
+  <div class="pcard-body">
+    <div class="pcard-name" th:text="${c.name()}">Player name</div>
+    <div class="pcard-meta">
+      <span class="badge badge-grey" th:text="#{'enum.Position.' + ${c.position}}">FWD</span>
+      <img th:if="${c.clubLogo != null}" th:src="@{${c.clubLogo}}" class="club-logo small" alt="">
+      <span th:unless="${c.clubLogo != null}" class="club-logo small initials" th:text="${@fmt.initials(c.clubName)}">SG</span>
+      <span th:text="${c.clubName}">Club</span>
+    </div>
+    <div class="pcard-tier" th:text="${c.tier != null} ? #{'players.tier.' + ${c.tier}} : #{players.notEnoughMatches}">Gold</div>
+    <dl class="pcard-stats">
+      <div><dt th:text="#{players.stat.appsShort}">Apps</dt><dd th:text="${c.appearances}">0</dd></div>
+      <div th:unless="${c.goalkeeper()}"><dt th:text="#{players.stat.goalsShort}">Goals</dt><dd th:text="${c.goals}">0</dd></div>
+      <div th:unless="${c.goalkeeper()}"><dt th:text="#{players.stat.assistsShort}">Assists</dt><dd th:text="${c.assists}">0</dd></div>
+      <div th:if="${c.goalkeeper()}"><dt th:text="#{players.stat.cleanSheetsShort}">CS</dt><dd th:text="${c.cleanSheets}">0</dd></div>
+      <div th:if="${c.goalkeeper()}"><dt th:text="#{players.stat.savesShort}">Saves</dt><dd th:text="${c.saves}">0</dd></div>
+      <div><dt th:text="#{players.stat.ratingShort}">Rating</dt><dd th:text="${c.seasonRating != null} ? ${#numbers.formatDecimal(c.seasonRating, 1, 2)} : '-'">-</dd></div>
+    </dl>
+  </div>
+</a>
+
+<span th:fragment="badge(c)" class="rating-badge small" th:classappend="${c.tierClass()}"
+      th:text="${c.overall != null} ? ${c.overall} : '-'"
+      th:title="${c.tier != null} ? #{'players.tier.' + ${c.tier}} : #{players.notEnoughMatches}">7.4</span>
+
+<!-- the form chart: last 10 rated matches, oldest left (inline SVG, no JavaScript) -->
+<svg th:fragment="form(bars)" class="form-chart" viewBox="0 0 400 160" role="img" th:aria-label="#{players.form.title}">
+  <line x1="0" x2="400" y1="134" y2="134" class="form-axis"/>
+  <g th:each="b : ${bars}" transform="translate(0,14)">
+    <rect th:attr="x=${b.x},y=${b.y},height=${b.height}" width="30" th:class="${b.colour}">
+      <title th:text="${b.opponent} + ' - ' + ${@fmt.date(b.matchDate.toLocalDate())} + ': ' + ${b.rating}">rating</title>
+    </rect>
+    <text th:attr="x=${b.centre()},y=${b.y - 3}" text-anchor="middle" class="form-value" th:text="${#numbers.formatDecimal(b.rating, 1, 1)}">7.0</text>
+    <text th:attr="x=${b.centre()}" y="136" text-anchor="middle" class="form-label" th:text="${b.opponentShort()}">OPP</text>
+  </g>
+</svg>
+</body>
+</html>

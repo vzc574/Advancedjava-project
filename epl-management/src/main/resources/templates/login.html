@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{page.login.login} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Login | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body class="page-login">
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">
+      <img th:if="${site?.logoUrl != null}" th:src="@{${site.logoUrl}}" class="login-logo" th:alt="${site.leagueName}" alt="">
+      <span th:unless="${site?.logoUrl != null}" class="brand-flag large"></span>
+      <span class="login-league" th:text="${site?.leagueName} ?: #{page.index.ethiopianPremierLeague}">Ethiopian Premier League</span>
+    </div>
+    <h1 th:text="#{page.login.signIn}">Sign in</h1>
+    <p class="muted" th:text="#{page.login.useYourEplManager}">Use your EPL Manager account. You will be sent to the dashboard for your role.</p>
+
+    <!-- messages: /login?error, ?blocked, ?logout, ?expired (set by Spring Security and the handlers) -->
+    <div class="alert alert-danger" th:if="${param.error}" th:text="#{page.login.wrongUsernameOrPassword}">Wrong username or password.</div>
+    <div class="alert alert-danger" th:if="${param.blocked}">
+      <th:block th:text="#{page.login.tooManyFailedLogins}">Too many failed logins. This account is blocked for</th:block>
+      <strong th:text="${blockedMinutes} + (' ' + #{page.login.minuteS})">15 minute(s)</strong><th:block th:text="#{page.login.pleaseTryAgainLater}">. Please try again later.</th:block>
+    </div>
+    <div class="alert alert-success" th:if="${param.logout}" th:text="#{page.login.youHaveBeenLogged}">You have been logged out.</div>
+    <div class="alert alert-warning" th:if="${param.expired}" th:text="#{page.login.yourSessionWasClosed}">
+      Your session was closed because this account logged in somewhere else.
+    </div>
+
+    <!-- POST /login is checked by Spring Security (BCrypt). th:action adds the CSRF token. -->
+    <form id="loginForm" th:action="@{/login}" method="post">
+      <div class="form-group">
+        <label for="username" th:text="#{common.username}">Username</label>
+        <input type="text" id="username" name="username" th:value="${lastUsername}"
+               autocomplete="username" maxlength="60" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password" th:text="#{page.login.password}">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" th:text="#{page.login.login}">Login</button>
+    </form>
+
+    <!-- demo accounts: shown only while epl.show-demo-accounts=true (application.properties) -->
+    <div class="demo-users" th:if="${showDemoAccounts}">
+      <p><strong th:text="#{page.login.demoAccounts}">Demo accounts</strong> <th:block th:text="#{page.login.password2}">(password</th:block> <code>1234</code><th:block th:text="#{page.login.clickANameTo}">) - click a name to fill the form:</th:block></p>
+      <table>
+        <tbody id="demoUsers">
+          <tr><td><a href="#" data-username="player1" th:text="#{page.login.player1}">player1</a></td><td th:text="#{page.login.abelTesfaye}">Abel Tesfaye</td><td class="muted" th:text="#{page.login.player}">player</td></tr>
+          <tr><td><a href="#" data-username="manager1" th:text="#{page.login.manager1}">manager1</a></td><td th:text="#{page.login.teamManager}">Team Manager</td><td class="muted" th:text="#{page.login.manager}">manager</td></tr>
+          <tr><td><a href="#" data-username="director1" th:text="#{page.login.director1}">director1</a></td><td th:text="#{page.login.clubDirector}">Club Director</td><td class="muted" th:text="#{page.login.director}">director</td></tr>
+          <tr><td><a href="#" data-username="admin" th:text="#{page.login.admin}">admin</a></td><td th:text="#{page.login.leagueAdministrator}">League Administrator</td><td class="muted" th:text="#{page.login.admin}">admin</td></tr>
+          <tr><td><a href="#" data-username="gov" th:text="#{page.login.gov}">gov</a></td><td th:text="#{page.login.ministryAuditor}">Ministry Auditor</td><td class="muted" th:text="#{page.login.government}">government</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

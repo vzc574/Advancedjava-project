@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.fixturesManage.fixturesResults} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Fixtures & Results | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Generate the season, schedule fixtures and enter results.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.fixturesManage.fixturesResults}">Fixtures &amp; Results</h1>
+    <p th:text="#{admin.fixturesManage.generateASeasonRound}">Generate a season (round robin, preview first), add, reschedule or postpone fixtures, and enter results.</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-outline" href="#generate" th:text="#{admin.fixturesManage.generateSeason}">Generate season</a>
+    <a class="btn btn-primary" href="#newFixture" th:text="#{admin.fixturesManage.newFixture}">New fixture</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="previewPanel" th:if="${preview != null}">
+  <div class="panel-header"><h2 th:text="(#{admin.fixturesManage.previewSeason} + ' ') + ${preview.season}">Preview</h2>
+    <span class="muted small" th:text="${#lists.size(preview.matches)} + (' ' + #{admin.fixturesManage.matchesIn} + ' ') + ${preview.weeks} + (' ' + #{admin.fixturesManage.weeks})">240 matches</span></div>
+  <div class="panel-body">
+    <p class="muted" th:text="#{admin.fixturesManage.nothingIsSavedYet}">Nothing is saved yet. Check the plan, then save it. A season can be generated only once.</p>
+    <div class="alert alert-warning" th:if="${!#lists.isEmpty(preview.conflicts)}">
+      <strong th:text="${#lists.size(preview.conflicts)} + (' ' + #{admin.fixturesManage.stadiumConflictSSame})">conflicts</strong>
+      <ul><li th:each="c : ${preview.conflicts}" th:text="${c}">conflict</li></ul>
+      <th:block th:text="#{admin.fixturesManage.youCanSaveAnd}">You can save and reschedule them afterwards.</th:block>
+    </div>
+    <div class="alert alert-success" th:if="${#lists.isEmpty(preview.conflicts)}" th:text="#{admin.fixturesManage.noStadiumConflicts}">No stadium conflicts.</div>
+    <form th:action="@{/admin/fixtures/generate}" th:object="${generateForm}" method="post" class="mb">
+      <input type="hidden" th:field="*{season}"><input type="hidden" th:field="*{firstMatchDate}">
+      <input type="hidden" th:field="*{daysBetweenWeeks}"><input type="hidden" th:field="*{kickOffTimes}">
+      <input type="hidden" name="clubIds" th:each="c : *{clubIds}" th:value="${c}">
+      <button type="submit" class="btn btn-primary" id="saveSeason" th:text="(#{common.save} + ' ') + ${#lists.size(preview.matches)} + (' ' + #{admin.fixturesManage.fixtures})">Save</button>
+      <a class="btn btn-outline" th:href="@{/admin/fixtures}" th:text="#{admin.fixturesManage.discard}">Discard</a>
+    </form>
+    <details th:each="w : ${preview.byWeek}" class="mb">
+      <summary><strong th:text="(#{common.week} + ' ') + ${w.key}">Week 1</strong>
+        <span class="muted small" th:if="${preview.restingByWeek[w.key] != null}" th:text="(' ' + #{admin.fixturesManage.resting} + ' ') + ${preview.restingByWeek[w.key]}"></span></summary>
+      <table class="data-table">
+        <thead><tr><th th:text="#{admin.fixturesManage.kickOff}">Kick-off</th><th th:text="#{admin.fixturesManage.home}">Home</th><th th:text="#{admin.fixturesManage.away}">Away</th><th th:text="#{admin.fixturesManage.stadium}">Stadium</th></tr></thead>
+        <tbody>
+          <tr th:each="m : ${w.value}" th:classappend="${m.conflict} ? 'row-warning' : ''">
+            <td th:text="${@fmt.dateTime(m.kickOff)}">date</td>
+            <td th:text="${m.home.name}">home</td>
+            <td th:text="${m.away.name}">away</td>
+            <td><span th:text="${m.stadium != null} ? ${m.stadium.name} : #{admin.fixturesManage.noStadium}">stadium</span>
+              <span th:if="${m.conflict}" class="badge badge-yellow" th:text="#{admin.fixturesManage.conflict}">Conflict</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-body">
+    <form method="get" th:action="@{/admin/fixtures}" class="toolbar" id="fixtureFilter">
+      <div class="form-group"><label for="fSeason" th:text="#{common.season}">Season</label>
+        <select id="fSeason" name="season"><option value="" th:text="#{admin.fixturesManage.allSeasons}">All seasons</option>
+          <option th:each="s : ${seasons}" th:value="${s}" th:text="${s}" th:selected="${s == fSeason}">2026/27</option></select></div>
+      <div class="form-group"><label for="fWeek" th:text="#{common.week}">Week</label>
+        <input type="number" id="fWeek" name="week" min="1" max="60" th:value="${fWeek}" class="small-input"></div>
+      <div class="form-group"><label for="fClub" th:text="#{common.club}">Club</label>
+        <select id="fClub" name="club"><option value="" th:text="#{common.allClubs}">All clubs</option>
+          <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fClub}">club</option></select></div>
+      <div class="form-group"><label for="fStatus" th:text="#{common.status}">Status</label>
+        <select id="fStatus" name="status"><option value="" th:text="#{common.all}">All</option>
+          <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == fStatus}">PLAYED</option></select></div>
+      <div class="form-group action-cell"><button type="submit" class="btn btn-outline" th:text="#{common.filter}">Filter</button>
+        <a class="btn btn-outline" th:href="@{/admin/fixtures(status='SCHEDULED')}" th:text="#{admin.fixturesManage.enterResults}">Enter results</a>
+        <a class="btn btn-outline" th:href="@{/admin/fixtures}" th:text="#{common.clear}">Clear</a></div>
+    </form>
+  </div>
+</section>
+
+<div class="alert alert-warning" id="conflicts" th:if="${!#lists.isEmpty(conflicts)}">
+  <strong th:text="#{admin.fixturesManage.stadiumConflictsSameStadium}">Stadium conflicts (same stadium, same day):</strong>
+  <ul><li th:each="c : ${conflicts}"
+          th:text="${c.first.stadium.name} + ', ' + ${@fmt.date(c.first.matchDate.toLocalDate())} + ': ' + ${c.first.homeClub.name} + ' - ' + ${c.first.awayClub.name} + ' (#' + ${c.first.id} + (#{admin.fixturesManage.and} + ' ') + ${c.second.homeClub.name} + ' - ' + ${c.second.awayClub.name} + ' (#' + ${c.second.id} + ')'">conflict</li></ul>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{admin.fixturesManage.fixtures2}">Fixtures</h2><span class="muted small" th:text="${#lists.size(fixtures)} + (' ' + #{admin.fixturesManage.fixtures})">0</span></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="fixturesTable">
+      <thead><tr><th>#</th><th th:text="#{common.season}">Season</th><th th:text="#{common.week}">Week</th><th th:text="#{common.date}">Date</th><th th:text="#{admin.fixturesManage.home}">Home</th><th th:text="#{admin.fixturesManage.score}">Score</th><th th:text="#{admin.fixturesManage.away}">Away</th><th th:text="#{admin.fixturesManage.stadium}">Stadium</th><th th:text="#{common.status}">Status</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="f : ${fixtures}" th:classappend="${f.status.name() == 'POSTPONED'} ? 'row-muted' : ''">
+          <td th:text="${f.id}">1</td>
+          <td th:text="${f.season}">2026/27</td>
+          <td th:text="${f.week}">1</td>
+          <td th:text="${@fmt.dateTime(f.matchDate)}">date</td>
+          <td th:text="${f.homeClub.name}">home</td>
+          <td><strong th:if="${f.status.name() == 'PLAYED'}" th:text="${f.homeScore} + ' - ' + ${f.awayScore}">2 - 1</strong>
+            <span th:unless="${f.status.name() == 'PLAYED'}" class="muted" th:text="#{common.vs}">vs</span></td>
+          <td th:text="${f.awayClub.name}">away</td>
+          <td th:text="${f.stadium != null} ? ${f.stadium.name} : '-'">stadium</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(f.status)}" th:text="${@fmt.label(f.status)}">Pending</span>
+            <div class="muted small" th:if="${f.scheduleNote}" th:text="${f.scheduleNote}">note</div></td>
+          <td class="action-cell">
+            <a th:if="${f.status.name() == 'PLAYED'}" class="btn btn-sm btn-outline" th:href="@{/admin/match-sheet/{id}(id=${f.id})}" th:text="#{admin.fixturesManage.matchSheet}">Match sheet</a>
+            <a th:if="${f.status.name() == 'SCHEDULED' and !f.matchDate.isAfter(now)}" class="btn btn-sm btn-primary"
+               th:href="@{/admin/match-sheet/{id}(id=${f.id})}" th:text="#{admin.fixturesManage.enterResult}">Enter result</a>
+            <details class="inline-details" th:if="${f.status.name() != 'PLAYED'}">
+              <summary class="btn btn-sm btn-outline" th:text="#{admin.fixturesManage.reschedule}">Reschedule</summary>
+              <form class="details-form" th:action="@{/admin/fixtures/{id}/reschedule(id=${f.id})}" method="post">
+                <input type="date" name="date" required th:value="${f.matchDate.toLocalDate()}">
+                <input type="time" name="time" required th:value="${#temporals.format(f.matchDate, 'HH:mm')}">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{common.reason}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.fixturesManage.move}">Move</button>
+              </form>
+            </details>
+            <details class="inline-details" th:if="${f.status.name() == 'SCHEDULED'}">
+              <summary class="btn btn-sm btn-warning" th:text="#{admin.fixturesManage.postpone}">Postpone</summary>
+              <form class="details-form" th:action="@{/admin/fixtures/{id}/postpone(id=${f.id})}" method="post">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{common.reason}">
+                <button type="submit" class="btn btn-sm btn-warning" th:text="#{admin.fixturesManage.postpone}">Postpone</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(fixtures)}"><td colspan="10" class="muted" th:text="#{admin.fixturesManage.noFixturesWithThis}">No fixtures with this filter.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+<section class="panel" id="generate">
+  <div class="panel-header"><h2 th:text="#{admin.fixturesManage.generateASeason}">Generate a season</h2></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="#{admin.fixturesManage.roundRobinCircleMethod}">Round robin (circle method): every club plays every other club twice, once at home. Stadium = the home club's stadium.</p>
+    <form th:action="@{/admin/fixtures/preview}" th:object="${generateForm}" method="get" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+          <input type="text" th:field="*{season}" pattern="\d{4}/\d{2}" placeholder="2027/28" required><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+        <div class="form-group"><label for="firstMatchDate" th:text="#{admin.fixturesManage.firstMatchDay}">First match day</label>
+          <input type="date" th:field="*{firstMatchDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('firstMatchDate')}" th:errors="*{firstMatchDate}">error</span></div>
+        <div class="form-group"><label for="daysBetweenWeeks" th:text="#{admin.fixturesManage.daysBetweenWeeks}">Days between weeks</label>
+          <input type="number" th:field="*{daysBetweenWeeks}" min="1" max="28" required><span class="form-hint text-red" th:if="${#fields.hasErrors('daysBetweenWeeks')}" th:errors="*{daysBetweenWeeks}">error</span></div>
+        <div class="form-group"><label for="kickOffTimes" th:text="#{admin.fixturesManage.kickOffTimesComma}">Kick-off times (comma separated)</label>
+          <input type="text" th:field="*{kickOffTimes}" placeholder="16:00,19:00" required><span class="form-hint text-red" th:if="${#fields.hasErrors('kickOffTimes')}" th:errors="*{kickOffTimes}">error</span></div>
+      </div>
+      <div class="form-group"><label th:text="#{common.clubs}">Clubs</label>
+        <div class="checkbox-list">
+          <label th:each="c : ${clubs}" class="checkbox-label"><input type="checkbox" th:field="*{clubIds}" th:value="${c.id}">
+            <span th:text="${c.name}">club</span></label>
+        </div><span class="form-hint text-red" th:if="${#fields.hasErrors('clubIds')}" th:errors="*{clubIds}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="previewSeason" th:text="#{admin.fixturesManage.preview}">Preview</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="newFixture">
+  <div class="panel-header"><h2 th:text="#{admin.fixturesManage.newFixture}">New fixture</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/fixtures}" th:object="${fixtureForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="season" th:text="#{common.season}">Season</label>
+          <input type="text" th:field="*{season}" pattern="\d{4}/\d{2}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+        <div class="form-group"><label for="week" th:text="#{common.week}">Week</label>
+          <input type="number" th:field="*{week}" min="1" max="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('week')}" th:errors="*{week}">error</span></div>
+        <div class="form-group"><label for="homeClubId" th:text="#{admin.fixturesManage.homeClub}">Home club</label>
+          <select th:field="*{homeClubId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">club</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('homeClubId')}" th:errors="*{homeClubId}">error</span></div>
+        <div class="form-group"><label for="awayClubId" th:text="#{admin.fixturesManage.awayClub}">Away club</label>
+          <select th:field="*{awayClubId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">club</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('awayClubId')}" th:errors="*{awayClubId}">error</span></div>
+        <div class="form-group"><label for="date" th:text="#{common.date}">Date</label>
+          <input type="date" th:field="*{date}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('date')}" th:errors="*{date}">error</span></div>
+        <div class="form-group"><label for="time" th:text="#{admin.fixturesManage.kickOff}">Kick-off</label>
+          <input type="time" th:field="*{time}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('time')}" th:errors="*{time}">error</span></div>
+        <div class="form-group"><label for="stadiumId" th:text="#{admin.fixturesManage.stadium}">Stadium</label>
+          <select th:field="*{stadiumId}"><option value="" th:text="#{admin.fixturesManage.homeClubSStadium}">Home club's stadium</option>
+            <option th:each="s : ${stadiums}" th:value="${s.id}" th:text="${s.name}">stadium</option></select><span class="form-hint text-red" th:if="${#fields.hasErrors('stadiumId')}" th:errors="*{stadiumId}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{admin.fixturesManage.createFixture}">Create fixture</button></div>
+    </form>
+  </div>
+</section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

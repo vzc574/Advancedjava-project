@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{admin.transferApprovals.transferApprovals} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Transfer Approvals | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="League approval of transfers and transfer windows.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{admin.transferApprovals.transferApprovals}">Transfer Approvals</h1>
+    <p th:text="#{admin.transferApprovals.everyTransferMustBe}">Every transfer must be approved by the league before the player can play</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/agents}" th:text="#{admin.transferApprovals.agents}">Agents</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="alert" th:classappend="${window.open} ? 'alert-success' : 'alert-warning'" id="windowBanner">
+  <strong th:text="${window.text()}">Window open until 31/01/2027</strong>
+  <span th:unless="${window.open}" th:text="#{common.listingsBidsAndLeague}"> - listings, bids and league approvals are not possible now.</span>
+</div>
+
+<div class="cards">
+  <div class="stat-card stat-yellow"><div class="stat-label" th:text="#{admin.transferApprovals.pending}">Pending</div><div class="stat-value" th:text="${#lists.size(pending)}">0</div>
+    <div class="stat-note" th:text="${@fmt.money(pendingFees)} + (' ' + #{admin.transferApprovals.inFees})">fees</div></div>
+  <div class="stat-card" th:classappend="${flagged > 0} ? 'stat-red' : 'stat-grey'"><div class="stat-label" th:text="#{admin.transferApprovals.withWarnings}">With warnings</div>
+    <div class="stat-value" th:text="${flagged}">0</div><div class="stat-note" th:text="#{admin.transferApprovals.checkCarefully}">Check carefully</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{admin.transferApprovals.approved}">Approved</div><div class="stat-value" th:text="${approvedCount}">0</div></div>
+  <div class="stat-card stat-grey"><div class="stat-label" th:text="#{admin.transferApprovals.rejected}">Rejected</div><div class="stat-value" th:text="${rejectedCount}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{admin.transferApprovals.pendingTransfers}">Pending transfers</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="transferTable">
+      <thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.from}">From</th><th th:text="#{common.to}">To</th><th class="num" th:text="#{common.fee}">Fee</th><th th:text="#{common.type}">Type</th><th th:text="#{common.agent}">Agent</th><th class="num" th:text="#{admin.transferApprovals.commission}">Commission</th>
+        <th th:text="#{admin.transferApprovals.terms}">Terms</th><th class="num" th:text="#{admin.transferApprovals.buyerSMoney}">Buyer's money</th><th th:text="#{admin.transferApprovals.warnings}">Warnings</th><th th:text="#{admin.transferApprovals.decision}">Decision</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${pending}" th:with="t=${p.transfer}" th:classappend="${#lists.isEmpty(p.warnings)} ? '' : 'row-warning'">
+          <td th:text="${t.id}">1</td>
+          <td><strong th:text="${t.player.firstName} + ' ' + ${t.player.lastName}">player</strong></td>
+          <td th:text="${t.fromClub != null} ? ${t.fromClub.name} : #{common.freeAgent}">club</td>
+          <td th:text="${t.toClub.name}">club</td>
+          <td class="num" th:classappend="${t.fee.signum() == 0} ? 'text-red' : ''" th:text="${@fmt.money(t.fee)}">0</td>
+          <td>
+            <span th:text="${p.auction()} ? #{admin.transferApprovals.auction} : #{admin.transferApprovals.direct}">Auction</span>
+            <details th:if="${p.auction()}" class="inline-details">
+              <summary class="small" th:text="#{admin.transferApprovals.bids} + ${#lists.size(p.bids)} + ')'">Bids</summary>
+              <ul class="bid-history compact">
+                <li th:each="b : ${p.bids}"><span th:text="${b.clubName}">club</span><strong th:text="${@fmt.money(b.amount)}">0</strong></li>
+              </ul>
+            </details>
+          </td>
+          <td><span th:text="${t.agent != null} ? ${t.agent.fullName} : '-'">agent</span>
+            <span th:if="${t.agent != null and t.agent.status.name() != 'REGISTERED'}" class="badge badge-red" th:text="${t.agent.status}">SUSPENDED</span></td>
+          <td class="num" th:text="${@fmt.money(t.agentCommission)}">0</td>
+          <td class="small"><span th:text="${@fmt.money(t.proposedMonthlyWage)} + '/' + #{lit.perMonth}">wage</span><br>
+            <span th:text="${@fmt.date(t.proposedStartDate)} + ' - ' + ${@fmt.date(t.proposedEndDate)}">dates</span>
+            <span th:if="${t.proposedReleaseClause != null}" th:text="(#{admin.transferApprovals.release} + ' ') + ${@fmt.money(t.proposedReleaseClause)}">clause</span></td>
+          <td class="num" th:text="${@fmt.money(p.buyerFunds.available)}">0</td>
+          <td><div class="small text-red" th:each="w : ${p.warnings}" th:text="'&#9888; ' + ${w}">warning</div>
+            <span th:if="${#lists.isEmpty(p.warnings)}" class="badge badge-green" th:text="#{admin.transferApprovals.ok}">OK</span></td>
+          <td>
+            <div class="action-cell">
+              <form th:if="${#lists.isEmpty(p.warnings)}" th:action="@{/admin/transfer-approvals/{id}/approve(id=${t.id})}" method="post"
+                    th:data-confirm="#{confirm.transfer.approve}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.transferApprovals.approve}">Approve</button></form>
+              <form th:unless="${#lists.isEmpty(p.warnings)}" th:action="@{/admin/transfer-approvals/{id}/approve(id=${t.id})}" method="post"
+                    th:data-confirm="#{confirm.transfer.approveWarnings}">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.transferApprovals.approve}">Approve</button></form>
+              <details class="inline-details">
+                <summary class="btn btn-sm btn-danger" th:text="#{common.reject}">Reject</summary>
+                <form th:action="@{/admin/transfer-approvals/{id}/reject(id=${t.id})}" method="post" class="details-form">
+                  <label th:for="'reason' + ${t.id}" th:text="#{common.reasonRequired}">Reason (required)</label>
+                  <input type="text" th:id="'reason' + ${t.id}" name="reason" minlength="5" maxlength="240" required>
+                  <button type="submit" class="btn btn-sm btn-danger" th:text="#{admin.transferApprovals.rejectTransfer}">Reject transfer</button>
+                </form>
+              </details>
+            </div>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(pending)}"><td colspan="12" class="empty" th:text="#{admin.transferApprovals.noTransfersWaitingFor}">No transfers waiting for approval.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="noAccount" th:unless="${#lists.isEmpty(noAccount)}">
+  <div class="panel-header"><h2 th:text="#{admin.transferApprovals.waitingForAPlayer}">Waiting for a player without an account</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th th:text="#{common.player}">Player</th><th th:text="#{common.from}">From</th><th th:text="#{common.to}">To</th><th class="num" th:text="#{common.fee}">Fee</th><th th:text="#{admin.transferApprovals.offer}">Offer</th><th th:text="#{admin.transferApprovals.recordThePlayerS}">Record the player's decision</th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${noAccount}">
+          <td th:text="${t.id}">1</td>
+          <td th:text="${t.player.firstName} + ' ' + ${t.player.lastName}">player</td>
+          <td th:text="${t.fromClub != null} ? ${t.fromClub.name} : #{common.freeAgent}">club</td>
+          <td th:text="${t.toClub.name}">club</td>
+          <td class="num" th:text="${@fmt.money(t.fee)}">0</td>
+          <td class="small" th:text="${t.hasTerms()} ? ${@fmt.money(t.proposedMonthlyWage)} + '/' + #{lit.perMonth} + ', ' + ${@fmt.date(t.proposedStartDate)} + ' - ' + ${@fmt.date(t.proposedEndDate)} : #{admin.transferApprovals.noOfferYet}">terms</td>
+          <td>
+            <form th:if="${t.hasTerms()}" th:action="@{/admin/transfer-approvals/{id}/player-decision(id=${t.id})}" method="post" class="details-form">
+              <select name="accept" required><option value="true" th:text="#{admin.transferApprovals.playerAccepts}">Player accepts</option><option value="false" th:text="#{admin.transferApprovals.playerRejects}">Player rejects</option></select>
+              <input type="text" name="note" minlength="5" maxlength="255" th:placeholder="#{admin.transferApprovals.howWasTheAnswer}" required>
+              <input type="text" name="reason" maxlength="255" th:placeholder="#{admin.transferApprovals.reasonIfRejected}">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{admin.transferApprovals.record}">Record</button>
+            </form>
+            <span th:unless="${t.hasTerms()}" class="muted small" th:text="#{admin.transferApprovals.theBuyingClubMust}">The buying club must enter the offer first.</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="windows">
+  <div class="panel-header"><h2 th:text="#{admin.transferApprovals.transferWindows}">Transfer windows</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{common.name}">Name</th><th th:text="#{common.from}">From</th><th th:text="#{admin.transferApprovals.untilEndOfDay}">Until (end of day)</th><th th:text="#{common.status}">Status</th></tr></thead>
+      <tbody>
+        <tr th:each="w : ${windows}">
+          <td th:text="${w.season}">2026/27</td><td th:text="${w.name}">name</td>
+          <td th:text="${@fmt.date(w.startDate)}">date</td><td th:text="${@fmt.date(w.endDate)}">date</td>
+          <td><span class="badge" th:classappend="${w.isOpenOn(today)} ? 'badge-green' : 'badge-grey'"
+                    th:text="${w.isOpenOn(today)} ? #{common.open} : #{admin.transferApprovals.closed}">Open</span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(windows)}"><td colspan="5" class="empty" th:text="#{admin.transferApprovals.noWindowsYet}">No windows yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body">
+    <form th:action="@{/admin/transfer-windows}" th:object="${windowForm}" method="post" class="form-grid" novalidate>
+      <div class="form-group"><label for="season" th:text="#{common.season}">Season</label><input type="text" th:field="*{season}" placeholder="2026/27" required><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+      <div class="form-group"><label for="name" th:text="#{common.name}">Name</label><input type="text" th:field="*{name}" maxlength="80" th:placeholder="#{admin.transferApprovals.summerWindow}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</span></div>
+      <div class="form-group"><label for="startDate" th:text="#{admin.transferApprovals.firstDay}">First day</label><input type="date" th:field="*{startDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">error</span></div>
+      <div class="form-group"><label for="endDate" th:text="#{admin.transferApprovals.lastDay}">Last day</label><input type="date" th:field="*{endDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">error</span></div>
+      <div class="form-actions full"><button type="submit" class="btn btn-primary" th:text="#{admin.transferApprovals.createWindow}">Create window</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

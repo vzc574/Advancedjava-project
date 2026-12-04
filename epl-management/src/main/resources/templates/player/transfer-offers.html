@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{player.transferOffers.transferOffers} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Transfer Offers | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Offers from clubs that want to sign you.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{player.transferOffers.transferOffers}">Transfer Offers</h1>
+    <p th:text="#{player.transferOffers.clubsThatWantTo}">Clubs that want to sign you. Nothing happens without your answer, and the league must approve the transfer.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<p class="empty-state" th:if="${#lists.isEmpty(offers)}" th:text="#{player.transferOffers.noTransferOffers}">No transfer offers.</p>
+
+<section class="panel" th:each="t : ${offers}" th:id="'offer' + ${t.id}">
+  <div class="panel-header">
+    <h2 th:text="${t.toClub.name}">club</h2>
+    <span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span>
+  </div>
+  <div class="panel-body">
+    <dl class="info-list">
+      <dt th:text="#{common.from}">From</dt><dd th:text="${t.fromClub != null} ? ${t.fromClub.name} : #{player.transferOffers.youAreAFree}">club</dd>
+      <dt th:text="#{player.transferOffers.transferFee}">Transfer fee</dt><dd th:text="${@fmt.money(t.fee)}">0</dd>
+      <dt th:text="#{common.monthlyWage}">Monthly wage</dt><dd th:text="${t.proposedMonthlyWage != null} ? ${@fmt.money(t.proposedMonthlyWage)} : #{player.transferOffers.notOfferedYet}">0</dd>
+      <dt th:text="#{player.transferOffers.contract}">Contract</dt><dd th:text="${t.proposedStartDate != null} ? ${@fmt.date(t.proposedStartDate)} + ' - ' + ${@fmt.date(t.proposedEndDate)} : '-'">dates</dd>
+      <dt th:text="#{player.transferOffers.releaseClause}">Release clause</dt><dd th:text="${t.proposedReleaseClause != null} ? ${@fmt.money(t.proposedReleaseClause)} : '-'">-</dd>
+      <dt th:text="#{common.agent}">Agent</dt><dd th:text="${t.agent != null} ? ${t.agent.fullName} : '-'">-</dd>
+      <dt th:text="#{player.transferOffers.nextStep}">Next step</dt><dd th:text="${t.step()}">step</dd>
+    </dl>
+    <div class="alert alert-info" th:if="${t.status.name() == 'AWAITING_SELLER'}" th:text="#{player.transferOffers.yourClubMustAccept}">Your club must accept the fee first; then you can answer.</div>
+    <div class="form-actions" th:if="${t.status.name() == 'AWAITING_PLAYER' and t.hasTerms()}">
+      <form th:action="@{/player/transfer-offers/{id}/decision(id=${t.id})}" method="post" class="inline-form"
+            th:data-confirm="#{confirm.offer.acceptPlayer}">
+        <input type="hidden" name="accept" value="true"><button type="submit" class="btn btn-primary" th:text="#{player.transferOffers.acceptOffer}">Accept offer</button></form>
+      <details class="inline-details">
+        <summary class="btn btn-outline" th:text="#{common.reject}">Reject</summary>
+        <form th:action="@{/player/transfer-offers/{id}/decision(id=${t.id})}" method="post" class="details-form">
+          <input type="hidden" name="accept" value="false">
+          <label th:for="'reason' + ${t.id}" th:text="#{common.reasonRequired}">Reason (required)</label>
+          <input type="text" th:id="'reason' + ${t.id}" name="reason" minlength="5" maxlength="200" required>
+          <button type="submit" class="btn btn-sm btn-danger" th:text="#{player.transferOffers.rejectOffer}">Reject offer</button>
+        </form>
+      </details>
+    </div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

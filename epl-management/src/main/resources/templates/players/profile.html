@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${p.card.name()} + ' - ' + ${p.card.clubName} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <meta name="description" th:content="#{players.profileMeta(${p.card.name()}, ${p.card.clubName}, ${p.card.position})}" content="">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<section class="panel profile-hero" id="playerHeader">
+  <div class="panel-body profile-hero-body">
+    <img class="profile-hero-photo" th:src="@{${p.card.photo()}}" alt="">
+    <div class="profile-hero-main">
+      <h1><span class="shirt-number" th:if="${p.card.shirtNumber != null}" th:text="${p.card.shirtNumber}">9</span>
+        <span th:text="${p.card.name()}">Player</span></h1>
+      <p class="profile-hero-club">
+        <span class="badge badge-grey" th:text="#{'enum.Position.' + ${p.card.position}}">FWD</span>
+        <a th:href="@{/club/{id}(id=${p.card.clubId})}">
+          <img th:if="${p.card.clubLogo != null}" th:src="@{${p.card.clubLogo}}" class="club-logo small" alt="">
+          <span th:text="${p.card.clubName}">Club</span></a>
+        <span class="badge" id="availability" th:classappend="${p.card.available} ? 'badge-green' : 'badge-orange'"
+              th:text="${p.card.available} ? #{players.available} : #{players.unavailable}">Available</span>
+      </p>
+      <dl class="info-list compact">
+        <dt th:text="#{players.nationality}">Nationality</dt><dd th:text="${p.card.nationality} ?: '-'">Ethiopian</dd>
+        <dt th:text="#{players.age}">Age</dt><dd id="playerAge" th:text="${p.card.age}">24</dd>
+        <dt th:text="#{players.height}">Height</dt><dd th:text="${p.extra.heightCm != null} ? ${p.extra.heightCm} + ' cm' : '-'">180 cm</dd>
+        <dt th:text="#{players.weight}">Weight</dt><dd th:text="${p.extra.weightKg != null} ? ${p.extra.weightKg} + ' kg' : '-'">75 kg</dd>
+        <dt th:text="#{players.foot}">Preferred foot</dt><dd th:text="${p.extra.preferredFoot != null} ? #{'enum.PreferredFoot.' + ${p.extra.preferredFoot}} : '-'">Right</dd>
+      </dl>
+      <p class="bio" th:if="${p.extra.bio != null}" th:text="${p.extra.bio}">Bio</p>
+    </div>
+    <div class="profile-hero-rating">
+      <span class="rating-badge large" th:classappend="${p.card.tierClass()}" th:text="${p.card.overall != null} ? ${p.card.overall} : '-'">7.4</span>
+      <div class="pcard-tier" th:text="${p.card.tier != null} ? #{'players.tier.' + ${p.card.tier}} : #{players.notEnoughMatches}">Gold</div>
+      <div class="muted small" th:text="#{players.overallHint}">overall</div>
+      <a class="btn btn-outline btn-sm mt" th:href="@{/players/compare(a=${p.card.id})}" th:text="#{players.compareWith}">Compare</a>
+    </div>
+  </div>
+</section>
+
+<nav class="tabs" th:aria-label="#{players.tabs}">
+  <a class="tab-btn" th:classappend="${p.tab == 'overview'} ? 'active'" th:href="@{/players/{id}(id=${p.card.id},tab='overview')}" th:text="#{players.tab.overview}">Overview</a>
+  <a class="tab-btn" th:classappend="${p.tab == 'matches'} ? 'active'" th:href="@{/players/{id}(id=${p.card.id},tab='matches')}" th:text="#{players.tab.matches}">Match log</a>
+  <a class="tab-btn" th:classappend="${p.tab == 'career'} ? 'active'" th:href="@{/players/{id}(id=${p.card.id},tab='career')}" th:text="#{players.tab.career}">Career</a>
+  <a class="tab-btn" th:classappend="${p.tab == 'trophies'} ? 'active'" th:href="@{/players/{id}(id=${p.card.id},tab='trophies')}" th:text="#{players.tab.trophies}">Trophies &amp; awards</a>
+</nav>
+
+<!-- ============ OVERVIEW ============ -->
+<th:block th:if="${p.tab == 'overview'}">
+  <h2 class="small-title" th:text="#{players.seasonTitle(${p.currentSeason})}">Season</h2>
+  <div class="cards" id="seasonStats">
+    <div class="stat-card"><div class="stat-label" th:text="#{players.stat.appearances}">Appearances</div><div class="stat-value" th:text="${p.current.appearances}">0</div>
+      <div class="stat-note" th:text="#{players.stat.startsNote(${p.current.starts})}">starts</div></div>
+    <div class="stat-card stat-blue"><div class="stat-label" th:text="#{players.stat.minutes}">Minutes</div><div class="stat-value" th:text="${p.current.minutes}">0</div></div>
+    <div class="stat-card"><div class="stat-label" th:text="#{players.stat.goals}">Goals</div><div class="stat-value" th:text="${p.current.goals}">0</div></div>
+    <div class="stat-card"><div class="stat-label" th:text="#{players.stat.assists}">Assists</div><div class="stat-value" th:text="${p.current.assists}">0</div></div>
+    <div class="stat-card stat-yellow"><div class="stat-label" th:text="#{players.stat.cards}">Cards</div>
+      <div class="stat-value" th:text="${p.current.yellowCards} + ' / ' + ${p.current.redCards}">0 / 0</div><div class="stat-note" th:text="#{players.stat.yellowRed}">yellow / red</div></div>
+    <div class="stat-card" th:if="${p.card.position == 'GK' or p.card.position == 'DEF'}"><div class="stat-label" th:text="#{players.stat.cleanSheets}">Clean sheets</div><div class="stat-value" th:text="${p.current.cleanSheets}">0</div></div>
+    <div class="stat-card" th:if="${p.card.position == 'GK'}"><div class="stat-label" th:text="#{players.stat.saves}">Saves</div><div class="stat-value" th:text="${p.current.saves}">0</div></div>
+    <div class="stat-card stat-grey"><div class="stat-label" th:text="#{players.stat.avgRating}">Average rating</div>
+      <div class="stat-value" th:text="${p.current.averageRating != null} ? ${#numbers.formatDecimal(p.current.averageRating, 1, 2)} : '-'">-</div></div>
+  </div>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{players.form.title}">Form</h2><span class="muted small" th:text="#{players.form.hint}">last 10</span></div>
+    <div class="panel-body" id="formChart">
+      <th:block th:unless="${#lists.isEmpty(p.form)}"><svg th:replace="~{fragments/player-card :: form(${p.form})}"></svg></th:block>
+      <p class="empty-state" th:if="${#lists.isEmpty(p.form)}" th:text="#{players.form.none}">No rated matches yet.</p>
+    </div>
+  </section>
+</th:block>
+
+<!-- ============ MATCH LOG ============ -->
+<section class="panel" th:if="${p.tab == 'matches'}" id="matchLog">
+  <div class="panel-header"><h2 th:text="#{players.tab.matches}">Match log</h2>
+    <form method="get" th:action="@{/players/{id}(id=${p.card.id})}" class="inline-form">
+      <input type="hidden" name="tab" value="matches">
+      <label for="season" th:text="#{common.season}">Season</label>
+      <select id="season" name="season" data-autosubmit>
+        <option th:each="s : ${p.seasons}" th:value="${s}" th:text="${s}" th:selected="${s == p.season}">2026/27</option></select>
+    </form></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(p.matches)}">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{players.col.opponent}">Opponent</th><th th:text="#{players.col.homeAway}">H/A</th>
+        <th th:text="#{players.col.result}">Result</th><th class="num" th:text="#{players.stat.minutesShort}">Min</th><th class="num" th:text="#{players.stat.goalsShort}">G</th>
+        <th class="num" th:text="#{players.stat.assistsShort}">A</th><th th:text="#{players.stat.cards}">Cards</th><th class="num" th:text="#{players.stat.ratingShort}">Rating</th></tr></thead>
+      <tbody><tr th:each="m : ${p.matches}">
+        <td class="nowrap" th:text="${@fmt.date(m.matchDate.toLocalDate())}">date</td>
+        <td><a th:href="@{/club/{id}(id=${m.opponentId})}" th:text="${m.opponent}">Opponent</a></td>
+        <td th:text="${m.home} ? #{players.home} : #{players.away}">H</td>
+        <td><span th:if="${m.result() != null}" class="badge" th:classappend="${m.result() == 'W'} ? 'badge-green' : (${m.result() == 'D'} ? 'badge-grey' : 'badge-red')"
+                  th:text="#{'players.result.' + ${m.result()}} + ' ' + ${m.goalsFor} + '-' + ${m.goalsAgainst}">W 2-1</span></td>
+        <td class="num" th:text="${m.minutes}">90</td><td class="num" th:text="${m.goals}">0</td><td class="num" th:text="${m.assists}">0</td>
+        <td><span class="card-icon yellow" th:if="${m.yellowCards > 0}" th:text="${m.yellowCards}" th:title="#{players.stat.yellow}">1</span>
+          <span class="card-icon red" th:if="${m.redCard}" th:title="#{players.stat.red}">&nbsp;</span></td>
+        <td class="num"><span th:text="${m.rating() != null} ? ${#numbers.formatDecimal(m.rating(), 1, 1)} : '-'">7.0</span>
+          <span th:if="${m.adjustedRating != null}" class="muted small" th:title="#{players.adjusted}">*</span></td>
+      </tr></tbody>
+    </table>
+    <p class="muted small panel-note" th:text="#{players.adjustedNote}">* adjusted</p>
+  </div>
+  <div class="panel-body" th:if="${#lists.isEmpty(p.matches)}"><p class="empty-state" th:text="#{players.noMatches}">No matches.</p></div>
+</section>
+
+<!-- ============ CAREER ============ -->
+<th:block th:if="${p.tab == 'career'}">
+  <section class="panel" id="careerTable">
+    <div class="panel-header"><h2 th:text="#{players.career.bySeason}">Career</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{common.club}">Club</th><th class="num" th:text="#{players.stat.appsShort}">Apps</th>
+          <th class="num" th:text="#{players.stat.minutesShort}">Min</th><th class="num" th:text="#{players.stat.goalsShort}">G</th><th class="num" th:text="#{players.stat.assistsShort}">A</th>
+          <th class="num" th:text="#{players.stat.cleanSheetsShort}">CS</th><th class="num" th:text="#{players.stat.yellowShort}">Y</th><th class="num" th:text="#{players.stat.redShort}">R</th>
+          <th class="num" th:text="#{players.stat.ratingShort}">Rating</th></tr></thead>
+        <tbody>
+          <tr th:each="l : ${p.career}"><td th:text="${l.season}">2025/26</td><td><a th:href="@{/club/{id}(id=${l.clubId})}" th:text="${l.clubName}">club</a></td>
+            <td class="num" th:text="${l.appearances}">0</td><td class="num" th:text="${l.minutes}">0</td><td class="num" th:text="${l.goals}">0</td>
+            <td class="num" th:text="${l.assists}">0</td><td class="num" th:text="${l.cleanSheets}">0</td><td class="num" th:text="${l.yellowCards}">0</td>
+            <td class="num" th:text="${l.redCards}">0</td><td class="num" th:text="${l.averageRating != null} ? ${#numbers.formatDecimal(l.averageRating, 1, 2)} : '-'">-</td></tr>
+          <tr th:if="${#lists.isEmpty(p.career)}"><td colspan="10" class="muted" th:text="#{players.noMatches}">No matches.</td></tr>
+        </tbody>
+        <tfoot><tr class="total-row" id="careerTotals"><th th:text="#{players.career.total}">Total</th>
+          <th th:text="#{players.career.seasonsClubs(${p.totals.seasons}, ${p.totals.clubs})}">1 season</th>
+          <th class="num" th:text="${p.totals.appearances}">0</th><th class="num" th:text="${p.totals.minutes}">0</th><th class="num" th:text="${p.totals.goals}">0</th>
+          <th class="num" th:text="${p.totals.assists}">0</th><th class="num" th:text="${p.totals.cleanSheets}">0</th><th class="num" th:text="${p.totals.yellowCards}">0</th>
+          <th class="num" th:text="${p.totals.redCards}">0</th><th class="num" th:text="${p.totals.averageRating != null} ? ${#numbers.formatDecimal(p.totals.averageRating, 1, 2)} : '-'">-</th></tr></tfoot>
+      </table>
+    </div>
+  </section>
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-header"><h2 th:text="#{players.career.clubs}">Clubs</h2></div>
+      <div class="panel-body flush table-wrap">
+        <table class="data-table"><thead><tr><th th:text="#{common.club}">Club</th><th th:text="#{players.career.from}">From</th><th th:text="#{players.career.to}">To</th></tr></thead>
+          <tbody><tr th:each="s : ${p.spells}"><td><a th:href="@{/club/{id}(id=${s.clubId})}" th:text="${s.clubName}">club</a></td>
+            <td th:text="${@fmt.date(s.fromDate)}">date</td><td th:text="${s.toDate != null} ? ${@fmt.date(s.toDate)} : #{players.career.now}">now</td></tr>
+            <tr th:if="${#lists.isEmpty(p.spells)}"><td colspan="3" class="muted">-</td></tr></tbody></table>
+      </div>
+    </section>
+    <section class="panel" id="transfers">
+      <div class="panel-header"><h2 th:text="#{players.career.transfers}">Transfers</h2></div>
+      <div class="panel-body flush table-wrap">
+        <table class="data-table"><thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{players.career.fromClub}">From</th><th th:text="#{players.career.toClub}">To</th></tr></thead>
+          <tbody><tr th:each="t : ${p.transfers}"><td th:text="${@fmt.date(t.date)}">date</td>
+            <td th:text="${t.fromClub} ?: #{players.career.freeAgent}">from</td><td th:text="${t.toClub}">to</td></tr>
+            <tr th:if="${#lists.isEmpty(p.transfers)}"><td colspan="3" class="muted" th:text="#{players.career.noTransfers}">No transfers.</td></tr></tbody></table>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<!-- ============ TROPHIES & AWARDS ============ -->
+<div class="grid-2" th:if="${p.tab == 'trophies'}">
+  <section class="panel" id="playerAwards">
+    <div class="panel-header"><h2 th:text="#{players.awards}">Awards</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table"><thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{players.award}">Award</th><th th:text="#{common.club}">Club</th></tr></thead>
+        <tbody><tr th:each="a : ${p.awards}"><td th:text="${a.season}">2025/26</td>
+          <td><span th:text="#{'enum.AwardType.' + ${a.award}}">Top scorer</span><span class="muted small" th:if="${a.month != null}" th:text="' (' + #{'month.' + ${a.month}} + ')'"> (Oct)</span></td>
+          <td th:text="${a.clubName}">club</td></tr>
+          <tr th:if="${#lists.isEmpty(p.awards)}"><td colspan="3" class="muted" th:text="#{players.noAwards}">No awards.</td></tr></tbody></table>
+    </div>
+  </section>
+  <section class="panel" id="playerTrophies">
+    <div class="panel-header"><h2 th:text="#{players.clubTrophies}">Club trophies</h2><span class="muted small" th:text="#{players.clubTrophiesHint}">hint</span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table"><thead><tr><th th:text="#{common.season}">Season</th><th th:text="#{page.club.trophy}">Trophy</th><th th:text="#{common.club}">Club</th></tr></thead>
+        <tbody><tr th:each="t : ${p.trophies}"><td th:text="${t.season}">2024/25</td><td th:text="${t.trophyName}">League</td>
+          <td><a th:href="@{/club/{id}(id=${t.clubId})}" th:text="${t.clubName}">club</a></td></tr>
+          <tr th:if="${#lists.isEmpty(p.trophies)}"><td colspan="3" class="muted" th:text="#{players.noTrophies}">No trophies.</td></tr></tbody></table>
+    </div>
+  </section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

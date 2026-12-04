@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.tripDetail.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Trip | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Details of an away trip.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="(#{manager.tripDetail.tripTo} + ' ') + ${v.trip.destination}">Trip</h1>
+    <p th:text="${@fmt.date(v.trip.departureDate)} + ' - ' + ${@fmt.date(v.trip.returnDate)} + ' - ' + #{lit.requestedBy} + ' ' + ${v.requesterName}">dates</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/manager/travel}" th:text="#{manager.tripDetail.allTrips}">All trips</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<div class="alert alert-warning" th:if="${extraAmount}">
+  <a th:href="@{/manager/expense-requests(category='TRAVEL',amount=${extraAmount},description='Extra cost of trip #' + ${v.trip.id} + ' to ' + ${v.trip.destination})}"
+     id="extraExpenseLink"><th:block th:text="#{manager.tripDetail.requestTheExtra}">Request the extra</th:block> <span th:text="${@fmt.money(extraAmount)}">ETB 0</span> <th:block th:text="#{manager.tripDetail.asAnExpense}">as an expense</th:block></a> <th:block th:text="#{manager.tripDetail.theFormIsPre}">(the form is pre-filled).</th:block>
+</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{common.status}">Status</div><div class="stat-value"><span class="badge" th:classappend="${@fmt.badge(v.trip.status)}" th:text="${@fmt.label(v.trip.status)}">Pending</span></div>
+    <div class="stat-note" th:if="${v.approverName}" th:text="(#{manager.tripDetail.decidedBy} + ' ') + ${v.approverName}">by</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{manager.tripDetail.plannedTotal}">Planned total</div><div class="stat-value" th:text="${@fmt.money(v.trip.plannedTotal)}">0</div></div>
+  <div class="stat-card" th:classappend="${v.overBudget} ? 'stat-red' : ''"><div class="stat-label" th:text="#{manager.tripDetail.actualTotal}">Actual total</div>
+    <div class="stat-value" th:text="${v.trip.actualTotal != null} ? ${@fmt.money(v.trip.actualTotal)} : '-'">-</div>
+    <div class="stat-note" th:if="${v.overBudget}"><span class="badge badge-red" th:text="#{manager.tripDetail.overBudget}">Over budget</span></div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{manager.tripDetail.perDiems}">Per diems</div><div class="stat-value" th:text="${@fmt.money(v.perDiemTotal)}">0</div>
+    <div class="stat-note" th:text="${v.trip.travellingCount} + (' ' + #{manager.tripDetail.travelling})">0</div></div>
+</div>
+
+<div class="alert alert-info" th:if="${v.trip.selectionJustification}"><strong th:text="#{manager.tripDetail.justification}">Justification:</strong>
+  <span th:text="${v.trip.selectionJustification}">text</span></div>
+<div class="alert alert-danger" th:if="${v.trip.rejectionReason}"><strong th:text="#{manager.tripDetail.rejected}">Rejected:</strong>
+  <span th:text="${v.trip.rejectionReason}">reason</span></div>
+<div class="alert alert-warning" th:if="${v.trip.completionNote}"><strong th:text="#{manager.tripDetail.explanationOfTheCost}">Explanation of the cost:</strong>
+  <span th:text="${v.trip.completionNote}">note</span></div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripDetail.hotelQuotes}">Hotel quotes</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{common.hotel}">Hotel</th><th class="num" th:text="#{manager.tripDetail.nightsXRooms}">Nights x rooms</th><th class="num" th:text="#{manager.tripDetail.cost}">Cost</th><th th:text="#{common.status}">Status</th></tr></thead>
+        <tbody><tr th:each="h : ${v.hotels}" th:classappend="${h.isSelected} ? 'row-highlight' : ''">
+          <td><strong th:text="${h.hotelName}">hotel</strong>
+            <span th:if="${h.isSelected}" class="badge badge-blue" th:text="#{manager.tripDetail.selected}">selected</span>
+            <span th:if="${h.cost.compareTo(v.cheapestHotel) == 0}" class="badge badge-green" th:text="#{manager.tripDetail.cheapest}">cheapest</span>
+            <div class="small muted" th:if="${h.quoteNote}" th:text="${h.quoteNote}">note</div></td>
+          <td class="num" th:text="${h.nights} + ' x ' + ${h.rooms}">2 x 10</td>
+          <td class="num nowrap" th:text="${@fmt.money(h.cost)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(h.status)}" th:text="${@fmt.label(h.status)}">Pending</span></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripDetail.transportQuotes}">Transport quotes</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table">
+        <thead><tr><th th:text="#{manager.tripDetail.provider}">Provider</th><th th:text="#{common.type}">Type</th><th class="num" th:text="#{manager.tripDetail.cost}">Cost</th><th th:text="#{common.status}">Status</th></tr></thead>
+        <tbody><tr th:each="t : ${v.transports}" th:classappend="${t.isSelected} ? 'row-highlight' : ''">
+          <td><strong th:text="${t.provider}">provider</strong>
+            <span th:if="${t.isSelected}" class="badge badge-blue" th:text="#{manager.tripDetail.selected}">selected</span>
+            <span th:if="${t.cost.compareTo(v.cheapestTransport) == 0}" class="badge badge-green" th:text="#{manager.tripDetail.cheapest}">cheapest</span>
+            <div class="small muted" th:if="${t.quoteNote}" th:text="${t.quoteNote}">note</div></td>
+          <td th:text="${@fmt.label(t.type)}">Bus</td>
+          <td class="num nowrap" th:text="${@fmt.money(t.cost)}">0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(t.status)}" th:text="${@fmt.label(t.status)}">Pending</span></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel" id="perDiems">
+  <div class="panel-header"><h2 th:text="#{manager.tripDetail.perDiems}">Per diems</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table">
+      <thead><tr><th th:text="#{manager.tripDetail.person}">Person</th><th class="num" th:text="#{manager.tripDetail.days}">Days</th><th class="num" th:text="#{manager.tripDetail.perDay}">Per day</th><th class="num" th:text="#{common.total}">Total</th><th th:text="#{common.status}">Status</th><th></th></tr></thead>
+      <tbody><tr th:each="p : ${v.perDiems}">
+        <td th:text="${p.personName}">name</td><td class="num" th:text="${p.days}">3</td>
+        <td class="num" th:text="${@fmt.money(p.dailyAmount)}">0</td><td class="num" th:text="${@fmt.money(p.total)}">0</td>
+        <td><span class="badge" th:classappend="${p.status.name() == 'PAID'} ? 'badge-green' : 'badge-yellow'"
+                  th:text="${p.status.name() == 'PAID'} ? (#{common.paid} + ' ') + ${@fmt.date(p.paidDate)} : #{manager.tripDetail.unpaid}">Unpaid</span></td>
+        <td><form th:if="${p.status.name() == 'UNPAID' and (v.trip.status.name() == 'APPROVED' or v.trip.status.name() == 'COMPLETED')}"
+                  th:action="@{/manager/travel/{t}/per-diems/{p}/pay(t=${v.trip.id},p=${p.id})}" method="post" class="plan-form">
+              <input type="date" name="paidDate" th:value="${today}" th:attr="max=${today}">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{manager.tripDetail.markPaid}">Mark paid</button></form></td>
+      </tr></tbody>
+      <tfoot><tr><td colspan="3" th:text="#{common.total}">Total</td><td class="num" th:text="${@fmt.money(v.perDiemTotal)}">0</td><td colspan="2"></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="complete" th:if="${v.trip.status.name() == 'APPROVED'}">
+  <div class="panel-header"><h2 th:text="#{manager.tripDetail.completeTheTrip}">Complete the trip</h2></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="(#{manager.tripDetail.enterWhatTheHotel} + ' ')
+        + ${overBudgetPercent} + #{manager.tripDetail.aboveThePlannedTotal} + ${@fmt.money(v.trip.plannedTotal)} + #{manager.tripDetail.isOverBudgetAnd}">rule</p>
+    <form id="completeForm" th:action="@{/manager/travel/{id}/complete(id=${v.trip.id},_csrf=${_csrf.token})}" th:object="${completeForm}"
+          method="post" enctype="multipart/form-data" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="actualHotelCost" th:text="#{manager.tripDetail.actualHotelCostEtb}">Actual hotel cost (ETB)</label>
+          <input type="number" th:field="*{actualHotelCost}" min="0" step="0.01" required></div>
+        <div class="form-group"><label for="hotelReceipt" th:text="#{manager.tripDetail.hotelReceipt}">Hotel receipt</label>
+          <input type="file" id="hotelReceipt" name="hotelReceipt" accept=".jpg,.jpeg,.png,.pdf" data-max-bytes="5242880" required></div>
+        <div class="form-group"><label for="actualTransportCost" th:text="#{manager.tripDetail.actualTransportCostEtb}">Actual transport cost (ETB)</label>
+          <input type="number" th:field="*{actualTransportCost}" min="0" step="0.01" required></div>
+        <div class="form-group"><label for="transportReceipt" th:text="#{manager.tripDetail.transportReceipt}">Transport receipt</label>
+          <input type="file" id="transportReceipt" name="transportReceipt" accept=".jpg,.jpeg,.png,.pdf" data-max-bytes="5242880" required></div>
+        <div class="form-group full"><label for="explanation" th:text="#{manager.tripDetail.explanationRequiredIfOver}">Explanation (required if over budget)</label>
+          <textarea th:field="*{explanation}" maxlength="255"></textarea></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{manager.tripDetail.completeTrip}">Complete trip</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

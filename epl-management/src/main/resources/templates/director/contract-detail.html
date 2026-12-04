@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{contracts.detail.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${d.row.player.firstName} + ' ' + ${d.row.player.lastName}">Player</h1>
+    <p th:text="#{contracts.detail.intro(${'#' + d.row.contract.id})}">Contract</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/director/contracts}" th:text="#{contracts.detail.back}">Back</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="grid-2">
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{contracts.detail.terms}">Terms</h2>
+    <span class="badge" th:classappend="${@fmt.badge(d.row.contract.status)}" th:text="${@fmt.label(d.row.contract.status)}">Active</span></div>
+  <div class="panel-body">
+    <dl class="info-list" id="contractTerms">
+      <dt th:text="#{contracts.col.start}">Start</dt><dd th:text="${@fmt.date(d.row.contract.startDate)}">start</dd>
+      <dt th:text="#{contracts.col.end}">End</dt><dd th:text="${@fmt.date(d.row.contract.endDate)}">end</dd>
+      <dt th:text="#{contracts.col.daysLeft}">Days left</dt><dd th:text="${d.row.running} ? ${d.row.daysLeft} : '-'">0</dd>
+      <dt th:text="#{contracts.col.wage}">Monthly wage</dt><dd th:text="${@fmt.money(d.row.contract.monthlyWage)}">ETB 0</dd>
+      <dt th:text="#{contracts.col.bonus}">Signing bonus</dt><dd th:text="${@fmt.money(d.row.contract.signingBonus)}">ETB 0</dd>
+      <dt th:text="#{contracts.col.release}">Release clause</dt>
+      <dd th:text="${d.row.contract.releaseClause != null} ? ${@fmt.money(d.row.contract.releaseClause)} : '-'">-</dd>
+      <dt th:text="#{contracts.new.bonusTerms}">Bonus terms</dt><dd th:text="${d.row.contract.bonusTerms} ?: '-'">-</dd>
+    </dl>
+    <div class="progress mt"><div class="progress-bar" th:classappend="${d.row.endingSoon} ? 'yellow' : ''"
+         th:data-width="${d.row.percentDone}"></div></div>
+    <div class="progress-label" th:text="#{contracts.detail.done(${d.row.percentDone})}">50% of the contract period</div>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{contracts.detail.wages}">Wage payments</h2>
+    <a th:href="@{/director/wages}" th:text="#{contracts.detail.toWages}">Wages</a></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="wageTable">
+      <thead><tr><th th:text="#{contracts.detail.month}">Month</th><th class="num" th:text="#{contracts.detail.due}">Due</th>
+        <th class="num" th:text="#{contracts.detail.paid}">Paid</th><th th:text="#{contracts.col.status}">Status</th></tr></thead>
+      <tbody>
+        <tr th:each="w : ${d.wages}"><td th:text="${@fmt.month(w.month)}">month</td>
+          <td class="num" th:text="${@fmt.money(w.amountDue)}">ETB 0</td><td class="num" th:text="${@fmt.money(w.amountPaid)}">ETB 0</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(w.status)}" th:text="${@fmt.label(w.status)}">Paid</span></td></tr>
+        <tr th:if="${#lists.isEmpty(d.wages)}"><td colspan="4" class="muted" th:text="#{contracts.detail.noWages}">No wage rows yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

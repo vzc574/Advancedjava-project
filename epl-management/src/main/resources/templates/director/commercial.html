@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{director.commercial.commercial} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Commercial | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Sponsorship, advertising, TV and kit supplier contracts of the club.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{director.commercial.commercial}">Commercial</h1>
+    <p th:text="#{director.commercial.sponsorshipAdvertisingTvMoney}">Sponsorship, advertising, TV money and the kit supplier. Every payment received becomes club income.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="tabs">
+  <a class="tab-btn" th:classappend="${tab == 'sponsorship'} ? 'active'" th:href="@{/director/commercial(tab='sponsorship')}" th:text="#{director.commercial.sponsorship}">Sponsorship</a>
+  <a class="tab-btn" th:classappend="${tab == 'advertising'} ? 'active'" th:href="@{/director/commercial(tab='advertising')}" th:text="#{director.commercial.advertising}">Advertising</a>
+  <a class="tab-btn" th:classappend="${tab == 'tv'} ? 'active'" th:href="@{/director/commercial(tab='tv')}" th:text="#{director.commercial.tv}">TV</a>
+  <a class="tab-btn" th:classappend="${tab == 'kit'} ? 'active'" th:href="@{/director/commercial(tab='kit')}" th:text="#{director.commercial.kitSupplier}">Kit Supplier</a>
+</div>
+
+<!-- Sponsorship and Kit supplier -->
+<th:block th:if="${tab == 'sponsorship' or tab == 'kit'}">
+  <th:block th:replace="~{fragments/contracts :: list(${contracts}, '/director/commercial', true, ${tab}, false)}"></th:block>
+  <section th:replace="~{fragments/contracts :: contractForm('/director/commercial/contracts', ${contractTypes}, ${tab})}"></section>
+</th:block>
+
+<!-- Advertising -->
+<th:block th:if="${tab == 'advertising'}">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.commercial.adSpaces}">Ad spaces</h2></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table" id="adTable">
+        <thead><tr><th th:text="#{director.commercial.location}">Location</th><th class="num" th:text="#{director.commercial.listPrice}">List price</th><th th:text="#{common.status}">Status</th><th th:text="#{director.commercial.buyer}">Buyer</th><th class="num" th:text="#{director.commercial.soldFor}">Sold for</th>
+          <th th:text="#{common.period}">Period</th><th th:text="#{director.commercial.payment}">Payment</th><th th:text="#{common.actions}">Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${adSpaces}">
+            <td th:text="${@fmt.label(a.location)}">Stadium board</td>
+            <td class="num" th:text="${@fmt.money(a.price)}">ETB 0</td>
+            <td><span class="badge" th:classappend="${a.displayStatus == 'SOLD'} ? 'badge-blue' : (${a.displayStatus == 'EXPIRED'} ? 'badge-yellow' : 'badge-green')"
+                      th:text="${a.displayStatus == 'EXPIRED'} ? #{director.commercial.expiredAvailableAgain} : ${@fmt.label(a.displayStatus)}">Available</span></td>
+            <td th:text="${a.buyer} ?: '-'">-</td>
+            <td class="num" th:text="${a.soldPrice != null} ? ${@fmt.money(a.soldPrice)} : '-'">-</td>
+            <td class="nowrap" th:text="${a.soldFrom != null} ? ${@fmt.date(a.soldFrom)} + ' - ' + ${@fmt.date(a.soldUntil)} : '-'">-</td>
+            <td><span th:if="${a.buyer != null}" class="badge" th:classappend="${a.paid} ? 'badge-green' : 'badge-yellow'"
+                      th:text="${a.paid} ? #{common.paid} : #{director.commercial.notPaid}">Paid</span></td>
+            <td class="action-cell">
+              <details class="inline-details" th:if="${a.canSell}">
+                <summary class="btn btn-sm btn-primary" th:text="#{director.commercial.sell}">Sell</summary>
+                <form th:action="@{/director/commercial/ad-spaces/{id}/sell(id=${a.id})}" method="post" class="details-form">
+                  <label th:text="#{director.commercial.buyer}">Buyer</label><input type="text" name="buyer" maxlength="120" required>
+                  <label th:text="#{director.commercial.soldPriceEtb}">Sold price (ETB)</label><input type="number" name="soldPrice" min="0.01" step="0.01" th:value="${a.price}" required>
+                  <label th:text="#{common.from}">From</label><input type="date" name="soldFrom" th:value="${today}" required>
+                  <label th:text="#{director.commercial.until}">Until</label><input type="date" name="soldUntil" required>
+                  <button type="submit" class="btn btn-sm btn-primary" th:text="#{director.commercial.saveSale}">Save sale</button>
+                </form>
+              </details>
+              <details class="inline-details" th:if="${a.canRecordPayment}">
+                <summary class="btn btn-sm btn-outline" th:text="#{director.commercial.recordPayment}">Record payment</summary>
+                <form th:action="@{/director/commercial/ad-spaces/{id}/payment(id=${a.id})}" method="post" class="details-form">
+                  <label th:text="#{director.commercial.receivedOn}">Received on</label><input type="date" name="receivedDate" th:value="${today}" th:attr="max=${today}" required>
+                  <label th:text="#{director.commercial.bankReference}">Bank reference</label><input type="text" name="reference" maxlength="80" required>
+                  <button type="submit" class="btn btn-sm btn-primary" th:text="#{common.save}">Save</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(adSpaces)}"><td colspan="8" class="empty" th:text="#{director.commercial.noAdSpacesYet}">No ad spaces yet. Add one below.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel" id="newAdSpace">
+    <div class="panel-header"><h2 th:text="#{director.commercial.newAdSpace}">New ad space</h2></div>
+    <div class="panel-body">
+      <form th:action="@{/director/commercial/ad-spaces}" th:object="${adSpaceForm}" method="post" class="toolbar" novalidate>
+        <div class="form-group">
+          <label for="location" th:text="#{director.commercial.location}">Location</label>
+          <select th:field="*{location}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="l : ${locations}" th:value="${l}" th:text="${@fmt.label(l)}">Stadium board</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('location')}" th:errors="*{location}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="price" th:text="#{director.commercial.listPriceEtb}">List price (ETB)</label>
+          <input type="number" th:field="*{price}" min="0.01" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">error</span>
+        </div>
+        <div class="form-group"><button type="submit" class="btn btn-primary" th:text="#{director.commercial.addAdSpace}">Add ad space</button></div>
+      </form>
+    </div>
+  </section>
+</th:block>
+
+<!-- TV (read only) -->
+<th:block th:if="${tab == 'tv'}">
+  <div class="alert alert-info" th:text="#{director.commercial.leagueTvContractsAre}">League TV contracts are managed by the league. When a TV payment arrives it is shared
+    between all clubs: part equally, part by league position. Your club's share is added to your income automatically.</div>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{director.commercial.tvMoneyReceivedBy}">TV money received by the club</h2></div>
+    <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(shares)}">
+      <table class="data-table">
+        <thead><tr><th th:text="#{director.commercial.contract}">Contract</th><th th:text="#{director.commercial.payment}">Payment</th><th th:text="#{director.commercial.receivedByTheLeague}">Received by the league</th><th class="num" th:text="#{common.position}">Position</th>
+          <th class="num" th:text="#{director.commercial.equalShare}">Equal share</th><th class="num" th:text="#{director.commercial.performanceShare}">Performance share</th><th class="num" th:text="#{common.total}">Total</th></tr></thead>
+        <tbody><tr th:each="s : ${shares}">
+          <td th:text="${s.contractName}">TV</td><td th:text="'#' + ${s.paymentId}">#1</td>
+          <td th:text="${@fmt.date(s.receivedDate)}">date</td><td class="num" th:text="${s.position}">1</td>
+          <td class="num" th:text="${@fmt.money(s.equalShare)}">0</td><td class="num" th:text="${@fmt.money(s.performanceShare)}">0</td>
+          <td class="num"><strong th:text="${@fmt.money(s.amount)}">0</strong></td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel-body" th:if="${#lists.isEmpty(shares)}"><p class="empty-state" th:text="#{director.commercial.noTvMoneyHas}">No TV money has been distributed yet.</p></div>
+  </section>
+  <th:block th:replace="~{fragments/contracts :: list(${contracts}, '/admin/tv-rights', false, 'tv', false)}"></th:block>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

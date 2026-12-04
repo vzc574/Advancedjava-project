@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!--
+  Header used by every page:
+    <header th:replace="~{fragments/header :: header}"></header>
+  Name, logo and favicon come from admin/settings (SiteAdvice: ${site}); name, role, club and photo of the user
+  from Spring Security / CurrentUserAdvice. The language switch adds ?lang=en / ?lang=am (cookie EPL_LANG).
+-->
+<header th:fragment="header" class="app-header">
+  <button type="button" class="menu-toggle" id="menuToggle" th:aria-label="#{header.openMenu}" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-menu}" href="/images/icons.svg#i-menu"></use></svg></button>
+  <a class="brand" th:href="@{/}" href="/">
+    <img th:if="${site?.logoUrl != null}" th:src="@{${site.logoUrl}}" class="brand-logo" th:alt="${site.leagueName}" alt="">
+    <span th:unless="${site?.logoUrl != null}" class="brand-flag"></span>
+    <span id="brandName" th:text="${site?.appName} ?: #{common.eplManager}">EPL Manager</span></a>
+  <div class="header-user" id="headerUser">
+    <!-- Stage 14: light / dark theme (main.js remembers the choice; default follows the device setting) -->
+    <button type="button" class="theme-toggle" id="themeToggle" th:title="#{header.theme}" th:aria-label="#{header.theme}" aria-label="Theme">
+      <svg class="icon icon-sun" aria-hidden="true"><use th:href="@{/images/icons.svg#i-sun}" href="/images/icons.svg#i-sun"></use></svg>
+      <svg class="icon icon-moon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-moon}" href="/images/icons.svg#i-moon"></use></svg>
+    </button>
+    <nav class="lang-switch" th:aria-label="#{header.language}">
+      <a href="?lang=en" th:classappend="${#locale.language == 'am'} ? '' : 'active'" lang="en" th:text="#{fragment.header.en}">EN</a>
+      <a href="?lang=am" th:classappend="${#locale.language == 'am'} ? 'active' : ''" lang="am">አማ</a>
+    </nav>
+    <th:block sec:authorize="isAuthenticated()">
+      <a class="header-avatar" th:href="@{/profile}" th:title="#{header.profile}">
+        <img th:if="${userPhoto != null}" th:src="@{${userPhoto}}" alt="" class="avatar-img" id="headerPhoto">
+        <span th:unless="${userPhoto != null}" class="avatar-initials" th:text="${@fmt.initials(#authentication.principal.fullName)}">AB</span>
+      </a>
+      <div class="user-info">
+        <span class="user-name" sec:authentication="principal.fullName">Full Name</span>
+        <span class="user-role"><span th:text="#{#{fragment.header.role} + ${#authentication.principal.role}}">Role</span><th:block
+            th:if="${#authentication.principal.clubName != null}"> &middot; <span
+            th:text="${#authentication.principal.clubName}">Club</span></th:block></span>
+      </div>
+      <a class="btn btn-outline btn-sm" th:href="@{/dashboard}" href="/dashboard" th:text="#{header.dashboard}">Dashboard</a>
+      <!-- Logout must be a POST with the CSRF token: th:action adds the hidden _csrf field -->
+      <form th:action="@{/logout}" method="post" class="inline-form">
+        <button type="submit" class="btn btn-danger btn-sm" id="logoutBtn" th:text="#{header.logout}">Logout</button>
+      </form>
+    </th:block>
+    <a sec:authorize="!isAuthenticated()" class="btn btn-primary btn-sm" th:href="@{/login}" href="/login" th:text="#{header.login}">Login</a>
+  </div>
+</header>
+</body>
+</html>

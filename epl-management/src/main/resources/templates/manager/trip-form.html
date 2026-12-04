@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{manager.tripForm.newTripRequest} + ' | ' + (${site?.appName} ?: 'EPL Manager')">New trip request | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <meta name="description" content="Request an away trip with hotel and transport quotes.">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{manager.tripForm.newTripRequest}">New trip request</h1>
+    <p th:text="#{manager.tripForm.atLeast2Hotel}">At least 2 hotel and 2 transport quotes. If you do not pick the cheapest, explain why.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/manager/travel}" th:text="#{manager.tripForm.backToTrips}">Back to trips</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-info" th:if="${#lists.isEmpty(fixtures)}" th:text="#{manager.tripForm.thereIsNoUpcoming}">There is no upcoming away match of your club, so no trip can be requested now.</div>
+
+<form th:unless="${#lists.isEmpty(fixtures)}" id="tripForm" th:action="@{/manager/travel}" th:object="${tripForm}" method="post" novalidate>
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.n1MatchAndDates}">1. Match and dates</h2></div>
+    <div class="panel-body form-grid">
+      <div class="form-group full">
+        <label for="fixtureId" th:text="#{manager.tripForm.awayMatch}">Away match</label>
+        <select th:field="*{fixtureId}" required>
+          <option th:each="f : ${fixtures}" th:value="${f.id}"
+                  th:text="${f.label} + ' - ' + ${@fmt.dateTime(f.matchDate)} + ' - ' + ${f.destination}">match</option>
+        </select>
+        <span class="form-hint" th:text="#{manager.tripForm.theDestinationIsThe}">The destination is the city of the stadium.</span>
+      </div>
+      <div class="form-group"><label for="departureDate" th:text="#{manager.tripForm.departure}">Departure</label><input type="date" th:field="*{departureDate}" required></div>
+      <div class="form-group"><label for="returnDate" th:text="#{manager.tripForm.return}">Return</label><input type="date" th:field="*{returnDate}" required></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.n2WhoTravels}">2. Who travels</h2>
+      <span class="muted small" th:text="(#{manager.tripForm.perDiemPlayer} + ' ') + ${@fmt.money(playerRate)} + (#{manager.tripForm.staff} + ' ') + ${@fmt.money(staffRate)} + (' ' + #{manager.tripForm.perDay})">rates</span></div>
+    <div class="panel-body grid-2">
+      <div>
+        <h3 class="small-title" th:text="#{common.players}">Players</h3>
+        <label class="check-label traveller" th:each="p : ${playerOptions}" th:classappend="${!p.selectable} ? 'disabled' : ''">
+          <input type="checkbox" name="playerIds" th:value="${p.id}" th:checked="${#lists.contains(tripForm.playerIds, p.id)}"
+                 th:disabled="${!p.selectable}">
+          <span th:text="${p.name}">name</span> <span class="muted small" th:text="${p.detail}">FWD</span>
+        </label>
+        <p class="empty-state" th:if="${#lists.isEmpty(playerOptions)}" th:text="#{manager.tripForm.noPlayers}">No players.</p>
+      </div>
+      <div>
+        <h3 class="small-title" th:text="#{manager.tripForm.staff2}">Staff</h3>
+        <label class="check-label traveller" th:each="s : ${staffOptions}">
+          <input type="checkbox" name="staffIds" th:value="${s.id}" th:checked="${#lists.contains(tripForm.staffIds, s.id)}">
+          <span th:text="${s.name}">name</span> <span class="muted small" th:text="${@fmt.label(s.detail)}">Manager</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.n3HotelQuotes}">3. Hotel quotes</h2><span class="muted small" th:text="#{manager.tripForm.atLeast2Select}">at least 2 - select one</span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table quote-table">
+        <thead><tr><th th:text="#{manager.tripForm.select}">Select</th><th th:text="#{common.hotel}">Hotel</th><th th:text="#{manager.tripForm.nights}">Nights</th><th th:text="#{manager.tripForm.rooms}">Rooms</th><th th:text="#{manager.tripForm.totalCostEtb}">Total cost (ETB)</th><th th:text="#{common.note}">Note</th></tr></thead>
+        <tbody>
+          <tr th:each="i : ${#numbers.sequence(0, 2)}">
+            <td><input type="radio" name="selectedHotel" th:value="${i}" th:checked="${tripForm.selectedHotel == i}" th:attr="aria-label='Select hotel ' + ${i + 1}"></td>
+            <td><input type="text" th:field="*{hotels[__${i}__].hotelName}" maxlength="120" th:placeholder="#{manager.tripForm.hotelName}"></td>
+            <td><input type="number" th:field="*{hotels[__${i}__].nights}" min="1" class="small-input"></td>
+            <td><input type="number" th:field="*{hotels[__${i}__].rooms}" min="1" class="small-input"></td>
+            <td><input type="number" th:field="*{hotels[__${i}__].cost}" min="0" step="0.01"></td>
+            <td><input type="text" th:field="*{hotels[__${i}__].note}" maxlength="255" th:placeholder="#{manager.tripForm.optional}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.n4TransportQuotes}">4. Transport quotes</h2><span class="muted small" th:text="#{manager.tripForm.atLeast2Select}">at least 2 - select one</span></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table quote-table">
+        <thead><tr><th th:text="#{manager.tripForm.select}">Select</th><th th:text="#{common.type}">Type</th><th th:text="#{manager.tripForm.provider}">Provider</th><th th:text="#{manager.tripForm.totalCostEtb}">Total cost (ETB)</th><th th:text="#{common.note}">Note</th></tr></thead>
+        <tbody>
+          <tr th:each="i : ${#numbers.sequence(0, 2)}">
+            <td><input type="radio" name="selectedTransport" th:value="${i}" th:checked="${tripForm.selectedTransport == i}" th:attr="aria-label='Select transport ' + ${i + 1}"></td>
+            <td><select th:field="*{transports[__${i}__].type}"><option value="">-</option>
+              <option th:each="tt : ${transportTypes}" th:value="${tt}" th:text="${@fmt.label(tt)}">Bus</option></select></td>
+            <td><input type="text" th:field="*{transports[__${i}__].provider}" maxlength="120" th:placeholder="#{manager.tripForm.company}"></td>
+            <td><input type="number" th:field="*{transports[__${i}__].cost}" min="0" step="0.01"></td>
+            <td><input type="text" th:field="*{transports[__${i}__].note}" maxlength="255" th:placeholder="#{manager.tripForm.optional}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.n5Justification}">5. Justification</h2></div>
+    <div class="panel-body">
+      <label for="justification" th:text="#{manager.tripForm.requiredOnlyIfA}">Required only if a selected quote is not the cheapest</label>
+      <textarea th:field="*{justification}" maxlength="255" th:placeholder="#{manager.tripForm.eGTheCheaper}"></textarea>
+    </div>
+  </section>
+
+  <section class="panel breakdown" th:if="${plan}" id="breakdown">
+    <div class="panel-header"><h2 th:text="#{manager.tripForm.breakdown}">Breakdown</h2><span class="badge badge-green" th:text="#{manager.tripForm.checked}">checked</span></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <tbody>
+          <tr><td th:text="#{manager.tripForm.hotelSelected}">Hotel (selected)</td><td class="num" th:text="${@fmt.money(plan.hotelCost)}">0</td>
+            <td><span th:if="${plan.hotelCost.compareTo(plan.cheapestHotel) > 0}" class="badge badge-yellow"
+                      th:text="#{manager.tripForm.notTheCheapest} + ${@fmt.money(plan.cheapestHotel)} + ')'">not cheapest</span>
+                <span th:unless="${plan.hotelCost.compareTo(plan.cheapestHotel) > 0}" class="badge badge-green" th:text="#{manager.tripForm.cheapest}">cheapest</span></td></tr>
+          <tr><td th:text="#{manager.tripForm.transportSelected}">Transport (selected)</td><td class="num" th:text="${@fmt.money(plan.transportCost)}">0</td>
+            <td><span th:if="${plan.transportCost.compareTo(plan.cheapestTransport) > 0}" class="badge badge-yellow"
+                      th:text="#{manager.tripForm.notTheCheapest} + ${@fmt.money(plan.cheapestTransport)} + ')'">not cheapest</span>
+                <span th:unless="${plan.transportCost.compareTo(plan.cheapestTransport) > 0}" class="badge badge-green" th:text="#{manager.tripForm.cheapest}">cheapest</span></td></tr>
+          <tr><td th:text="(#{manager.tripForm.perDiemPlayers} + ' ') + ${plan.players} + ' x ' + ${@fmt.money(plan.playerRate)} + ' x ' + ${plan.days} + (' ' + #{manager.tripForm.days})">players</td>
+            <td class="num" th:text="${@fmt.money(plan.playerRate.multiply(plan.players * plan.days))}">0</td><td></td></tr>
+          <tr><td th:text="(#{manager.tripForm.perDiemStaff} + ' ') + ${plan.staff} + ' x ' + ${@fmt.money(plan.staffRate)} + ' x ' + ${plan.days} + (' ' + #{manager.tripForm.days})">staff</td>
+            <td class="num" th:text="${@fmt.money(plan.staffRate.multiply(plan.staff * plan.days))}">0</td><td></td></tr>
+        </tbody>
+        <tfoot><tr><td th:text="#{manager.tripForm.plannedTotal} + ${plan.travelling} + (' ' + #{manager.tripForm.travelling})">Planned total</td>
+          <td class="num" id="plannedTotal" th:text="${@fmt.money(plan.plannedTotal)}">0</td><td></td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" name="action" th:value="#{manager.tripForm.preview}" class="btn btn-outline" id="previewBtn" th:text="#{manager.tripForm.showBreakdown}">Show breakdown</button>
+    <button type="submit" name="action" th:value="#{manager.tripForm.submit}" class="btn btn-primary" id="submitBtn" th:text="#{manager.tripForm.submitRequest}">Submit request</button>
+  </div>
+</form>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>
