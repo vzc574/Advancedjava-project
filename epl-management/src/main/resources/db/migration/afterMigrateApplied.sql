@@ -1,0 +1,65 @@
+-- =====================================================================
+--  Flyway callback: rights of the APPLICATION user, run after every migrate that applied at least one migration
+--  (a new database, or a new V10__...). Runs as the Flyway user (FLYWAY_USER, needs GRANT OPTION on the database,
+--  see db/create_database.sql). ${app_user} / ${app_host} come from spring.flyway.placeholders.*
+--
+--  The rights make most finance tables INSERT ONLY (no UPDATE / DELETE): corrections are new rows.
+--  GRANT and REVOKE are repeatable, so running this file again changes nothing.
+--  Check the result with db/verify_grants.sql.
+-- =====================================================================
+
+
+-- ---- rights from the old schema.sql
+GRANT SELECT, INSERT ON ${flyway:database}.* TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.stadiums TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.clubs TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.players TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.users TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.contracts TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.wage_payments TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.complaints TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.expenses TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.budgets TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.sponsorship_contracts TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.commercial_payments TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.ad_spaces TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.fixtures TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.discipline_records TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.stadium_bookings TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.trips TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.hotel_bookings TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.transport_bookings TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.per_diems TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.meal_plans TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.inventory_items TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.agents TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.transfer_listings TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.transfers TO '${app_user}'@'${app_host}';
+
+-- ---- rights from the old migration_v2.sql
+GRANT UPDATE (adjusted_rating, adjustment_reason) ON ${flyway:database}.player_match_stats TO '${app_user}'@'${app_host}';
+GRANT DELETE ON ${flyway:database}.match_goals TO '${app_user}'@'${app_host}';
+GRANT DELETE ON ${flyway:database}.player_awards TO '${app_user}'@'${app_host}';
+GRANT DELETE ON ${flyway:database}.club_trophies TO '${app_user}'@'${app_host}';
+GRANT UPDATE ON ${flyway:database}.player_club_history TO '${app_user}'@'${app_host}';
+
+-- ---- rights from the old migration_v4.sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON ${flyway:database}.news TO '${app_user}'@'${app_host}';
+
+-- ---- rights from the old migration_v7.sql
+GRANT SELECT, INSERT ON ${flyway:database}.transfer_windows TO '${app_user}'@'${app_host}';
+REVOKE DELETE ON ${flyway:database}.agents FROM '${app_user}'@'${app_host}';
+
+-- ---- rights from the old migration_v8.sql
+GRANT DELETE ON ${flyway:database}.match_goals TO '${app_user}'@'${app_host}';
+GRANT UPDATE, DELETE ON ${flyway:database}.discipline_records TO '${app_user}'@'${app_host}';
+GRANT DELETE ON ${flyway:database}.player_match_stats TO '${app_user}'@'${app_host}';
+GRANT SELECT, INSERT ON ${flyway:database}.alert_reviews TO '${app_user}'@'${app_host}';
+REVOKE DELETE ON ${flyway:database}.clubs FROM '${app_user}'@'${app_host}';
+
+-- ---- rights from the old migration_v9.sql
+GRANT SELECT, INSERT, UPDATE ON ${flyway:database}.system_settings TO '${app_user}'@'${app_host}';
+GRANT SELECT, INSERT, UPDATE ON ${flyway:database}.club_profile_requests TO '${app_user}'@'${app_host}';
+
+-- ---- V10 (Stage 13): admin/trophies edits trophy names and descriptions
+GRANT UPDATE ON ${flyway:database}.trophies TO '${app_user}'@'${app_host}';
