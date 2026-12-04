@@ -63,3 +63,12 @@ GRANT SELECT, INSERT, UPDATE ON ${flyway:database}.club_profile_requests TO '${a
 
 -- ---- V10 (Stage 13): admin/trophies edits trophy names and descriptions
 GRANT UPDATE ON ${flyway:database}.trophies TO '${app_user}'@'${app_host}';
+
+-- ---- V11 (Stage 15A): ticketing
+--  categories: price / seats can be changed (and sold raised) by the home club; unsold categories can be removed
+GRANT UPDATE, DELETE ON ${flyway:database}.ticket_categories TO '${app_user}'@'${app_host}';
+--  orders: only the payment and status columns change (buyer, amounts and dates never)
+GRANT UPDATE (status, payment_method, payment_reference, confirmed_by, paid_at) ON ${flyway:database}.ticket_orders TO '${app_user}'@'${app_host}';
+--  tickets: only scanning and cancelling
+GRANT UPDATE (status, scanned_at, scanned_by, gate) ON ${flyway:database}.tickets TO '${app_user}'@'${app_host}';
+--  ticket_settlements: INSERT ONLY (the SELECT, INSERT on the whole database above)
