@@ -17,6 +17,8 @@ public final class RoleUrls {
             case GOVERNMENT -> "/government/dashboard";
             case GATE -> "/gate/scan";
             case REFEREE -> "/referee/dashboard";
+            case MEDICAL -> "/medical/dashboard";
+            case ACADEMY -> "/academy/dashboard";
         };
     }
 }

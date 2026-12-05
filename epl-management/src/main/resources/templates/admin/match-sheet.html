@@ -78,7 +78,8 @@
             <td th:text="${s.player.position}">FWD</td>
             <td><span th:if="${s.suspended}" class="badge badge-red" th:text="#{admin.matchSheet.suspended}">Suspended</span>
               <span th:if="${s.injured}" class="badge badge-yellow" th:title="#{admin.matchSheet.injuredSelectingIsAllowed}" th:text="#{admin.matchSheet.injured}">Injured</span>
-              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span></td>
+              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span>
+              <span th:if="${s.noCheckup}" class="badge badge-orange" th:title="#{admin.matchSheet.noCheckupHint}" th:text="#{admin.matchSheet.noCheckup}">No checkup</span></td>
             <td><select th:field="*{home[__${i.index}__].role}" th:disabled="${s.suspended and !s.selectableWhileSuspended}">
                 <option value="" th:text="#{admin.matchSheet.notInSquad}">Not in squad</option><option value="STARTER" th:text="#{admin.matchSheet.starter}">Starter</option><option value="SUB" th:text="#{admin.matchSheet.substitute}">Substitute</option></select></td>
             <td><input type="number" class="small-input" th:field="*{home[__${i.index}__].minutes}" min="0" max="120"></td>
@@ -106,7 +107,8 @@
             <td th:text="${s.player.position}">FWD</td>
             <td><span th:if="${s.suspended}" class="badge badge-red" th:text="#{admin.matchSheet.suspended}">Suspended</span>
               <span th:if="${s.injured}" class="badge badge-yellow" th:title="#{admin.matchSheet.injuredSelectingIsAllowed}" th:text="#{admin.matchSheet.injured}">Injured</span>
-              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span></td>
+              <span th:unless="${s.suspended or s.injured}" class="badge badge-green" th:text="#{common.active}">Active</span>
+              <span th:if="${s.noCheckup}" class="badge badge-orange" th:title="#{admin.matchSheet.noCheckupHint}" th:text="#{admin.matchSheet.noCheckup}">No checkup</span></td>
             <td><select th:field="*{away[__${i.index}__].role}" th:disabled="${s.suspended and !s.selectableWhileSuspended}">
                 <option value="" th:text="#{admin.matchSheet.notInSquad}">Not in squad</option><option value="STARTER" th:text="#{admin.matchSheet.starter}">Starter</option><option value="SUB" th:text="#{admin.matchSheet.substitute}">Substitute</option></select></td>
             <td><input type="number" class="small-input" th:field="*{away[__${i.index}__].minutes}" min="0" max="120"></td>
@@ -172,6 +174,9 @@
     <div class="panel-body">
       <div class="form-group" th:if="${v.played}"><label for="editReason" th:text="#{admin.matchSheet.reasonForTheEdit}">Reason for the edit (required)</label>
         <textarea th:field="*{editReason}" rows="2" minlength="5" maxlength="255" required></textarea></div>
+      <div class="form-group"><label for="checkupOverride" th:text="#{admin.matchSheet.checkupOverride}">Override for players without a valid checkup</label>
+        <textarea th:field="*{checkupOverride}" rows="2" maxlength="255"></textarea>
+        <p class="hint" th:text="#{admin.matchSheet.checkupOverrideHint}">Only needed when a selected player has no valid pre-season checkup.</p></div>
       <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveSheet"
               th:text="${v.played} ? #{admin.matchSheet.saveEditedResult} : #{admin.matchSheet.saveResult}">Save result</button></div>
     </div>

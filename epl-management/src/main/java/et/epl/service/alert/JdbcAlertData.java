@@ -24,13 +24,15 @@ public class JdbcAlertData {
     private final OversightQueries queries;
     private final et.epl.repository.TicketQueries ticketQueries;
     private final et.epl.repository.RefereeQueries refereeQueries;
+    private final et.epl.repository.AcademyQueries academyQueries;
     private final BudgetService budgetService;
     private final SettingsService settings;
     private final Clock clock;
 
     public JdbcAlertData(OversightQueries queries, et.epl.repository.TicketQueries ticketQueries,
                          et.epl.repository.RefereeQueries refereeQueries, BudgetService budgetService,
-                         SettingsService settings, Clock clock) {
+                         SettingsService settings, Clock clock, et.epl.repository.AcademyQueries academyQueries) {
+        this.academyQueries = academyQueries;
         this.queries = queries;
         this.ticketQueries = ticketQueries;
         this.refereeQueries = refereeQueries;
@@ -145,6 +147,21 @@ public class JdbcAlertData {
             @Override
             public List<et.epl.repository.RefereeQueries.OpenDecline> refereeOpenDeclines() {
                 return once("refDeclines", () -> refereeQueries.openDeclines(today.atStartOfDay()));
+            }
+
+            @Override
+            public List<et.epl.repository.AcademyQueries.FraudOpen> academyFraudOpen() {
+                return once("academyFraud", academyQueries::fraudOpen);
+            }
+
+            @Override
+            public List<et.epl.repository.AcademyQueries.ConsentMissing> academyConsentMissing() {
+                return once("academyConsent", academyQueries::consentMissing);
+            }
+
+            @Override
+            public List<et.epl.repository.AcademyQueries.IdleTeam> academyIdleTeams() {
+                return once("academyIdle", () -> academyQueries.idleTeams(season, today.minusDays(AcademyIdleTeamRule.DAYS)));
             }
         };
     }

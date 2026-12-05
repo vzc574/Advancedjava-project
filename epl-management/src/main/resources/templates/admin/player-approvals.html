@@ -50,7 +50,9 @@
         <tr th:each="x : ${pending}" th:id="'registration-' + ${x.player.id}">
           <td th:text="${@fmt.dateTime(x.player.registeredAt)}">date</td>
           <td><strong th:text="${x.player.firstName} + ' ' + ${x.player.lastName}">player</strong>
-            <div class="small muted" th:text="${x.player.nationality} + ' · #' + ${x.player.shirtNumber}">Ethiopian</div></td>
+            <div class="small muted" th:text="${x.player.nationality} + ' · #' + ${x.player.shirtNumber}">Ethiopian</div>
+            <span class="badge badge-purple" th:if="${graduates.get(x.player.id) != null}"
+                  th:text="#{approvals.academyGraduate(${graduates.get(x.player.id)})}">Academy graduate</span></td>
           <td th:text="${x.player.club.name}">club</td>
           <td th:text="${@fmt.label(x.player.position)}">MID</td>
           <td th:text="${@fmt.date(x.player.dateOfBirth)} + ' (' + ${x.age} + ')'">dob</td>

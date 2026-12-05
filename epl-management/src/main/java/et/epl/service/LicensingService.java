@@ -31,9 +31,15 @@ public class LicensingService {
     private final AppProperties app;
     private final SettingsService settings;
     private final Clock clock;
+    private final et.epl.service.medical.MedicalService medicalService;
+    private final et.epl.service.academy.AcademyService academyService;
 
     public LicensingService(ClubRepository clubRepository, OversightQueries queries, AlertService alertService,
-                            AuditService auditService, AppProperties app, SettingsService settings, Clock clock) {
+                            AuditService auditService, AppProperties app, SettingsService settings, Clock clock,
+                            et.epl.service.medical.MedicalService medicalService,
+                            et.epl.service.academy.AcademyService academyService) {
+        this.medicalService = medicalService;
+        this.academyService = academyService;
         this.clubRepository = clubRepository;
         this.queries = queries;
         this.alertService = alertService;
@@ -77,6 +83,15 @@ public class LicensingService {
         List<Alert> overdue = alertService.overdueHighUnreviewed(clubId, today, alertDays);
         checks.add(new Check("No HIGH government alerts unreviewed for more than " + alertDays + " days", overdue.isEmpty(),
                 overdue.isEmpty() ? "None" : overdue.size() + " alert(s), e.g. " + overdue.get(0).title()));
+        // Stage 16B: share of the squad with a valid pre-season checkup (counts only, no medical details)
+        int minPercent = settings.medicalCheckupMinPercent();
+        var share = medicalService.checkupShare(clubId);
+        checks.add(new Check("At least " + minPercent + "% of the squad with a valid pre-season checkup",
+                share.percent() >= minPercent, share.valid() + " of " + share.squad() + " players (" + share.percent() + "%)"));
+        // Stage 17A: academy teams of the current season
+        int minTeams = settings.academyMinTeams();
+        long teams = academyService.teamsThisSeason(clubId);
+        checks.add(new Check("At least " + minTeams + " academy teams in season " + season, teams >= minTeams, teams + " team(s)"));
         return checks;
     }
 

@@ -64,6 +64,15 @@ public class AdminTransferController {
     public String page(Model model) {
         var pending = approvalService.pending();
         model.addAttribute("pending", pending);
+        // Stage 17A: training compensation that the approval would book
+        java.util.Map<Integer, et.epl.service.academy.TrainingCompensationService.Plan> compensation = new java.util.HashMap<>();
+        pending.forEach(p -> {
+            var plan = approvalService.compensationPlan(p.transfer().getId());
+            if (plan != null && plan.applies()) {
+                compensation.put(p.transfer().getId(), plan);
+            }
+        });
+        model.addAttribute("compensation", compensation);
         model.addAttribute("flagged", pending.stream().filter(p -> !p.warnings().isEmpty()).count());
         model.addAttribute("pendingFees", pending.stream().map(p -> p.transfer().getFee())
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));

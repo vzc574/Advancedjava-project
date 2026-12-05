@@ -23,7 +23,11 @@ class GrantsTest {
     /** Tables the application may only add rows to (corrections are new rows). */
     private static final List<String> INSERT_ONLY = List.of("audit_log", "incomes", "government_funding",
             "tv_distributions", "alert_reviews", "transfer_windows", "bids", "stock_movements", "ticket_settlements",
-            "referee_ratings", "match_report_cards");
+            "referee_ratings", "match_report_cards",
+            // Stage 16B: medical documents, fitness tests, clearances and the medical access log
+            "medical_documents", "fitness_tests", "medical_clearances", "medical_access_log",
+            // Stage 17A: academy evaluations and the academy access log
+            "academy_evaluations", "academy_access_log");
 
     private Connection app() throws SQLException {
         return DriverManager.getConnection(TestDatabase.start(), "epl_app", TestDatabase.APP_PASSWORD);
@@ -76,6 +80,37 @@ class GrantsTest {
             denied(st, "UPDATE ticket_orders SET buyer_phone = 'x' WHERE id = -1");
             denied(st, "DELETE FROM ticket_orders WHERE id = -1");
             assertEquals(0, st.executeUpdate("UPDATE ticket_categories SET sold = sold WHERE id = -1"));
+        }
+    }
+
+    /** Stage 17A: youth players keep name, birth date and birth certificate; nothing of the academy is deleted. */
+    @Test
+    void academyColumnRights() throws Exception {
+        try (Connection con = app(); Statement st = con.createStatement()) {
+            assertEquals(0, st.executeUpdate("UPDATE academy_players SET consent_given = TRUE, consent_date = CURDATE(), "
+                    + "guardian_name_encrypted = NULL, status = 'LEFT' WHERE id = -1"));
+            denied(st, "UPDATE academy_players SET date_of_birth = '2010-01-01' WHERE id = -1");
+            denied(st, "UPDATE academy_players SET first_name = 'x' WHERE id = -1");
+            denied(st, "UPDATE academy_players SET birth_document_path = 'x' WHERE id = -1");
+            denied(st, "DELETE FROM academy_players WHERE id = -1");
+            assertEquals(0, st.executeUpdate("UPDATE academy_history SET to_date = CURDATE() WHERE id = -1"));
+            denied(st, "UPDATE academy_history SET person_key = 'x' WHERE id = -1");
+            denied(st, "DELETE FROM academy_history WHERE id = -1");
+            denied(st, "UPDATE academy_fraud_warnings SET detail = 'x' WHERE id = -1");
+            denied(st, "DELETE FROM academy_fraud_warnings WHERE id = -1");
+        }
+    }
+
+    /** Stage 16B: medical records - only the medical content can be corrected; never re-assigned or deleted. */
+    @Test
+    void medicalRecordColumnRights() throws Exception {
+        try (Connection con = app(); Statement st = con.createStatement()) {
+            assertEquals(0, st.executeUpdate("UPDATE medical_records SET diagnosis_encrypted = NULL, actual_return = NULL, "
+                    + "updated_at = NOW() WHERE id = -1"));
+            denied(st, "UPDATE medical_records SET player_id = 1 WHERE id = -1");
+            denied(st, "UPDATE medical_records SET club_id = 1 WHERE id = -1");
+            denied(st, "UPDATE medical_records SET created_by = 1 WHERE id = -1");
+            denied(st, "DELETE FROM medical_records WHERE id = -1");
         }
     }
 

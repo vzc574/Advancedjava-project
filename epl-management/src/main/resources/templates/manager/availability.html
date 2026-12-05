@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{availability.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{availability.title}">Player availability</h1>
+    <p th:text="#{availability.intro}">Set by the club's medical staff. Diagnoses are confidential and not shown here.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th th:text="#{medical.col.player}">Player</th><th th:text="#{availability.status}">Availability</th>
+        <th th:text="#{medical.col.bodyPart}">Body part</th><th th:text="#{medical.col.expectedReturn}">Expected return</th></tr></thead>
+      <tbody><tr th:each="a : ${rows}" th:classappend="${a.available} ? '' : 'row-warning'">
+        <td th:text="${a.shirtNumber} ?: '-'">9</td>
+        <td th:text="${a.name}">name</td>
+        <td><span class="badge" th:classappend="${a.available} ? 'badge-green' : 'badge-red'"
+                  th:text="${a.available} ? #{availability.available} : #{availability.unavailable}">Available</span></td>
+        <td th:text="${a.bodyPart} ?: '-'">knee</td>
+        <td th:text="${@fmt.date(a.expectedReturn)}">date</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" th:if="${director}">
+  <div class="panel-header"><h2 th:text="#{availability.costs}">Medical costs this season</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(costs)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(costs)}"><table class="table">
+      <thead><tr><th>#</th><th th:text="#{medical.col.date}">Date</th><th th:text="#{medical.expenses.description}">Description</th>
+        <th class="num" th:text="#{medical.expenses.amount}">Amount</th><th th:text="#{squad.col.status}">Status</th></tr></thead>
+      <tbody><tr th:each="c : ${costs}">
+        <td th:text="${c.expenseId}">1</td>
+        <td th:text="${@fmt.dateTime(c.requested)}">date</td>
+        <td th:text="${c.description}">desc</td>
+        <td class="num" th:text="${@fmt.money(c.amount)}">ETB</td>
+        <td><span class="badge" th:classappend="${@fmt.badge(c.status)}" th:text="${@fmt.label(c.status)}">PAID</span></td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

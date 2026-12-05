@@ -55,6 +55,10 @@ public class MatchSheetForm {
     @Size(max = 255, message = "{validation.matchSheetForm.atMost255Characters}")
     private String editReason;
 
+    /** Stage 16B: admin override (reason) to select players without a valid pre-season checkup. */
+    @Size(max = 255, message = "{validation.matchSheetForm.atMost255Characters}")
+    private String checkupOverride;
+
     @Getter
     @Setter
     @NoArgsConstructor

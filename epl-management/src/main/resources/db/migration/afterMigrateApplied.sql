@@ -83,3 +83,20 @@ GRANT UPDATE (status, verified_by, verified_at) ON ${flyway:database}.match_repo
 --  integrity reports: only status and outcome change; never deleted
 GRANT UPDATE (status, outcome_note, updated_at) ON ${flyway:database}.integrity_reports TO '${app_user}'@'${app_host}';
 --  referee_ratings: INSERT ONLY (one rating per referee and match)
+
+-- ---- V13 (Stage 16B): medical records (most sensitive data)
+--  records: the medical content can be corrected (UPDATE); never deleted (retention review is manual)
+GRANT UPDATE (body_part, severity, diagnosis_encrypted, treatment_encrypted, expected_return, actual_return, updated_at)
+    ON ${flyway:database}.medical_records TO '${app_user}'@'${app_host}';
+--  medical_documents, fitness_tests, medical_clearances, medical_access_log: INSERT ONLY
+
+-- ---- V14 (Stage 17A): youth academy (minors' data)
+GRANT UPDATE (team_id, guardian_name_encrypted, guardian_phone_encrypted, school_name, position, status, consent_given,
+              consent_date, consent_document_path, promoted_player_id)
+    ON ${flyway:database}.academy_players TO '${app_user}'@'${app_host}';
+GRANT UPDATE (head_coach_id) ON ${flyway:database}.academy_teams TO '${app_user}'@'${app_host}';
+GRANT UPDATE (opponent, score) ON ${flyway:database}.academy_sessions TO '${app_user}'@'${app_host}';
+GRANT UPDATE (present) ON ${flyway:database}.academy_attendance TO '${app_user}'@'${app_host}';
+GRANT UPDATE (to_date) ON ${flyway:database}.academy_history TO '${app_user}'@'${app_host}';
+GRANT UPDATE (reviewed_by, reviewed_at, review_note) ON ${flyway:database}.academy_fraud_warnings TO '${app_user}'@'${app_host}';
+--  academy_evaluations and academy_access_log: INSERT ONLY; nothing of the academy is deleted

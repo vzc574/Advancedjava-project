@@ -95,6 +95,10 @@ public class SecurityConfig {
                 // Stage 15A: ticket scanning at the stadium gates
                 .requestMatchers("/gate", "/gate/**").hasRole("GATE")
                 .requestMatchers("/referee", "/referee/**").hasRole("REFEREE")
+                // Stage 16B: medical staff portal; the club checks are in MedicalService
+                .requestMatchers("/medical", "/medical/**").hasRole("MEDICAL")
+                // Stage 17A: youth academy (academy staff and the club director); the club checks are in AcademyService
+                .requestMatchers("/academy", "/academy/**").hasAnyRole("ACADEMY", "DIRECTOR")
                 // any logged-in user
                 .requestMatchers("/profile", "/profile/**", "/dashboard").authenticated()
                 // everything not listed above: must be logged in

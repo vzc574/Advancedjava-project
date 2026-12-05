@@ -89,6 +89,42 @@ machine). Library state of Stage 12B:
 * `.env.example` lists every variable with placeholder values; `.gitignore` excludes `.env`, `*.env`, logs, backups.
 * Server files: `/etc/epl/epl.env` (640 root:epl), `/etc/epl/backup.env` and `*.my.cnf` (600 root).
 * `ADMIN_INITIAL_PASSWORD` must be removed after the first login.
+* `INTEGRITY_ENCRYPTION_KEY`, `MEDICAL_ENCRYPTION_KEY` and `ACADEMY_ENCRYPTION_KEY`: three different
+  `openssl rand -base64 32` values; losing one makes the encrypted reporter contacts / diagnoses / guardian data unreadable.
+
+## 6a. Medical data (Stage 16B) – the most sensitive data
+
+| Measure | Where |
+|---|---|
+| **Who sees what** (checked in `MedicalService`, never only in a controller) | MEDICAL: everything of the own club's players · PLAYER: own records, tests, clearances and the access log (read-only) · MANAGER: available / unavailable, body part, expected return · DIRECTOR: the same + the club's MEDICAL expenses · ADMIN: counts per club (body part × severity) and checkup share · GOVERNMENT / public: nothing personal (public profile keeps showing AVAILABLE / UNAVAILABLE only). Anything else → `AccessDeniedException` → 403 |
+| **Encryption at rest** | `diagnosis_encrypted`, `treatment_encrypted`: AES-256-GCM (`MedicalEncryptedConverter`, format `v1:` + base64(IV + ciphertext + tag), random IV). Key `MEDICAL_ENCRYPTION_KEY` (base64 of 32 bytes). The application does not start without it, or when it equals `INTEGRITY_ENCRYPTION_KEY` |
+| **Access log** | `medical_access_log` (separate from `audit_log`, INSERT only): every VIEW / CREATE / UPDATE / DOWNLOAD of a personal record. The player sees who opened his data on `player/medical`. `audit_log` entries about medical records never contain diagnosis or treatment |
+| **Documents** | private folder `medical/` (not under `/uploads`), JPG / PNG / PDF ≤ 10 MB, metadata removed, streamed only after the access check with `Cache-Control: private, no-store` and as an attachment |
+| **Database rights** | `medical_records`: UPDATE only on the medical content (no re-assignment, no DELETE); `medical_documents`, `fitness_tests`, `medical_clearances`, `medical_access_log`: INSERT only (`GrantsTest`) |
+| **Status changes** | only medical staff: an injury / illness / surgery → INJURED, a medical clearance → ACTIVE (audited). The manager has no way to change it |
+| **Expenses** | medical staff request MEDICAL expenses only; the form warns not to write a diagnosis (directors and auditors read the description) |
+| **Retention** | `medical_retention_years` (default 5) after the player left; a monthly job lists the records past retention for the medical staff (counts in the audit log). Nothing is deleted automatically |
+
+Key rotation: records encrypted with an old key cannot be read with a new one. Keep the key in the server's secret
+store and in the backup procedure (without it, the backups of the medical data are useless).
+
+## 6b. Minors' data – youth academy (Stage 17A)
+
+Most academy players are children. The rules are in `AcademyService` (service layer, never only in a controller).
+
+| Measure | Where |
+|---|---|
+| **No public exposure** | No public profile, photo or name of a youth player anywhere. Public club page (`/club/{id}`) shows only the number of academy teams and youth match results (date, age group, opponent, score). Tested on `/`, `/clubs`, `/club/{id}`, `/players`, `/stats` |
+| **Who sees what** | ACADEMY staff and DIRECTOR of the **own club**: full record incl. guardian data and documents · other club's staff, MANAGER, PLAYER → 403 · ADMIN: counts per club and age group, consent compliance, age-fraud warnings (name + date of birth of the flagged player only, needed to resolve the warning) – never guardian data or documents · GOVERNMENT: counts only · public: team counts and youth results |
+| **Encryption at rest** | `guardian_name_encrypted`, `guardian_phone_encrypted`: AES-256-GCM (`AcademyEncryptedConverter`, shared `AesGcm`, `v1:` format, random IV). Own key `ACADEMY_ENCRYPTION_KEY`; the application does not start without it or when it equals the integrity or medical key |
+| **Access log** | `academy_access_log` (INSERT only): every VIEW / CREATE / UPDATE / DOWNLOAD of a youth player's record; shown on the player file. `audit_log` entries about youth players never contain guardian data |
+| **Documents** | birth certificate (required) and consent document in the private folder `academy/` (not under `/uploads`), JPG / PNG / PDF ≤ 10 MB, metadata removed, streamed only after the club check, `no-store`, as an attachment |
+| **Consent** | a player under 18 without guardian consent (on the session date) cannot be selected for a session or promoted; an alert covers any row that gets past it (defence in depth) |
+| **Age fraud** | name + date of birth hashed (`person_key`, SHA-256 of the normalised values) in `academy_history`; the same name with another birth date (history, other academies, professional players) creates a warning that only the ADMIN can mark reviewed (with a note) |
+| **Database rights** | `academy_players`: UPDATE only on team, guardian, school, position, status, consent and promotion columns – name, date of birth and birth certificate cannot be changed, no DELETE; `academy_evaluations`, `academy_access_log`: INSERT only; `academy_history`: only `to_date`; fraud warnings: only the review columns (`GrantsTest`) |
+
+Retention: academy records are kept (no automatic deletion) because training compensation needs the history until the
+player is 23. A deletion policy for players who left before 18 should be agreed with the federation (Phase 3).
 
 ## 7. Remaining risks and recommendations
 

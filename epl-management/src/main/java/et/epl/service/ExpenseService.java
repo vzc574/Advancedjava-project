@@ -94,8 +94,12 @@ public class ExpenseService {
 
     @Transactional
     public Expense request(UserPrincipal user, ExpenseRequestForm form, String ip) {
-        if (user.getRole() != Role.MANAGER && user.getRole() != Role.DIRECTOR) {
-            throw new AccessDeniedException("Only managers and directors can request spending");
+        if (user.getRole() != Role.MANAGER && user.getRole() != Role.DIRECTOR && user.getRole() != Role.MEDICAL) {
+            throw new AccessDeniedException("Only managers, directors and medical staff can request spending");
+        }
+        if (user.getRole() == Role.MEDICAL && form.getCategory() != et.epl.entity.enums.ExpenseCategory.MEDICAL) {
+            // Stage 16B: medical staff request MEDICAL expenses only
+            throw new AccessDeniedException("Medical staff request MEDICAL expenses only");
         }
         if (user.getClubId() == null) {
             throw new AccessDeniedException("This account is not linked to a club");

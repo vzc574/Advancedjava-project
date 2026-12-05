@@ -132,6 +132,20 @@
     <p class="empty-state" th:if="${#lists.isEmpty(c.fixtures)}" th:text="#{page.club.noMatchesThisSeason}">No matches this season.</p>
   </div>
 </section>
+<section class="panel" id="academy">
+  <div class="panel-header"><h2 th:text="#{club.academy.title}">Youth academy</h2>
+    <span class="muted" th:text="#{club.academy.teams(${academy.teams})}">2 teams this season</span></div>
+  <div class="panel-body">
+    <p class="empty-state" th:if="${#lists.isEmpty(academy.results)}" th:text="#{club.academy.noResults}">No youth results yet.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(academy.results)}"><table class="data-table">
+      <thead><tr><th th:text="#{club.academy.date}">Date</th><th th:text="#{club.academy.team}">Team</th>
+        <th th:text="#{club.academy.opponent}">Opponent</th><th class="num" th:text="#{club.academy.score}">Score</th></tr></thead>
+      <tbody><tr th:each="r : ${academy.results}">
+        <td th:text="${@fmt.date(r.date)}">date</td><td th:text="${r.ageGroup}">U17</td>
+        <td th:text="${r.opponent}">opponent</td><td class="num" th:text="${r.score}">2-1</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
 <!-- PAGE CONTENT END -->
     </main>
 

@@ -152,6 +152,21 @@ public class TransferApprovalService {
 
     // ===================================================================== approve
 
+    /** Stage 17A: training compensation (optional so the plain unit tests can build this service without it). */
+    private et.epl.service.academy.TrainingCompensationService compensation;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCompensation(et.epl.service.academy.TrainingCompensationService compensation) {
+        this.compensation = compensation;
+    }
+
+    /** Stage 17A: what the training clubs would get for this transfer (approval page). */
+    @Transactional(readOnly = true)
+    public et.epl.service.academy.TrainingCompensationService.Plan compensationPlan(Integer transferId) {
+        Transfer t = transferRepository.findFull(transferId).orElseThrow();
+        return compensation == null ? null : compensation.plan(t);
+    }
+
     public record ApprovalResult(Integer transferId, Integer newContractId, Integer incomeId, Integer feeExpenseId,
                                  Integer agentExpenseId, int otherTransfersCancelled) {
     }
@@ -229,6 +244,16 @@ public class TransferApprovalService {
                             + " (transfer #" + transferId + ")", commission, requesterId, admin.getId(), ip).getId();
         }
 
+        // 5b. Stage 17A: training compensation for the clubs that trained him (same transaction)
+        Object compensationInfo = null;
+        if (compensation != null && fee.signum() > 0) {
+            var applied = compensation.apply(p, transferId, to.getId(), fee, requesterId, admin.getId(), ip);
+            if (applied.plan().applies()) {
+                compensationInfo = AuditJson.of("total", applied.plan().total(), "incomes", applied.incomeIds(),
+                        "expenseId", applied.expenseId());
+            }
+        }
+
         // 6. the transfer itself
         Transfer fresh = transferRepository.findById(transferId).orElseThrow();
         fresh.setApprovedBy(userRepository.getReferenceById(admin.getId()));
@@ -238,7 +263,7 @@ public class TransferApprovalService {
                 AuditJson.of("status", "APPROVED", "playerId", p.getId(), "fromClubId", from == null ? null : from.getId(),
                         "toClubId", to.getId(), "fee", fee, "commission", commission, "contractsTerminated", terminated,
                         "newContractId", contract.getId(), "incomeId", incomeId, "feeExpenseId", feeExpenseId,
-                        "agentExpenseId", agentExpenseId), ip);
+                        "agentExpenseId", agentExpenseId, "trainingCompensation", compensationInfo), ip);
 
         // other offers for the same player are now pointless
         int cancelled = 0;

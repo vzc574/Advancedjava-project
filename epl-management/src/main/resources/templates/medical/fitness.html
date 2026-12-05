@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{medical.fitness.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{medical.fitness.title}">Fitness tests</h1>
+    <p th:text="#{medical.fitness.intro}">Enter results; the history per player is on the player's medical file.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" th:href="@{/medical/dashboard}" th:text="#{medical.backToDashboard}">Back</a></div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="fitness">
+  <div class="panel-header"><h2 th:text="#{medical.fitness.add}">Add result</h2></div>
+  <div class="panel-body">
+    <form method="post" th:action="@{/medical/fitness}" th:object="${fitnessForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="playerId" th:text="#{medical.col.player}">Player</label>
+          <select th:field="*{playerId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="p : ${page.squad}" th:value="${p.id}" th:text="${p.firstName} + ' ' + ${p.lastName}">name</option></select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('playerId')}" th:errors="*{playerId}">error</span></div>
+        <div class="form-group"><label for="testType" th:text="#{medical.fitness.type}">Test</label>
+          <select th:field="*{testType}"><option th:each="t : ${testTypes}" th:value="${t}" th:text="${@fmt.label(t)} + ' (' + ${t.unit} + ')'">test</option></select></div>
+        <div class="form-group"><label for="testDate" th:text="#{medical.col.date}">Date</label>
+          <input type="date" th:field="*{testDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('testDate')}" th:errors="*{testDate}">error</span></div>
+        <div class="form-group"><label for="value" th:text="#{medical.fitness.value}">Value</label>
+          <input type="number" th:field="*{value}" step="0.01" min="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('value')}" th:errors="*{value}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{medical.fitness.add}">Add result</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.fitness.recent}">Latest results</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(page.recent)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(page.recent)}"><table class="table">
+      <thead><tr><th th:text="#{medical.col.date}">Date</th><th th:text="#{medical.col.player}">Player</th>
+        <th th:text="#{medical.fitness.type}">Test</th><th class="num" th:text="#{medical.fitness.value}">Value</th></tr></thead>
+      <tbody><tr th:each="t : ${page.recent}">
+        <td th:text="${@fmt.date(t.testDate)}">date</td>
+        <td><a th:href="@{/medical/player/{id}(id=${t.player.id})} + '#fitness'" th:text="${t.player.firstName} + ' ' + ${t.player.lastName}">name</a></td>
+        <td th:text="${@fmt.label(t.testType)}">test</td>
+        <td class="num" th:text="${t.value} + ' ' + ${t.unit}">1</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- Fragment: the trend bars per test type (also used on medical/player and player/medical) -->
+<th:block th:fragment="series(list)">
+  <p class="muted" th:if="${#lists.isEmpty(list)}" th:text="#{medical.fitness.none}">No fitness tests yet.</p>
+  <div class="fitness-series" th:each="s : ${list}">
+    <h3 th:text="${@fmt.label(s.type)} + ' (' + ${s.type.unit} + ')'">Sprint</h3>
+    <p class="hint" th:text="${s.type.lowerIsBetter} ? #{medical.fitness.lowerBetter} : #{medical.fitness.higherBetter}">lower is better</p>
+    <div class="hbar-list">
+      <div class="hbar-row" th:each="t : ${s.tests}">
+        <span class="hbar-label" th:text="${@fmt.date(t.testDate)}">date</span>
+        <div class="fitness-bar-line">
+          <div class="bar-track"><div class="bar-fill actual" th:with="w=${s.bar(t.value)}" th:data-width="${w}"></div></div>
+          <span class="fitness-value" th:text="${t.value}">4.1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

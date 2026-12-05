@@ -72,6 +72,14 @@ public class MatchResultService {
     private final AppProperties app;
     private final Clock clock;
 
+    /** Stage 16B: the pre-season checkup rule (optional so the plain unit tests can build this service without it). */
+    private et.epl.service.medical.MedicalService medicalService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMedicalService(et.epl.service.medical.MedicalService medicalService) {
+        this.medicalService = medicalService;
+    }
+
     public MatchResultService(FixtureRepository fixtureRepository, PlayerRepository playerRepository,
                               MatchGoalRepository goalRepository, PlayerMatchStatRepository statRepository,
                               DisciplineRecordRepository disciplineRepository, UserRepository userRepository,
@@ -383,6 +391,22 @@ public class MatchResultService {
                 warnings.add(l.player().name() + " is INJURED but was on the match sheet.");
             }
         }
+        // Stage 16B: players without a valid pre-season checkup need an admin override with a reason
+        String checkupOverride = form.getCheckupOverride() == null ? "" : form.getCheckupOverride().trim();
+        List<String> noCheckup = new ArrayList<>();
+        if (medicalService != null && !c.lines().isEmpty()) {
+            Set<Integer> valid = medicalService.withValidCheckup(c.lines().stream().map(l -> l.player().id()).toList());
+            c.lines().stream().filter(l -> !valid.contains(l.player().id()) && !onOldSheet.contains(l.player().id()))
+                    .forEach(l -> noCheckup.add(l.player().name()));
+        }
+        if (!noCheckup.isEmpty()) {
+            if (checkupOverride.length() < 5) {
+                throw new BusinessRuleException(Msg.t("error.matchResult.noCheckup", String.join(", ", noCheckup)));
+            }
+            warnings.add(Msg.t("admin.matchSheet.checkupOverridden", String.join(", ", noCheckup)));
+            auditService.log(admin.getId(), AuditAction.UPDATE, "fixtures", fixtureId, null,
+                    AuditJson.of("checkupOverride", checkupOverride, "players", String.join(", ", noCheckup)), ip);
+        }
 
         String oldJson = AuditJson.of("status", f.getStatus(), "homeScore", f.getHomeScore(), "awayScore", f.getAwayScore(),
                 "goals", summaryOfGoals(oldGoals), "cards", summaryOfCards(oldCards), "players", oldStats.size());
@@ -582,7 +606,7 @@ public class MatchResultService {
 
     // ===================================================================== the page
 
-    public record SquadRow(Player player, boolean injured, boolean suspended, boolean selectableWhileSuspended) {
+    public record SquadRow(Player player, boolean injured, boolean suspended, boolean selectableWhileSuspended, boolean noCheckup) {
     }
 
     public record SheetView(Fixture fixture, List<SquadRow> homeSquad, List<SquadRow> awaySquad,
@@ -608,10 +632,11 @@ public class MatchResultService {
         List<Player> players = new ArrayList<>(playerRepository.findByClubIdAndStatusInOrderByLastNameAscFirstNameAsc(club.getId(), SQUAD));
         players.sort(Comparator.comparing(Player::getPosition)
                 .thenComparing(p -> p.getShirtNumber() == null ? 999 : p.getShirtNumber()));
+        Set<Integer> checked = medicalService == null ? null : medicalService.withValidCheckup(players.stream().map(Player::getId).toList());
         List<SquadRow> rows = new ArrayList<>();
         for (Player p : players) {
             rows.add(new SquadRow(p, p.getStatus() == PlayerStatus.INJURED, p.getStatus() == PlayerStatus.SUSPENDED,
-                    onSavedSheet.contains(p.getId())));
+                    onSavedSheet.contains(p.getId()), checked != null && !checked.contains(p.getId())));
         }
         return rows;
     }

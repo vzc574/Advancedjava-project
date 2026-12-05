@@ -77,7 +77,11 @@
             <span th:if="${t.proposedReleaseClause != null}" th:text="(#{admin.transferApprovals.release} + ' ') + ${@fmt.money(t.proposedReleaseClause)}">clause</span></td>
           <td class="num" th:text="${@fmt.money(p.buyerFunds.available)}">0</td>
           <td><div class="small text-red" th:each="w : ${p.warnings}" th:text="'&#9888; ' + ${w}">warning</div>
-            <span th:if="${#lists.isEmpty(p.warnings)}" class="badge badge-green" th:text="#{admin.transferApprovals.ok}">OK</span></td>
+            <span th:if="${#lists.isEmpty(p.warnings)}" class="badge badge-green" th:text="#{admin.transferApprovals.ok}">OK</span>
+            <div class="small compensation-box" th:with="plan=${compensation.get(t.id)}" th:if="${plan != null}">
+              <strong th:text="#{admin.transferApprovals.compensation(${plan.percent}, ${@fmt.money(plan.total)})}">Training compensation</strong>
+              <ul><li th:each="sh : ${plan.shares}" th:text="${sh.clubName} + ': ' + ${@fmt.money(sh.amount)} + ' (' + #{admin.transferApprovals.compensationDays(${sh.days})} + ')'">club</li></ul>
+            </div></td>
           <td>
             <div class="action-cell">
               <form th:if="${#lists.isEmpty(p.warnings)}" th:action="@{/admin/transfer-approvals/{id}/approve(id=${t.id})}" method="post"

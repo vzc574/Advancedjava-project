@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{academy.dashboard.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{academy.dashboard.title}">Youth academy</h1>
+    <p th:text="#{academy.dashboard.intro(${d.season})}">Season</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" th:href="@{/academy/dashboard}" th:text="#{academy.dashboard.title}">Academy</a>
+    <a class="btn btn-secondary" th:href="@{/academy/teams}" th:text="#{academy.teams.title}">Teams and players</a>
+    <a class="btn btn-secondary" th:href="@{/academy/sessions}" th:text="#{academy.sessions.title}">Sessions</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<p class="alert alert-info" th:text="#{academy.privacyNotice}">Youth data is confidential.</p>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{academy.dashboard.teams}">Teams this season</div>
+    <div class="stat-value" th:text="${#lists.size(d.teams)} + ' / ' + ${d.minTeams}">2</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{academy.dashboard.players}">Youth players</div>
+    <div class="stat-value" th:text="${#lists.size(d.players)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{academy.dashboard.noConsent}">Minors without consent</div>
+    <div class="stat-value" th:text="${#lists.size(d.minorsWithoutConsent)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{academy.dashboard.fraud}">Age-fraud warnings</div>
+    <div class="stat-value" th:text="${#lists.size(d.fraudWarnings)}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.dashboard.teams}">Teams this season</h2></div>
+  <div class="panel-body">
+    <p class="alert alert-warning" th:if="${#lists.size(d.teams) < d.minTeams}" th:text="#{academy.dashboard.tooFewTeams(${d.minTeams})}">Licensing needs more teams.</p>
+    <p class="muted" th:if="${#lists.isEmpty(d.teams)}" th:text="#{common.none}">None</p>
+    <ul class="inline-list" th:unless="${#lists.isEmpty(d.teams)}">
+      <li th:each="t : ${d.teams}"><strong th:text="${t.team.ageGroup}">U17</strong>
+        <span th:text="#{academy.dashboard.teamPlayers(${t.players})}">0 players</span>
+        <span class="muted" th:if="${t.team.headCoach != null}" th:text="'(' + ${t.team.headCoach.fullName} + ')'">coach</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel" th:unless="${#lists.isEmpty(d.minorsWithoutConsent)}">
+  <div class="panel-header"><h2 th:text="#{academy.dashboard.noConsent}">Minors without consent</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{academy.dashboard.noConsentHint}">They cannot be selected for any session until a guardian consent is on file.</p>
+    <ul class="inline-list"><li th:each="p : ${d.minorsWithoutConsent}">
+      <a th:href="@{/academy/player/{id}(id=${p.id})}" th:text="${p.fullName()}">name</a></li></ul>
+  </div>
+</section>
+
+<section class="panel" th:unless="${#lists.isEmpty(d.fraudWarnings)}">
+  <div class="panel-header"><h2 th:text="#{academy.dashboard.fraud}">Age-fraud warnings</h2></div>
+  <div class="panel-body">
+    <ul><li th:each="w : ${d.fraudWarnings}">
+      <a th:href="@{/academy/player/{id}(id=${w.player.id})}" th:text="${w.player.fullName()}">name</a>: <span th:text="${w.detail}">detail</span>
+      <span class="badge" th:classappend="${w.reviewedAt == null} ? 'badge-red' : 'badge-green'"
+            th:text="${w.reviewedAt == null} ? #{academy.fraud.open} : #{academy.fraud.reviewed}">open</span></li></ul>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.dashboard.players}">Youth players</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.players)}" th:text="#{academy.dashboard.noPlayers}">No youth players yet.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(d.players)}"><table class="table">
+      <thead><tr><th th:text="#{academy.col.name}">Name</th><th th:text="#{academy.col.team}">Team</th>
+        <th th:text="#{academy.col.position}">Position</th><th th:text="#{academy.col.consent}">Consent</th>
+        <th class="num" th:text="#{academy.col.attendance}">Attendance</th><th th:text="#{academy.col.status}">Status</th></tr></thead>
+      <tbody><tr th:each="p : ${d.players}" th:with="rate=${d.attendance.get(p.id)}">
+        <td><a th:href="@{/academy/player/{id}(id=${p.id})}" th:text="${p.fullName()}">name</a></td>
+        <td th:text="${p.team.ageGroup} + ' ' + ${p.team.season}">U17</td>
+        <td th:text="${@fmt.label(p.position)}">MID</td>
+        <td><span class="badge" th:classappend="${p.consentGiven} ? 'badge-green' : 'badge-orange'"
+                  th:text="${p.consentGiven} ? #{common.yes} : #{common.no}">yes</span></td>
+        <td class="num" th:text="${rate == null} ? '-' : ${rate} + '%'">90%</td>
+        <td><span class="badge" th:classappend="${@fmt.badge(p.status)}" th:text="${@fmt.label(p.status)}">ACTIVE</span></td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.dashboard.recentSessions}">Recent sessions</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.recentSessions)}" th:text="#{common.none}">None</p>
+    <ul th:unless="${#lists.isEmpty(d.recentSessions)}">
+      <li th:each="s : ${d.recentSessions}"><a th:href="@{/academy/session/{id}(id=${s.id})}"
+          th:text="${@fmt.date(s.sessionDate)} + ' · ' + ${s.team.ageGroup} + ' · ' + ${@fmt.label(s.type)} + (${s.opponent != null} ? ' vs ' + ${s.opponent} : '') + (${s.score != null} ? ' ' + ${s.score} : '')">session</a></li>
+    </ul>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{playerMedical.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{playerMedical.title}">My medical data</h1>
+    <p th:text="#{playerMedical.intro}">Your records, fitness tests and clearance status. Read-only. Below: who opened your data.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{squad.col.status}">Status</div>
+    <div class="stat-value"><span class="badge" th:classappend="${@fmt.badge(m.player.status)}" th:text="${@fmt.label(m.player.status)}">ACTIVE</span></div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{playerMedical.checkup}">Pre-season checkup</div>
+    <div class="stat-value"><span class="badge" th:classappend="${m.checkupValid} ? 'badge-green' : 'badge-orange'"
+         th:text="${m.checkupValid} ? #{medical.checkupValid} : #{medical.checkupMissing}">valid</span></div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.player.records}">Records</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(m.records)}" th:text="#{medical.player.noRecords}">No records.</p>
+    <article class="medical-record" th:each="r : ${m.records}">
+      <header class="medical-record-head">
+        <strong th:text="${@fmt.label(r.type)}">INJURY</strong>
+        <span th:text="${@fmt.date(r.recordDate)}">date</span>
+        <span th:if="${r.bodyPart != null}" th:text="${r.bodyPart}">knee</span>
+        <span class="badge" th:if="${r.severity != null}" th:classappend="${@fmt.badge(r.severity)}" th:text="${@fmt.label(r.severity)}">MINOR</span>
+        <span class="muted small" th:text="${r.club.name}">club</span>
+      </header>
+      <dl class="medical-record-body">
+        <dt th:text="#{medical.diagnosis}">Diagnosis</dt><dd class="pre-line" th:text="${r.diagnosis} ?: '-'">text</dd>
+        <dt th:text="#{medical.treatment}">Treatment</dt><dd class="pre-line" th:text="${r.treatment} ?: '-'">text</dd>
+        <th:block th:if="${r.type.name() != 'CHECKUP'}">
+          <dt th:text="#{medical.col.expectedReturn}">Expected return</dt><dd th:text="${@fmt.date(r.expectedReturn)}">date</dd>
+          <dt th:text="#{medical.col.actualReturn}">Actual return</dt><dd th:text="${@fmt.date(r.actualReturn)}">date</dd>
+        </th:block>
+        <th:block th:with="docs=${m.documents.get(r.id)}">
+          <dt th:if="${docs != null}" th:text="#{medical.documents}">Documents</dt>
+          <dd th:if="${docs != null}"><ul><li th:each="doc : ${docs}">
+            <a th:href="@{/player/medical/documents/{id}(id=${doc.id})}" th:text="${doc.originalName}">scan.pdf</a></li></ul></dd>
+        </th:block>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.clearances}">Clearances</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(m.clearances)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(m.clearances)}"><table class="table">
+      <thead><tr><th th:text="#{medical.col.date}">Date</th><th th:text="#{medical.clearanceFor}">For</th><th th:text="#{medical.cleared}">Cleared</th>
+        <th th:text="#{medical.validUntil}">Valid until</th><th th:text="#{medical.note}">Note</th></tr></thead>
+      <tbody><tr th:each="c : ${m.clearances}">
+        <td th:text="${@fmt.date(c.clearanceDate)}">date</td>
+        <td th:text="${c.record == null} ? #{medical.noRecord} : ${@fmt.label(c.record.type)}">INJURY</td>
+        <td><span class="badge" th:classappend="${c.cleared} ? 'badge-green' : 'badge-red'" th:text="${c.cleared} ? #{common.yes} : #{common.no}">yes</span></td>
+        <td th:text="${@fmt.date(c.validUntil)}">date</td>
+        <td th:text="${c.note} ?: '-'">note</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.fitness.title}">Fitness tests</h2></div>
+  <div class="panel-body"><th:block th:replace="~{medical/fitness :: series(${m.fitness})}"></th:block></div>
+</section>
+
+<section class="panel" id="accessLog">
+  <div class="panel-header"><h2 th:text="#{playerMedical.accessLog}">Who accessed my medical data</h2></div>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th th:text="#{playerMedical.when}">When</th><th th:text="#{playerMedical.who}">Who</th>
+        <th th:text="#{playerMedical.role}">Role</th><th th:text="#{playerMedical.action}">Action</th></tr></thead>
+      <tbody><tr th:each="l : ${m.accessLog}">
+        <td th:text="${@fmt.dateTime(l.at)}">date</td>
+        <td th:text="${l.user.fullName}">name</td>
+        <td th:text="${@fmt.label(l.user.role)}">MEDICAL</td>
+        <td th:text="${@fmt.label(l.action)}">VIEW</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

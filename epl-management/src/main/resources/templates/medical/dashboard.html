@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{medical.dashboard.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{medical.dashboard.title}">Medical</h1>
+    <p th:text="#{medical.dashboard.intro}">Injuries, returns and checkups of your club.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" th:href="@{/medical/fitness}" th:text="#{medical.fitness.title}">Fitness tests</a>
+    <a class="btn btn-secondary" th:href="@{/medical/expenses}" th:text="#{medical.expenses.title}">Medical expenses</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<p class="alert alert-info" th:text="#{medical.privacyNotice}">Medical data is confidential.</p>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{medical.dashboard.injured}">Injured</div><div class="stat-value" th:text="${#lists.size(d.injured)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{medical.dashboard.returningWeek}">Returning this week</div><div class="stat-value" th:text="${#lists.size(d.returningThisWeek)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{medical.dashboard.overdue}">Overdue returns</div><div class="stat-value" th:text="${#lists.size(d.overdue)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{medical.dashboard.noCheckup}">Without valid checkup</div><div class="stat-value" th:text="${#lists.size(d.withoutCheckup)}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.dashboard.injured}">Injured</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.injured)}" th:text="#{medical.dashboard.noInjured}">No open injuries.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(d.injured)}"><table class="table">
+      <thead><tr><th th:text="#{medical.col.player}">Player</th><th th:text="#{medical.col.type}">Type</th>
+        <th th:text="#{medical.col.since}">Since</th><th th:text="#{medical.col.bodyPart}">Body part</th>
+        <th th:text="#{medical.col.severity}">Severity</th><th th:text="#{medical.col.expectedReturn}">Expected return</th></tr></thead>
+      <tbody><tr th:each="r : ${d.injured}" th:classappend="${r.expectedReturn != null and r.expectedReturn.isBefore(d.today)} ? 'row-danger' : ''">
+        <td><a th:href="@{/medical/player/{id}(id=${r.player.id})}" th:text="${r.player.firstName} + ' ' + ${r.player.lastName}">name</a></td>
+        <td th:text="${@fmt.label(r.type)}">INJURY</td>
+        <td th:text="${@fmt.date(r.recordDate)}">date</td>
+        <td th:text="${r.bodyPart} ?: '-'">knee</td>
+        <td th:text="${@fmt.label(r.severity)}">MINOR</td>
+        <td th:text="${@fmt.date(r.expectedReturn)}">date</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.dashboard.returningWeek}">Returning this week</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.returningThisWeek)}" th:text="#{common.none}">None</p>
+    <ul th:unless="${#lists.isEmpty(d.returningThisWeek)}">
+      <li th:each="r : ${d.returningThisWeek}"><a th:href="@{/medical/player/{id}(id=${r.player.id})}" th:text="${r.player.firstName} + ' ' + ${r.player.lastName}">name</a>
+        &middot; <span th:text="${@fmt.date(r.expectedReturn)}">date</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.dashboard.overdue}">Overdue returns</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.overdue)}" th:text="#{common.none}">None</p>
+    <ul th:unless="${#lists.isEmpty(d.overdue)}">
+      <li th:each="r : ${d.overdue}"><a th:href="@{/medical/player/{id}(id=${r.player.id})}" th:text="${r.player.firstName} + ' ' + ${r.player.lastName}">name</a>
+        &middot; <span class="text-red" th:text="#{medical.dashboard.expectedOn(${@fmt.date(r.expectedReturn)})}">expected</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.dashboard.noCheckup}">Without a valid pre-season checkup</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(d.withoutCheckup)}" th:text="#{medical.dashboard.allChecked}">Every squad player has a valid checkup.</p>
+    <ul class="inline-list" th:unless="${#lists.isEmpty(d.withoutCheckup)}">
+      <li th:each="p : ${d.withoutCheckup}"><a th:href="@{/medical/player/{id}(id=${p.id})}" th:text="${p.firstName} + ' ' + ${p.lastName}">name</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.dashboard.squad}">Squad</h2></div>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th th:text="#{medical.col.player}">Player</th><th th:text="#{squad.col.position}">Position</th><th th:text="#{squad.col.status}">Status</th></tr></thead>
+      <tbody><tr th:each="p : ${d.squad}">
+        <td th:text="${p.shirtNumber} ?: '-'">9</td>
+        <td><a th:href="@{/medical/player/{id}(id=${p.id})}" th:text="${p.firstName} + ' ' + ${p.lastName}">name</a></td>
+        <td th:text="${p.position}">FWD</td>
+        <td><span class="badge" th:classappend="${@fmt.badge(p.status)}" th:text="${@fmt.label(p.status)}">ACTIVE</span></td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" id="retention">
+  <div class="panel-header"><h2 th:text="#{medical.retention.title}">Records past retention</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{medical.retention.intro}">Records of players who left more than the retention period ago. Review them; nothing is deleted automatically.</p>
+    <p class="muted" th:if="${#lists.isEmpty(d.pastRetention)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(d.pastRetention)}"><table class="table">
+      <thead><tr><th th:text="#{medical.col.player}">Player</th><th th:text="#{medical.col.type}">Type</th>
+        <th th:text="#{medical.col.date}">Date</th><th th:text="#{medical.retention.lastActivity}">Last activity</th>
+        <th th:text="#{medical.retention.keepUntil}">Keep until</th></tr></thead>
+      <tbody><tr th:each="x : ${d.pastRetention}">
+        <td th:text="${x.record.player.firstName} + ' ' + ${x.record.player.lastName}">name</td>
+        <td th:text="${@fmt.label(x.record.type)}">INJURY</td>
+        <td th:text="${@fmt.date(x.record.recordDate)}">date</td>
+        <td th:text="${@fmt.date(x.lastActivity)}">date</td>
+        <td th:text="${@fmt.date(x.keepUntil)}">date</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

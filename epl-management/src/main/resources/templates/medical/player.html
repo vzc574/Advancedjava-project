@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{medical.player.titleShort} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{medical.player.title(${f.player.firstName} + ' ' + ${f.player.lastName})}">Medical file</h1>
+    <p>
+      <span class="badge" th:classappend="${@fmt.badge(f.player.status)}" th:text="${@fmt.label(f.player.status)}">ACTIVE</span>
+      <span class="badge badge-green" th:if="${f.checkupValid}" th:text="#{medical.checkupValid}">Checkup valid</span>
+      <span class="badge badge-orange" th:unless="${f.checkupValid}" th:text="#{medical.checkupMissing}">No valid checkup</span>
+    </p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" th:href="@{/medical/dashboard}" th:text="#{medical.backToDashboard}">Back</a></div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<p class="alert alert-info" th:text="#{medical.privacyNotice}">Medical data is confidential.</p>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.player.records}">Records</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(f.records)}" th:text="#{medical.player.noRecords}">No records yet.</p>
+    <article class="medical-record" th:each="r : ${f.records}" th:id="'record-' + ${r.id}">
+      <header class="medical-record-head">
+        <strong th:text="${@fmt.label(r.type)}">INJURY</strong>
+        <span th:text="${@fmt.date(r.recordDate)}">date</span>
+        <span th:if="${r.bodyPart != null}" th:text="${r.bodyPart}">knee</span>
+        <span class="badge" th:if="${r.severity != null}" th:classappend="${@fmt.badge(r.severity)}" th:text="${@fmt.label(r.severity)}">MINOR</span>
+        <span class="badge badge-red" th:if="${r.open}" th:text="#{medical.open}">Open</span>
+        <span class="muted small" th:text="#{medical.createdBy(${r.createdBy.fullName})}">by</span>
+      </header>
+      <dl class="medical-record-body">
+        <dt th:text="#{medical.diagnosis}">Diagnosis</dt><dd class="pre-line" th:text="${r.diagnosis} ?: '-'">text</dd>
+        <dt th:text="#{medical.treatment}">Treatment</dt><dd class="pre-line" th:text="${r.treatment} ?: '-'">text</dd>
+        <th:block th:if="${r.type.name() != 'CHECKUP'}">
+          <dt th:text="#{medical.col.expectedReturn}">Expected return</dt><dd th:text="${@fmt.date(r.expectedReturn)}">date</dd>
+          <dt th:text="#{medical.col.actualReturn}">Actual return</dt><dd th:text="${@fmt.date(r.actualReturn)}">date</dd>
+        </th:block>
+        <dt th:text="#{medical.documents}">Documents</dt>
+        <dd><th:block th:with="docs=${f.documents.get(r.id)}">
+          <span class="muted" th:if="${docs == null}" th:text="#{common.none}">None</span>
+          <ul th:if="${docs != null}"><li th:each="doc : ${docs}"><a th:href="@{/medical/documents/{id}(id=${doc.id})}" th:text="${doc.originalName}">scan.pdf</a>
+            <span class="muted small" th:text="${@fmt.dateTime(doc.uploadedAt)}">date</span></li></ul>
+        </th:block></dd>
+      </dl>
+      <details class="details-form">
+        <summary th:text="#{medical.player.edit}">Correct this record</summary>
+        <form method="post" th:action="@{/medical/records/{id}(id=${r.id})}">
+          <input type="hidden" name="playerId" th:value="${f.player.id}">
+          <input type="hidden" name="type" th:value="${r.type}">
+          <input type="hidden" name="recordDate" th:value="${r.recordDate}">
+          <div class="form-grid">
+            <div class="form-group"><label th:for="'bp' + ${r.id}" th:text="#{medical.col.bodyPart}">Body part</label>
+              <input type="text" th:id="'bp' + ${r.id}" name="bodyPart" th:value="${r.bodyPart}" maxlength="60"></div>
+            <div class="form-group" th:if="${r.type.name() != 'CHECKUP'}"><label th:for="'sv' + ${r.id}" th:text="#{medical.col.severity}">Severity</label>
+              <select th:id="'sv' + ${r.id}" name="severity"><option value="" th:text="#{common.choose}">-</option>
+                <option th:each="s : ${severities}" th:value="${s}" th:selected="${s == r.severity}" th:text="${@fmt.label(s)}">MINOR</option></select></div>
+            <div class="form-group" th:if="${r.open}"><label th:for="'er' + ${r.id}" th:text="#{medical.col.expectedReturn}">Expected return</label>
+              <input type="date" th:id="'er' + ${r.id}" name="expectedReturn" th:value="${r.expectedReturn}"></div>
+          </div>
+          <div class="form-group"><label th:for="'dg' + ${r.id}" th:text="#{medical.diagnosis}">Diagnosis</label>
+            <textarea th:id="'dg' + ${r.id}" name="diagnosis" rows="3" maxlength="5000" th:text="${r.diagnosis}"></textarea></div>
+          <div class="form-group"><label th:for="'tr' + ${r.id}" th:text="#{medical.treatment}">Treatment</label>
+            <textarea th:id="'tr' + ${r.id}" name="treatment" rows="3" maxlength="5000" th:text="${r.treatment}"></textarea></div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+        </form>
+        <form method="post" enctype="multipart/form-data" th:action="@{/medical/records/{id}/documents(id=${r.id},playerId=${f.player.id},_csrf=${_csrf.token})}">
+          <div class="form-group"><label th:for="'file' + ${r.id}" th:text="#{medical.uploadDocument}">Add document</label>
+            <input type="file" th:id="'file' + ${r.id}" name="file" accept=".jpg,.jpeg,.png,.pdf" required>
+            <p class="hint" th:text="#{medical.documentRules}">JPG, PNG or PDF, max 10 MB.</p></div>
+          <div class="form-actions"><button type="submit" class="btn btn-secondary" th:text="#{medical.upload}">Upload</button></div>
+        </form>
+      </details>
+    </article>
+  </div>
+</section>
+
+<section class="panel" id="newRecord">
+  <div class="panel-header"><h2 th:text="#{medical.player.newRecord}">New record</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{medical.player.injuryHint}">An injury, illness or surgery marks the player INJURED. Only a clearance makes him available again.</p>
+    <form method="post" th:action="@{/medical/player/{id}/records(id=${f.player.id})}" th:object="${recordForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="type" th:text="#{medical.col.type}">Type</label>
+          <select th:field="*{type}"><option th:each="t : ${types}" th:value="${t}" th:text="${@fmt.label(t)}">INJURY</option></select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">error</span></div>
+        <div class="form-group"><label for="recordDate" th:text="#{medical.col.date}">Date</label>
+          <input type="date" th:field="*{recordDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('recordDate')}" th:errors="*{recordDate}">error</span></div>
+        <div class="form-group"><label for="bodyPart" th:text="#{medical.col.bodyPart}">Body part</label>
+          <input type="text" th:field="*{bodyPart}" maxlength="60"><span class="form-hint text-red" th:if="${#fields.hasErrors('bodyPart')}" th:errors="*{bodyPart}">error</span></div>
+        <div class="form-group"><label for="severity" th:text="#{medical.col.severity}">Severity</label>
+          <select th:field="*{severity}"><option value="" th:text="#{common.choose}">-</option>
+            <option th:each="s : ${severities}" th:value="${s}" th:text="${@fmt.label(s)}">MINOR</option></select></div>
+        <div class="form-group"><label for="expectedReturn" th:text="#{medical.col.expectedReturn}">Expected return</label>
+          <input type="date" th:field="*{expectedReturn}"><span class="form-hint text-red" th:if="${#fields.hasErrors('expectedReturn')}" th:errors="*{expectedReturn}">error</span></div>
+      </div>
+      <div class="form-group"><label for="diagnosis" th:text="#{medical.diagnosis}">Diagnosis</label>
+        <textarea th:field="*{diagnosis}" rows="3" maxlength="5000"></textarea><span class="form-hint text-red" th:if="${#fields.hasErrors('diagnosis')}" th:errors="*{diagnosis}">error</span></div>
+      <div class="form-group"><label for="treatment" th:text="#{medical.treatment}">Treatment</label>
+        <textarea th:field="*{treatment}" rows="3" maxlength="5000"></textarea><span class="form-hint text-red" th:if="${#fields.hasErrors('treatment')}" th:errors="*{treatment}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{medical.player.saveRecord}">Save record</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="clearance">
+  <div class="panel-header"><h2 th:text="#{medical.clearances}">Clearances</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{medical.clearanceHint}">Clear an open injury to return the player to play, or clear a checkup as the pre-season checkup.</p>
+    <form method="post" th:action="@{/medical/player/{id}/clearances(id=${f.player.id})}" th:object="${clearanceForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="recordId" th:text="#{medical.clearanceFor}">For record</label>
+          <select th:field="*{recordId}"><option value="" th:text="#{medical.noRecord}">General</option>
+            <option th:each="r : ${f.records}" th:if="${r.open or r.type.name() == 'CHECKUP'}" th:value="${r.id}"
+                    th:text="${@fmt.label(r.type)} + ' ' + ${@fmt.date(r.recordDate)} + (${r.bodyPart != null} ? ' - ' + ${r.bodyPart} : '')">record</option></select></div>
+        <div class="form-group"><label for="validUntil" th:text="#{medical.validUntil}">Valid until</label>
+          <input type="date" th:field="*{validUntil}"></div>
+        <div class="form-group checkbox"><label><input type="checkbox" th:field="*{cleared}"> <span th:text="#{medical.cleared}">Cleared</span></label></div>
+      </div>
+      <div class="form-group"><label for="note" th:text="#{medical.note}">Note</label>
+        <input type="text" th:field="*{note}" maxlength="255"><span class="form-hint text-red" th:if="${#fields.hasErrors('note')}" th:errors="*{note}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{medical.saveClearance}">Save clearance</button></div>
+    </form>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(f.clearances)}"><table class="table">
+      <thead><tr><th th:text="#{medical.col.date}">Date</th><th th:text="#{medical.clearanceFor}">For</th><th th:text="#{medical.cleared}">Cleared</th>
+        <th th:text="#{medical.validUntil}">Valid until</th><th th:text="#{medical.note}">Note</th><th th:text="#{medical.by}">By</th></tr></thead>
+      <tbody><tr th:each="c : ${f.clearances}">
+        <td th:text="${@fmt.date(c.clearanceDate)}">date</td>
+        <td th:text="${c.record == null} ? #{medical.noRecord} : ${@fmt.label(c.record.type)}">INJURY</td>
+        <td><span class="badge" th:classappend="${c.cleared} ? 'badge-green' : 'badge-red'" th:text="${c.cleared} ? #{common.yes} : #{common.no}">yes</span></td>
+        <td th:text="${@fmt.date(c.validUntil)}">date</td>
+        <td th:text="${c.note} ?: '-'">note</td>
+        <td th:text="${c.clearedBy.fullName}">doctor</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" id="fitness">
+  <div class="panel-header"><h2 th:text="#{medical.fitness.title}">Fitness tests</h2></div>
+  <div class="panel-body">
+    <th:block th:replace="~{medical/fitness :: series(${f.fitness})}"></th:block>
+    <form method="post" th:action="@{/medical/fitness}" th:object="${fitnessForm}">
+      <input type="hidden" name="back" value="player">
+      <input type="hidden" th:field="*{playerId}">
+      <div class="form-grid">
+        <div class="form-group"><label for="testType" th:text="#{medical.fitness.type}">Test</label>
+          <select th:field="*{testType}"><option th:each="t : ${testTypes}" th:value="${t}" th:text="${@fmt.label(t)} + ' (' + ${t.unit} + ')'">test</option></select></div>
+        <div class="form-group"><label for="testDate" th:text="#{medical.col.date}">Date</label>
+          <input type="date" th:field="*{testDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('testDate')}" th:errors="*{testDate}">error</span></div>
+        <div class="form-group"><label for="value" th:text="#{medical.fitness.value}">Value</label>
+          <input type="number" th:field="*{value}" step="0.01" min="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('value')}" th:errors="*{value}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{medical.fitness.add}">Add result</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

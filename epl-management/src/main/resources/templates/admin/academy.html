@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{adminAcademy.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{adminAcademy.title}">Youth academies</h1>
+    <p th:text="#{adminAcademy.intro(${o.season})}">Counts and compliance; no guardian data or documents.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{adminAcademy.clubs}">Academies per club</h2></div>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th th:text="#{adminMedical.club}">Club</th><th class="num" th:text="#{adminAcademy.teams}">Teams</th>
+        <th class="num">U13</th><th class="num">U15</th><th class="num">U17</th><th class="num">U20</th>
+        <th class="num" th:text="#{adminAcademy.minors}">Minors</th><th class="num" th:text="#{adminAcademy.noConsent}">Without consent</th>
+        <th class="num" th:text="#{adminAcademy.fraud}">Open fraud warnings</th><th th:text="#{adminAcademy.compliance}">Compliance</th></tr></thead>
+      <tbody><tr th:each="c : ${o.clubs}" th:with="ok=${c.teams >= o.minTeams and c.minorsWithoutConsent == 0 and c.openFraud == 0}">
+        <td th:text="${c.clubName}">club</td><td class="num" th:text="${c.teams}">2</td>
+        <td class="num" th:text="${c.u13}">0</td><td class="num" th:text="${c.u15}">0</td><td class="num" th:text="${c.u17}">0</td><td class="num" th:text="${c.u20}">0</td>
+        <td class="num" th:text="${c.minors}">0</td><td class="num" th:text="${c.minorsWithoutConsent}">0</td><td class="num" th:text="${c.openFraud}">0</td>
+        <td><span class="badge" th:classappend="${ok} ? 'badge-green' : 'badge-red'" th:text="${ok} ? #{adminMedical.ok} : #{adminAcademy.notOk}">OK</span></td>
+      </tr></tbody>
+    </table></div>
+    <p class="hint" th:text="#{adminAcademy.complianceHint(${o.minTeams})}">Compliance: teams, consent, fraud.</p>
+  </div>
+</section>
+
+<section class="panel" id="fraud">
+  <div class="panel-header"><h2 th:text="#{adminAcademy.fraudTitle}">Age-fraud warnings</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{adminAcademy.fraudHint}">Same name registered with a different date of birth (any club, now or before, or as a professional).</p>
+    <p class="muted" th:if="${#lists.isEmpty(o.fraud)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(o.fraud)}"><table class="table">
+      <thead><tr><th th:text="#{academy.col.date}">Date</th><th th:text="#{adminMedical.club}">Club</th><th th:text="#{academy.col.name}">Name</th>
+        <th th:text="#{academy.birthDate}">Date of birth</th><th th:text="#{adminAcademy.detail}">Finding</th><th th:text="#{adminAcademy.review}">Review</th></tr></thead>
+      <tbody><tr th:each="w : ${o.fraud}" th:classappend="${w.reviewedAt == null} ? 'row-warning' : ''">
+        <td th:text="${@fmt.dateTime(w.createdAt)}">date</td><td th:text="${w.club.name}">club</td>
+        <td th:text="${w.player.fullName()}">name</td><td th:text="${@fmt.date(w.player.dateOfBirth)}">dob</td>
+        <td th:text="${w.detail}">detail</td>
+        <td>
+          <span th:if="${w.reviewedAt != null}" th:text="${@fmt.dateTime(w.reviewedAt)} + ' · ' + ${w.reviewNote}">reviewed</span>
+          <form th:if="${w.reviewedAt == null}" method="post" th:action="@{/admin/academy/fraud/{id}/review(id=${w.id})}">
+            <input type="text" name="note" minlength="5" maxlength="255" required th:placeholder="#{adminAcademy.notePlaceholder}" th:aria-label="#{adminAcademy.review}">
+            <button type="submit" class="btn btn-sm btn-primary" th:text="#{adminAcademy.markReviewed}">Reviewed</button>
+          </form>
+        </td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" id="settings">
+  <div class="panel-header"><h2 th:text="#{adminAcademy.settings}">Academy rules</h2></div>
+  <div class="panel-body">
+    <form method="post" th:action="@{/admin/academy/settings}" th:object="${settingsForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="minProAge" th:text="#{adminAcademy.minProAge}">Minimum professional age</label>
+          <input type="number" th:field="*{minProAge}" min="16" max="21" required><span class="form-hint text-red" th:if="${#fields.hasErrors('minProAge')}" th:errors="*{minProAge}">error</span></div>
+        <div class="form-group"><label for="compMaxAge" th:text="#{adminAcademy.compMaxAge}">Training compensation: players under</label>
+          <input type="number" th:field="*{compMaxAge}" min="18" max="30" required><span class="form-hint text-red" th:if="${#fields.hasErrors('compMaxAge')}" th:errors="*{compMaxAge}">error</span></div>
+        <div class="form-group"><label for="compPercent" th:text="#{adminAcademy.compPercent}">Training compensation (% of fee)</label>
+          <input type="number" th:field="*{compPercent}" min="0" max="20" required><span class="form-hint text-red" th:if="${#fields.hasErrors('compPercent')}" th:errors="*{compPercent}">error</span></div>
+        <div class="form-group"><label for="minTeams" th:text="#{adminAcademy.minTeams}">Licensing: minimum academy teams</label>
+          <input type="number" th:field="*{minTeams}" min="0" max="4" required><span class="form-hint text-red" th:if="${#fields.hasErrors('minTeams')}" th:errors="*{minTeams}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

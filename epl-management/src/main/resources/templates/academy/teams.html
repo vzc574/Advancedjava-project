@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{academy.teams.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{academy.teams.title}">Teams and players</h1>
+    <p th:text="#{academy.teams.intro}">Teams per age group and season; register youth players.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" th:href="@{/academy/dashboard}" th:text="#{academy.dashboard.title}">Academy</a>
+    <a class="btn btn-secondary" th:href="@{/academy/teams}" th:text="#{academy.teams.title}">Teams and players</a>
+    <a class="btn btn-secondary" th:href="@{/academy/sessions}" th:text="#{academy.sessions.title}">Sessions</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.teams.list}">Teams</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{academy.teams.eligibility}">U17 = under 17 on 1 January of the season year (2026 for 2026/27).</p>
+    <p class="muted" th:if="${#lists.isEmpty(page.teams)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(page.teams)}"><table class="table">
+      <thead><tr><th th:text="#{academy.col.season}">Season</th><th th:text="#{academy.col.ageGroup}">Age group</th>
+        <th th:text="#{academy.col.coach}">Head coach</th></tr></thead>
+      <tbody><tr th:each="t : ${page.teams}">
+        <td th:text="${t.season}">2026/27</td><td th:text="${t.ageGroup}">U17</td>
+        <td th:text="${t.headCoach != null} ? ${t.headCoach.fullName} : '-'">coach</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" id="newTeam">
+  <div class="panel-header"><h2 th:text="#{academy.teams.new}">New team</h2></div>
+  <div class="panel-body">
+    <form method="post" th:action="@{/academy/teams}" th:object="${teamForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="ageGroup" th:text="#{academy.col.ageGroup}">Age group</label>
+          <select th:field="*{ageGroup}" required><option th:each="g : ${ageGroups}" th:value="${g}" th:text="${g}">U17</option></select></div>
+        <div class="form-group"><label for="season" th:text="#{academy.col.season}">Season</label>
+          <input type="text" th:field="*{season}" maxlength="7" required placeholder="2026/27"><span class="form-hint text-red" th:if="${#fields.hasErrors('season')}" th:errors="*{season}">error</span></div>
+        <div class="form-group"><label for="headCoachId" th:text="#{academy.col.coach}">Head coach</label>
+          <select th:field="*{headCoachId}"><option value="" th:text="#{common.choose}">-</option>
+            <option th:each="c : ${page.coaches}" th:value="${c.id}" th:text="${c.fullName}">coach</option></select></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{academy.teams.create}">Create team</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="newPlayer">
+  <div class="panel-header"><h2 th:text="#{academy.register.title}">Register a youth player</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{academy.register.hint}">A birth certificate is required. Minors need guardian consent before they can be selected.</p>
+    <form method="post" enctype="multipart/form-data" th:action="@{/academy/players(_csrf=${_csrf.token})}" th:object="${playerForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="teamId" th:text="#{academy.col.team}">Team</label>
+          <select th:field="*{teamId}" required><option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="t : ${page.teams}" th:if="${t.season == page.season}" th:value="${t.id}" th:text="${t.ageGroup} + ' ' + ${t.season}">U17</option></select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('teamId')}" th:errors="*{teamId}">error</span></div>
+        <div class="form-group"><label for="firstName" th:text="#{academy.firstName}">First name</label>
+          <input type="text" th:field="*{firstName}" maxlength="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">error</span></div>
+        <div class="form-group"><label for="lastName" th:text="#{academy.lastName}">Last name</label>
+          <input type="text" th:field="*{lastName}" maxlength="60" required><span class="form-hint text-red" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">error</span></div>
+        <div class="form-group"><label for="dateOfBirth" th:text="#{academy.birthDate}">Date of birth</label>
+          <input type="date" th:field="*{dateOfBirth}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}">error</span></div>
+        <div class="form-group"><label for="position" th:text="#{academy.col.position}">Position</label>
+          <select th:field="*{position}" required><option th:each="p : ${positions}" th:value="${p}" th:text="${@fmt.label(p)}">MID</option></select></div>
+        <div class="form-group"><label for="joinedDate" th:text="#{academy.joined}">Joined</label>
+          <input type="date" th:field="*{joinedDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('joinedDate')}" th:errors="*{joinedDate}">error</span></div>
+        <div class="form-group"><label for="guardianName" th:text="#{academy.guardianName}">Guardian name</label>
+          <input type="text" th:field="*{guardianName}" maxlength="120"><span class="form-hint text-red" th:if="${#fields.hasErrors('guardianName')}" th:errors="*{guardianName}">error</span></div>
+        <div class="form-group"><label for="guardianPhone" th:text="#{academy.guardianPhone}">Guardian phone</label>
+          <input type="tel" th:field="*{guardianPhone}" maxlength="30"><span class="form-hint text-red" th:if="${#fields.hasErrors('guardianPhone')}" th:errors="*{guardianPhone}">error</span></div>
+        <div class="form-group"><label for="schoolName" th:text="#{academy.school}">School</label>
+          <input type="text" th:field="*{schoolName}" maxlength="120"><span class="form-hint text-red" th:if="${#fields.hasErrors('schoolName')}" th:errors="*{schoolName}">error</span></div>
+        <div class="form-group"><label for="birthDocument" th:text="#{academy.birthDocument}">Birth certificate (required)</label>
+          <input type="file" id="birthDocument" name="birthDocument" accept=".jpg,.jpeg,.png,.pdf" required></div>
+        <div class="form-group checkbox"><label><input type="checkbox" th:field="*{consentGiven}"> <span th:text="#{academy.consentGiven}">Guardian consent given</span></label></div>
+        <div class="form-group"><label for="consentDate" th:text="#{academy.consentDate}">Consent date</label>
+          <input type="date" th:field="*{consentDate}"><span class="form-hint text-red" th:if="${#fields.hasErrors('consentDate')}" th:errors="*{consentDate}">error</span></div>
+        <div class="form-group"><label for="consentDocument" th:text="#{academy.consentDocument}">Consent document</label>
+          <input type="file" id="consentDocument" name="consentDocument" accept=".jpg,.jpeg,.png,.pdf"></div>
+      </div>
+      <p class="hint" th:text="#{academy.documentRules}">JPG, PNG or PDF, max 10 MB.</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{academy.register.submit}">Register</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

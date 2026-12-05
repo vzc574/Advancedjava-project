@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{medical.expenses.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{medical.expenses.title}">Medical expenses</h1>
+    <p th:text="#{medical.expenses.intro}">Request spending for surgery, scans and medicine. The club director decides.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" th:href="@{/medical/dashboard}" th:text="#{medical.backToDashboard}">Back</a></div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="newExpense">
+  <div class="panel-header"><h2 th:text="#{medical.expenses.request}">Request medical expense</h2></div>
+  <div class="panel-body">
+    <p class="alert alert-warning" th:text="#{medical.expenses.noDiagnosis}">Do NOT write a diagnosis in the description: directors and auditors see it.</p>
+    <form method="post" enctype="multipart/form-data" th:action="@{/medical/expenses(_csrf=${_csrf.token})}" th:object="${expenseForm}">
+      <input type="hidden" name="category" value="MEDICAL">
+      <div class="form-grid">
+        <div class="form-group"><label for="description" th:text="#{medical.expenses.description}">Description</label>
+          <input type="text" th:field="*{description}" maxlength="255" required th:placeholder="#{medical.expenses.placeholder}"><span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span></div>
+        <div class="form-group"><label for="amount" th:text="#{medical.expenses.amount}">Amount (ETB)</label>
+          <input type="number" th:field="*{amount}" step="0.01" min="0.01" required><span class="form-hint text-red" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}">error</span></div>
+        <div class="form-group"><label for="paymentMethod" th:text="#{medical.expenses.method}">Payment method</label>
+          <select th:field="*{paymentMethod}"><option th:each="m : ${methods}" th:value="${m}" th:text="${@fmt.label(m)}">CASH</option></select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}">error</span></div>
+        <div class="form-group"><label for="receipt" th:text="#{medical.expenses.receipt}">Receipt (optional)</label>
+          <input type="file" id="receipt" name="receipt" accept=".jpg,.jpeg,.png,.pdf"></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{medical.expenses.send}">Send request</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{medical.expenses.mine}">My requests</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(rows)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(rows)}"><table class="table">
+      <thead><tr><th>#</th><th th:text="#{medical.expenses.description}">Description</th><th class="num" th:text="#{medical.expenses.amount}">Amount</th>
+        <th th:text="#{squad.col.status}">Status</th></tr></thead>
+      <tbody><tr th:each="e : ${rows}">
+        <td th:text="${e.id}">1</td>
+        <td th:text="${e.description}">desc</td>
+        <td class="num" th:text="${@fmt.money(e.amount)}">ETB</td>
+        <td><span class="badge" th:classappend="${@fmt.badge(e.status)}" th:text="${@fmt.label(e.status)}">PENDING</span></td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

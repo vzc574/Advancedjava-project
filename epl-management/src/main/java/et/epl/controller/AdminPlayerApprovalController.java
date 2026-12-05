@@ -25,15 +25,28 @@ public class AdminPlayerApprovalController {
 
     private final PlayerRegistrationService registrations;
     private final CurrentUser currentUser;
+    private final et.epl.service.academy.AcademyService academyService;
 
-    public AdminPlayerApprovalController(PlayerRegistrationService registrations, CurrentUser currentUser) {
+    public AdminPlayerApprovalController(PlayerRegistrationService registrations, CurrentUser currentUser,
+                                         et.epl.service.academy.AcademyService academyService) {
         this.registrations = registrations;
         this.currentUser = currentUser;
+        this.academyService = academyService;
     }
 
     @GetMapping
     public String page(Model model) {
-        model.addAttribute("pending", registrations.pending());
+        var pending = registrations.pending();
+        model.addAttribute("pending", pending);
+        // Stage 17A: "Academy graduate of <club>" for promoted youth players
+        java.util.Map<Integer, String> graduates = new java.util.HashMap<>();
+        pending.forEach(x -> {
+            String club = academyService.graduateOf(x.player().getId());
+            if (club != null) {
+                graduates.put(x.player().getId(), club);
+            }
+        });
+        model.addAttribute("graduates", graduates);
         model.addAttribute("rejected", registrations.recentlyRejected());
         return "admin/player-approvals";
     }

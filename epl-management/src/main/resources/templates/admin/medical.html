@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{adminMedical.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{adminMedical.title}">Medical overview</h1>
+    <p th:text="#{adminMedical.intro(${o.season})}">Aggregates only. No diagnoses or personal medical data.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{adminMedical.checkups}">Pre-season checkups per club</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{adminMedical.checkupsHint(${o.minPercent})}">Licensing needs this share.</p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th th:text="#{adminMedical.club}">Club</th><th class="num" th:text="#{adminMedical.squad}">Squad</th>
+        <th class="num" th:text="#{adminMedical.valid}">Valid checkup</th><th class="num">%</th><th th:text="#{adminMedical.licensing}">Licensing</th></tr></thead>
+      <tbody><tr th:each="c : ${o.checkups}">
+        <td th:text="${c.clubName}">club</td>
+        <td class="num" th:text="${c.share.squad}">25</td>
+        <td class="num" th:text="${c.share.valid}">24</td>
+        <td class="num" th:text="${c.share.percent} + '%'">96%</td>
+        <td><span class="badge" th:classappend="${c.share.percent >= o.minPercent} ? 'badge-green' : 'badge-red'"
+                  th:text="${c.share.percent >= o.minPercent} ? #{adminMedical.ok} : #{adminMedical.notOk}">OK</span></td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{adminMedical.injuries}">Injuries this season (counts)</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(o.injuries)}" th:text="#{common.none}">None</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(o.injuries)}"><table class="table">
+      <thead><tr><th th:text="#{adminMedical.club}">Club</th><th th:text="#{medical.col.bodyPart}">Body part</th>
+        <th th:text="#{medical.col.severity}">Severity</th><th class="num" th:text="#{adminMedical.count}">Count</th></tr></thead>
+      <tbody><tr th:each="i : ${o.injuries}">
+        <td th:text="${i.clubName}">club</td>
+        <td th:text="${i.bodyPart}">knee</td>
+        <td th:text="${@fmt.label(i.severity)}">MINOR</td>
+        <td class="num" th:text="${i.count}">1</td>
+      </tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="panel" id="settings">
+  <div class="panel-header"><h2 th:text="#{adminMedical.settings}">Medical rules</h2></div>
+  <div class="panel-body">
+    <form method="post" th:action="@{/admin/medical/settings}" th:object="${settingsForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="checkupMonths" th:text="#{adminMedical.checkupMonths}">Checkup valid (months)</label>
+          <input type="number" th:field="*{checkupMonths}" min="1" max="24" required><span class="form-hint text-red" th:if="${#fields.hasErrors('checkupMonths')}" th:errors="*{checkupMonths}">error</span></div>
+        <div class="form-group"><label for="checkupMinPercent" th:text="#{adminMedical.checkupMinPercent}">Licensing: minimum % of squad</label>
+          <input type="number" th:field="*{checkupMinPercent}" min="0" max="100" required><span class="form-hint text-red" th:if="${#fields.hasErrors('checkupMinPercent')}" th:errors="*{checkupMinPercent}">error</span></div>
+        <div class="form-group"><label for="retentionYears" th:text="#{adminMedical.retentionYears}">Keep records (years after leaving)</label>
+          <input type="number" th:field="*{retentionYears}" min="1" max="30" required><span class="form-hint text-red" th:if="${#fields.hasErrors('retentionYears')}" th:errors="*{retentionYears}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

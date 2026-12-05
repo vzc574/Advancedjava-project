@@ -1470,3 +1470,20 @@ a.tab-btn { text-decoration: none; }
 .match-meta.officials { font-size: .8rem; }
 ul.officials { margin: 0; padding-left: 1rem; }
 #cardsTable select, #cardsTable input { min-width: 6rem; }
+
+/* ---- Stage 16B: medical records and fitness ---- */
+.medical-record { border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 12px; background: var(--surface-2, transparent); }
+.medical-record-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.medical-record-body { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr); gap: 6px 12px; margin: 0 0 8px; }
+.medical-record-body dt { font-weight: 600; }
+.medical-record-body dd { margin: 0; }
+.pre-line { white-space: pre-line; }
+.fitness-series { margin-bottom: 18px; }
+.fitness-series h3 { margin: 0 0 2px; font-size: 1rem; }
+.fitness-bar-line { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.fitness-value { font-variant-numeric: tabular-nums; text-align: right; }
+.inline-list { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0; }
+
+/* ---- Stage 17A: youth academy ---- */
+.compensation-box { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--primary); background: var(--surface-3); }
+.compensation-box ul { margin: 4px 0 0; padding-left: 16px; }

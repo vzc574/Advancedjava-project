@@ -34,12 +34,15 @@ public class PublicController {
     private final TransparencyService transparencyService;
     private final NewsService newsService;
     private final ClubPublicService clubPublicService;
+    private final et.epl.service.academy.AcademyService academyService;
 
     public PublicController(HomeService homeService, FixtureQueryService fixtureQueryService,
                             StandingsService standingsService, TransparencyService transparencyService,
                             NewsService newsService, ClubPublicService clubPublicService,
                             et.epl.repository.TicketQueries ticketQueries,
-                            et.epl.service.referee.RefereeAssignmentService refereeAssignments) {
+                            et.epl.service.referee.RefereeAssignmentService refereeAssignments,
+                            et.epl.service.academy.AcademyService academyService) {
+        this.academyService = academyService;
         this.ticketQueries = ticketQueries;
         this.refereeAssignments = refereeAssignments;
         this.homeService = homeService;
@@ -110,6 +113,8 @@ public class PublicController {
     @GetMapping("/club/{id}")
     public String club(@PathVariable Integer id, Model model) {
         model.addAttribute("c", clubPublicService.club(id));
+        // Stage 17A: academy team count and youth results only - never a youth player's name
+        model.addAttribute("academy", academyService.publicAcademy(id));
         return "club";
     }
 }

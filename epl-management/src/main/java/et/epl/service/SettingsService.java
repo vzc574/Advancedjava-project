@@ -57,6 +57,19 @@ public class SettingsService {
     /** Fee keys: referee_fee_{grade}_{main|assistant|fourth}, e.g. referee_fee_national_a_main. */
     public static final List<String> REFEREE_FEE_KEYS = feeKeys();
 
+    /** Stage 16B medical rules (edited on admin/medical). */
+    public static final String MEDICAL_CHECKUP_MONTHS = "medical_checkup_months";
+    public static final String MEDICAL_CHECKUP_MIN_PERCENT = "medical_checkup_min_percent";
+    public static final String MEDICAL_RETENTION_YEARS = "medical_retention_years";
+    public static final List<String> MEDICAL_KEYS = List.of(MEDICAL_CHECKUP_MONTHS, MEDICAL_CHECKUP_MIN_PERCENT,
+            MEDICAL_RETENTION_YEARS);
+
+    /** Stage 17A academy rules (edited on admin/academy). */
+    public static final String ACADEMY_MIN_PRO_AGE = "academy_min_pro_age";
+    public static final String ACADEMY_COMP_MAX_AGE = "academy_comp_max_age";
+    public static final String ACADEMY_COMP_PERCENT = "academy_comp_percent";
+    public static final String ACADEMY_MIN_TEAMS = "academy_min_teams";
+
     /** The referee keys (admin/referees form), in page order. */
     public static final List<String> REFEREE_KEYS = refereeKeys();
 
@@ -85,6 +98,8 @@ public class SettingsService {
                 FAVICON_URL, FOOTER_TEXT, CONTACT_EMAIL, CONTACT_PHONE, CURRENT_SEASON, SEASON_START, SEASON_END,
                 STATS_MIN_APPEARANCES, TICKET_MAX_PER_ORDER, TICKET_MAX_PER_PHONE));
         keys.addAll(refereeKeys());
+        keys.addAll(List.of("medical_checkup_months", "medical_checkup_min_percent", "medical_retention_years"));
+        keys.addAll(List.of("academy_min_pro_age", "academy_comp_max_age", "academy_comp_percent", "academy_min_teams"));
         return List.copyOf(keys);
     }
 
@@ -151,6 +166,13 @@ public class SettingsService {
         d.put(REFEREE_PUBLISH_HOURS, "24");
         d.put(REFEREE_RATINGS_VISIBLE, "false");
         REFEREE_FEE_KEYS.forEach(k -> d.put(k, defaultFee(k)));
+        d.put(MEDICAL_CHECKUP_MONTHS, "12");
+        d.put(MEDICAL_CHECKUP_MIN_PERCENT, "90");
+        d.put(MEDICAL_RETENTION_YEARS, "5");
+        d.put(ACADEMY_MIN_PRO_AGE, "16");
+        d.put(ACADEMY_COMP_MAX_AGE, "23");
+        d.put(ACADEMY_COMP_PERCENT, "5");
+        d.put(ACADEMY_MIN_TEAMS, "2");
         return d;
     }
 
@@ -243,6 +265,41 @@ public class SettingsService {
         } catch (NumberFormatException e) {
             return new java.math.BigDecimal(defaultFee(key)).setScale(2, java.math.RoundingMode.HALF_UP);
         }
+    }
+
+    /** Stage 17A: minimum age for a promotion from the academy to the first team (default 16). */
+    public int academyMinProAge() {
+        return intOr(ACADEMY_MIN_PRO_AGE, 16);
+    }
+
+    /** Stage 17A: training compensation applies to transfers of players under this age (default 23). */
+    public int academyCompMaxAge() {
+        return intOr(ACADEMY_COMP_MAX_AGE, 23);
+    }
+
+    /** Stage 17A: training compensation = this % of the transfer fee (default 5). */
+    public int academyCompPercent() {
+        return intOr(ACADEMY_COMP_PERCENT, 5);
+    }
+
+    /** Stage 17A: licensing needs at least this many academy teams in the current season (default 2). */
+    public int academyMinTeams() {
+        return intOr(ACADEMY_MIN_TEAMS, 2);
+    }
+
+    /** Stage 16B: a pre-season checkup is valid this many months (default 12). */
+    public int medicalCheckupMonths() {
+        return intOr(MEDICAL_CHECKUP_MONTHS, 12);
+    }
+
+    /** Stage 16B: licensing needs at least this % of the squad with a valid checkup (default 90). */
+    public int medicalCheckupMinPercent() {
+        return intOr(MEDICAL_CHECKUP_MIN_PERCENT, 90);
+    }
+
+    /** Stage 16B: medical records are kept this many years after the player left the club (default 5). */
+    public int medicalRetentionYears() {
+        return intOr(MEDICAL_RETENTION_YEARS, 5);
     }
 
     private int intOr(String key, int fallback) {
@@ -390,6 +447,20 @@ public class SettingsService {
             if (f != null && !f.matches("\\d{1,7}(\\.\\d{1,2})?")) {
                 throw new BusinessRuleException(Msg.t("error.settings.refereeFee"));
             }
+        }
+        int proAge = number(v.get(ACADEMY_MIN_PRO_AGE), 16);
+        int compAge = number(v.get(ACADEMY_COMP_MAX_AGE), 23);
+        int compPercent = number(v.get(ACADEMY_COMP_PERCENT), 5);
+        int minTeams = number(v.get(ACADEMY_MIN_TEAMS), 2);
+        if (proAge < 16 || proAge > 21 || compAge < 18 || compAge > 30 || compPercent < 0 || compPercent > 20
+                || minTeams < 0 || minTeams > 4) {
+            throw new BusinessRuleException(Msg.t("error.settings.academyRules"));
+        }
+        int months = number(v.get(MEDICAL_CHECKUP_MONTHS), 12);
+        int percent = number(v.get(MEDICAL_CHECKUP_MIN_PERCENT), 90);
+        int years = number(v.get(MEDICAL_RETENTION_YEARS), 5);
+        if (months < 1 || months > 24 || percent < 0 || percent > 100 || years < 1 || years > 30) {
+            throw new BusinessRuleException(Msg.t("error.settings.medicalRules"));
         }
         String email = v.get(CONTACT_EMAIL);
         if (email != null && !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {

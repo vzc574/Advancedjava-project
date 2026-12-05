@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{academy.sessions.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{academy.session.title(${@fmt.date(s.session.sessionDate)})}">Session</h1>
+    <p th:text="${s.session.team.ageGroup} + ' ' + ${s.session.team.season} + ' · ' + ${@fmt.label(s.session.type)} + (${s.session.opponent != null} ? ' vs ' + ${s.session.opponent} : '')">team</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" th:href="@{/academy/dashboard}" th:text="#{academy.dashboard.title}">Academy</a>
+    <a class="btn btn-secondary" th:href="@{/academy/teams}" th:text="#{academy.teams.title}">Teams and players</a>
+    <a class="btn btn-secondary" th:href="@{/academy/sessions}" th:text="#{academy.sessions.title}">Sessions</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.sessions.attendance}">Attendance</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{academy.session.hint}">Minors without guardian consent on the session date cannot be selected.</p>
+    <p class="muted" th:if="${#lists.isEmpty(s.lines)}" th:text="#{academy.session.noPlayers}">No active players in this team.</p>
+    <form method="post" th:action="@{/academy/session/{id}(id=${s.session.id})}" th:unless="${#lists.isEmpty(s.lines)}">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th th:text="#{academy.present}">Present</th><th th:text="#{academy.col.name}">Name</th>
+          <th th:text="#{academy.col.position}">Position</th><th th:text="#{academy.col.consent}">Consent</th></tr></thead>
+        <tbody><tr th:each="l : ${s.lines}" th:classappend="${l.selectable} ? '' : 'row-muted'">
+          <td><input type="checkbox" name="present" th:value="${l.player.id}" th:checked="${l.present}" th:disabled="${!l.selectable}"
+                     th:id="'present' + ${l.player.id}"></td>
+          <td><label th:for="'present' + ${l.player.id}" th:text="${l.player.fullName()}">name</label></td>
+          <td th:text="${@fmt.label(l.player.position)}">MID</td>
+          <td><span class="badge" th:classappend="${l.selectable} ? 'badge-green' : 'badge-red'"
+                    th:text="${l.selectable} ? #{common.yes} : #{academy.noConsentBadge}">yes</span></td>
+        </tr></tbody>
+      </table></div>
+      <div class="form-group" th:if="${s.session.type.name() == 'MATCH'}"><label for="score" th:text="#{academy.sessions.score}">Score</label>
+        <input type="text" id="score" name="score" th:value="${s.session.score}" maxlength="5" placeholder="2-1"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{academy.session.save}">Save attendance</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

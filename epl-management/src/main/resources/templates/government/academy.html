@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{govAcademy.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{govAcademy.title}">Youth academies</h1>
+    <p th:text="#{govAcademy.intro(${g.season})}">Counts only.</p>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{adminAcademy.teams}">Teams</div><div class="stat-value" th:text="${g.totalTeams}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{govAcademy.players}">Youth players</div><div class="stat-value" th:text="${g.totalPlayers}">0</div></div>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th th:text="#{adminMedical.club}">Club</th><th class="num" th:text="#{adminAcademy.teams}">Teams</th>
+        <th class="num">U13</th><th class="num">U15</th><th class="num">U17</th><th class="num">U20</th>
+        <th class="num" th:text="#{adminAcademy.minors}">Minors</th></tr></thead>
+      <tbody><tr th:each="c : ${g.clubs}">
+        <td th:text="${c.clubName}">club</td><td class="num" th:text="${c.teams}">2</td>
+        <td class="num" th:text="${c.u13}">0</td><td class="num" th:text="${c.u15}">0</td><td class="num" th:text="${c.u17}">0</td>
+        <td class="num" th:text="${c.u20}">0</td><td class="num" th:text="${c.minors}">0</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

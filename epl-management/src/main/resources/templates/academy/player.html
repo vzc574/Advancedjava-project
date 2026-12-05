@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{academy.player.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${f.player.fullName()}">Youth player</h1>
+    <p>
+      <span th:text="${f.player.team.ageGroup} + ' ' + ${f.player.team.season}">U17</span> &middot;
+      <span th:text="#{academy.player.age(${f.age})}">age</span>
+      <span class="badge" th:classappend="${@fmt.badge(f.player.status)}" th:text="${@fmt.label(f.player.status)}">ACTIVE</span>
+      <span class="badge badge-orange" th:if="${f.minor}" th:text="#{academy.minor}">Minor</span>
+      <span class="badge badge-red" th:unless="${f.mayBeSelected}" th:text="#{academy.noConsentBadge}">No consent</span>
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" th:href="@{/academy/dashboard}" th:text="#{academy.dashboard.title}">Academy</a>
+    <a class="btn btn-secondary" th:href="@{/academy/teams}" th:text="#{academy.teams.title}">Teams and players</a>
+    <a class="btn btn-secondary" th:href="@{/academy/sessions}" th:text="#{academy.sessions.title}">Sessions</a>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<p class="alert alert-info" th:text="#{academy.privacyNotice}">Youth data is confidential.</p>
+
+<p class="alert alert-warning" th:each="w : ${f.fraudWarnings}" th:if="${w.reviewedAt == null}" th:text="#{academy.player.fraudWarning(${w.detail})}">fraud</p>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.player.record}">Personal record</h2></div>
+  <div class="panel-body">
+    <dl class="medical-record-body">
+      <dt th:text="#{academy.birthDate}">Date of birth</dt><dd th:text="${@fmt.date(f.player.dateOfBirth)}">date</dd>
+      <dt th:text="#{academy.col.position}">Position</dt><dd th:text="${@fmt.label(f.player.position)}">MID</dd>
+      <dt th:text="#{academy.joined}">Joined</dt><dd th:text="${@fmt.date(f.player.joinedDate)}">date</dd>
+      <dt th:text="#{academy.guardianName}">Guardian</dt><dd th:text="${f.player.guardianName} ?: '-'">name</dd>
+      <dt th:text="#{academy.guardianPhone}">Guardian phone</dt><dd th:text="${f.player.guardianPhone} ?: '-'">phone</dd>
+      <dt th:text="#{academy.school}">School</dt><dd th:text="${f.player.schoolName} ?: '-'">school</dd>
+      <dt th:text="#{academy.consentGiven}">Consent</dt>
+      <dd th:text="${f.player.consentGiven} ? #{academy.consentOn(${@fmt.date(f.player.consentDate)})} : #{common.no}">yes</dd>
+      <dt th:text="#{academy.documents}">Documents</dt>
+      <dd><a th:href="@{/academy/player/{id}/document/birth(id=${f.player.id})}" th:text="#{academy.birthDocumentShort}">Birth certificate</a>
+        <th:block th:if="${f.player.consentDocumentPath != null}"> &middot;
+          <a th:href="@{/academy/player/{id}/document/consent(id=${f.player.id})}" th:text="#{academy.consentDocument}">Consent</a></th:block></dd>
+      <dt th:text="#{academy.col.attendance}">Attendance</dt><dd th:text="${f.attendancePercent == null} ? '-' : ${f.attendancePercent} + '%'">90%</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="panel" id="edit" th:if="${f.player.status.name() == 'ACTIVE'}">
+  <div class="panel-header"><h2 th:text="#{academy.player.edit}">Update</h2></div>
+  <div class="panel-body">
+    <form method="post" enctype="multipart/form-data" th:action="@{/academy/player/{id}(id=${f.player.id},_csrf=${_csrf.token})}" th:object="${editForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="teamId" th:text="#{academy.col.team}">Team</label>
+          <select th:field="*{teamId}"><option th:each="t : ${f.teams}" th:value="${t.id}" th:text="${t.ageGroup} + ' ' + ${t.season}">U17</option></select></div>
+        <div class="form-group"><label for="position" th:text="#{academy.col.position}">Position</label>
+          <select th:field="*{position}"><option th:each="p : ${positions}" th:value="${p}" th:text="${@fmt.label(p)}">MID</option></select></div>
+        <div class="form-group"><label for="guardianName" th:text="#{academy.guardianName}">Guardian name</label>
+          <input type="text" th:field="*{guardianName}" maxlength="120"><span class="form-hint text-red" th:if="${#fields.hasErrors('guardianName')}" th:errors="*{guardianName}">error</span></div>
+        <div class="form-group"><label for="guardianPhone" th:text="#{academy.guardianPhone}">Guardian phone</label>
+          <input type="tel" th:field="*{guardianPhone}" maxlength="30"><span class="form-hint text-red" th:if="${#fields.hasErrors('guardianPhone')}" th:errors="*{guardianPhone}">error</span></div>
+        <div class="form-group"><label for="schoolName" th:text="#{academy.school}">School</label>
+          <input type="text" th:field="*{schoolName}" maxlength="120"></div>
+        <div class="form-group checkbox"><label><input type="checkbox" th:field="*{consentGiven}"> <span th:text="#{academy.consentGiven}">Consent</span></label></div>
+        <div class="form-group"><label for="consentDate" th:text="#{academy.consentDate}">Consent date</label>
+          <input type="date" th:field="*{consentDate}"><span class="form-hint text-red" th:if="${#fields.hasErrors('consentDate')}" th:errors="*{consentDate}">error</span></div>
+        <div class="form-group"><label for="consentDocument" th:text="#{academy.consentDocument}">Consent document</label>
+          <input type="file" id="consentDocument" name="consentDocument" accept=".jpg,.jpeg,.png,.pdf"></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+    </form>
+    <form method="post" th:action="@{/academy/player/{id}/leave(id=${f.player.id})}" th:data-confirm="#{academy.player.leaveConfirm}">
+      <button type="submit" class="btn btn-secondary" th:text="#{academy.player.leave}">Left the academy</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="evaluations">
+  <div class="panel-header"><h2 th:text="#{academy.evaluations}">Evaluations</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(f.evaluations.list)}" th:text="#{academy.noEvaluations}">No evaluations yet.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(f.evaluations.list)}"><table class="table">
+      <thead><tr><th th:text="#{academy.col.date}">Date</th><th class="num" th:text="#{academy.technical}">Technical</th>
+        <th class="num" th:text="#{academy.tactical}">Tactical</th><th class="num" th:text="#{academy.physical}">Physical</th>
+        <th class="num" th:text="#{academy.mental}">Mental</th><th th:text="#{academy.average}">Average</th>
+        <th th:text="#{academy.notes}">Notes</th><th th:text="#{academy.col.coach}">Coach</th></tr></thead>
+      <tbody><tr th:each="e : ${f.evaluations.list}">
+        <td th:text="${@fmt.date(e.evalDate)}">date</td>
+        <td class="num" th:text="${e.technical}">7</td><td class="num" th:text="${e.tactical}">7</td>
+        <td class="num" th:text="${e.physical}">7</td><td class="num" th:text="${e.mental}">7</td>
+        <td><div class="fitness-bar-line"><div class="bar-track"><div class="bar-fill actual" th:with="w=${f.evaluations.bar(e)}" th:data-width="${w}"></div></div>
+          <span class="fitness-value" th:text="${e.average()}">7.0</span></div></td>
+        <td th:text="${e.notes} ?: '-'">notes</td><td th:text="${e.coach.fullName}">coach</td>
+      </tr></tbody>
+    </table></div>
+    <form method="post" th:action="@{/academy/player/{id}/evaluations(id=${f.player.id})}" th:object="${evaluationForm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="evalDate" th:text="#{academy.col.date}">Date</label>
+          <input type="date" th:field="*{evalDate}" required><span class="form-hint text-red" th:if="${#fields.hasErrors('evalDate')}" th:errors="*{evalDate}">error</span></div>
+        <div class="form-group"><label for="technical" th:text="#{academy.technical}">Technical</label>
+          <input type="number" th:field="*{technical}" min="1" max="10" required><span class="form-hint text-red" th:if="${#fields.hasErrors('technical')}" th:errors="*{technical}">error</span></div>
+        <div class="form-group"><label for="tactical" th:text="#{academy.tactical}">Tactical</label>
+          <input type="number" th:field="*{tactical}" min="1" max="10" required><span class="form-hint text-red" th:if="${#fields.hasErrors('tactical')}" th:errors="*{tactical}">error</span></div>
+        <div class="form-group"><label for="physical" th:text="#{academy.physical}">Physical</label>
+          <input type="number" th:field="*{physical}" min="1" max="10" required><span class="form-hint text-red" th:if="${#fields.hasErrors('physical')}" th:errors="*{physical}">error</span></div>
+        <div class="form-group"><label for="mental" th:text="#{academy.mental}">Mental</label>
+          <input type="number" th:field="*{mental}" min="1" max="10" required><span class="form-hint text-red" th:if="${#fields.hasErrors('mental')}" th:errors="*{mental}">error</span></div>
+      </div>
+      <div class="form-group"><label for="notes" th:text="#{academy.notes}">Notes</label>
+        <textarea th:field="*{notes}" rows="2" maxlength="500"></textarea><span class="form-hint text-red" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">error</span></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{academy.addEvaluation}">Add evaluation</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{academy.player.attendance}">Attendance</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:if="${#lists.isEmpty(f.attendance)}" th:text="#{common.none}">None</p>
+    <ul class="inline-list" th:unless="${#lists.isEmpty(f.attendance)}">
+      <li th:each="a : ${f.attendance}"><span th:text="${@fmt.date(a.session.sessionDate)} + ' ' + ${@fmt.label(a.session.type)}">date</span>
+        <span class="badge" th:classappend="${a.present} ? 'badge-green' : 'badge-red'" th:text="${a.present} ? #{academy.present} : #{academy.absent}">present</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel" id="promote" th:if="${f.player.status.name() == 'ACTIVE'}">
+  <div class="panel-header"><h2 th:text="#{academy.promote.title}">Promote to the first team</h2></div>
+  <div class="panel-body">
+    <p class="hint" th:text="#{academy.promote.hint}">Creates a PENDING registration (Stage 4) pre-filled with name, birth date and position; the contract follows on Contracts.</p>
+    <p class="alert alert-warning" th:if="${f.promoteBlock != null}" th:text="${f.promoteBlock}">not possible</p>
+    <p class="muted" th:if="${f.promoteBlock == null and !f.mayPromote}" th:text="#{academy.promote.directorOnly}">Only the club director promotes.</p>
+    <form th:if="${f.mayPromote}" method="post" th:action="@{/academy/player/{id}/promote(id=${f.player.id})}" th:object="${promoteForm}"
+          th:data-confirm="#{academy.promote.confirm}">
+      <div class="form-grid">
+        <div class="form-group"><label for="nationalId" th:text="#{academy.promote.nationalId}">National ID</label>
+          <input type="text" th:field="*{nationalId}" maxlength="40" required><span class="form-hint text-red" th:if="${#fields.hasErrors('nationalId')}" th:errors="*{nationalId}">error</span></div>
+        <div class="form-group"><label for="shirtNumber" th:text="#{academy.promote.shirt}">Shirt number</label>
+          <input type="number" th:field="*{shirtNumber}" min="1" max="99" required><span class="form-hint text-red" th:if="${#fields.hasErrors('shirtNumber')}" th:errors="*{shirtNumber}">error</span></div>
+        <div class="form-group"><label for="preferredFoot" th:text="#{academy.promote.foot}">Preferred foot</label>
+          <select th:field="*{preferredFoot}"><option value="" th:text="#{common.choose}">-</option>
+            <option th:each="x : ${feet}" th:value="${x}" th:text="${@fmt.label(x)}">RIGHT</option></select></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{academy.promote.submit}">Promote</button></div>
+    </form>
+    <p th:if="${f.player.promotedPlayer != null}" th:text="#{academy.promote.done}">Promoted.</p>
+  </div>
+</section>
+
+<section class="panel" id="accessLog">
+  <div class="panel-header"><h2 th:text="#{academy.accessLog}">Who opened this record</h2></div>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th th:text="#{playerMedical.when}">When</th><th th:text="#{playerMedical.who}">Who</th>
+        <th th:text="#{playerMedical.role}">Role</th><th th:text="#{playerMedical.action}">Action</th></tr></thead>
+      <tbody><tr th:each="l : ${f.accessLog}">
+        <td th:text="${@fmt.dateTime(l.at)}">date</td><td th:text="${l.user.fullName}">name</td>
+        <td th:text="${@fmt.label(l.user.role)}">ACADEMY</td><td th:text="${@fmt.label(l.action)}">VIEW</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

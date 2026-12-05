@@ -23,11 +23,11 @@ public class ViewFormat {
     private static final Set<String> GREEN = Set.of("PAID", "APPROVED", "ACTIVE", "PLAYED", "RESOLVED", "COMPLETED",
             "REGISTERED", "SOLD", "LICENSED", "CREATE", "LOGIN", "WINNING", "WON", "ACCEPTED", "CONFIRMED", "VERIFIED");
     private static final Set<String> YELLOW = Set.of("PENDING", "PARTIAL", "IN_REVIEW", "REQUESTED", "SCHEDULED",
-            "OPEN", "UPDATE", "APPROVE", "AWAITING_SELLER", "AWAITING_PLAYER", "MEDIUM", "POSTPONED", "LATE", "ASSIGNED", "SUBMITTED", "INVESTIGATING");
+            "OPEN", "UPDATE", "APPROVE", "AWAITING_SELLER", "AWAITING_PLAYER", "MEDIUM", "POSTPONED", "LATE", "ASSIGNED", "SUBMITTED", "INVESTIGATING", "MINOR");
     private static final Set<String> RED = Set.of("UNPAID", "REJECTED", "DELETE",
-            "REJECT", "OUTBID", "HIGH", "NOT_LICENSED", "MISMATCH", "RED", "DECLINED");
+            "REJECT", "OUTBID", "HIGH", "NOT_LICENSED", "MISMATCH", "RED", "DECLINED", "SEVERE");
     /** Stage 14 colours: injured / unavailable orange, suspended purple (cancelled and closed stay grey). */
-    private static final Set<String> ORANGE = Set.of("INJURED", "UNAVAILABLE", "RECEIVED");
+    private static final Set<String> ORANGE = Set.of("INJURED", "UNAVAILABLE", "RECEIVED", "MODERATE");
     private static final Set<String> PURPLE = Set.of("SUSPENDED");
 
     /** "ETB 25,000" */

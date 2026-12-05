@@ -73,4 +73,19 @@ public interface AlertData {
 
     record BudgetLine(int clubId, String clubName, String season, String category, BigDecimal planned, BigDecimal actual) {
     }
+
+    /** Stage 17A: age-fraud warnings nobody reviewed. Empty by default. */
+    default List<et.epl.repository.AcademyQueries.FraudOpen> academyFraudOpen() {
+        return List.of();
+    }
+
+    /** Stage 17A: sessions where a minor without guardian consent was present. Empty by default. */
+    default List<et.epl.repository.AcademyQueries.ConsentMissing> academyConsentMissing() {
+        return List.of();
+    }
+
+    /** Stage 17A: academy teams of the season without a session in the last 30 days. Empty by default. */
+    default List<et.epl.repository.AcademyQueries.IdleTeam> academyIdleTeams() {
+        return List.of();
+    }
 }

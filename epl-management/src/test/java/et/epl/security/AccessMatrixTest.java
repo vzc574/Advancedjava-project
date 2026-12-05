@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * ROLE ACCESS MATRIX: EVERY URL of every controller (read from Spring MVC, so a new page is checked automatically)
- * for anonymous, PLAYER, MANAGER, DIRECTOR, ADMIN, GOVERNMENT, GATE (Stage 15A) and REFEREE (Stage 16A).
+ * for anonymous, PLAYER, MANAGER, DIRECTOR, ADMIN, GOVERNMENT, GATE (Stage 15A), REFEREE (Stage 16A) and MEDICAL
+ * (Stage 16B, club doctor of club 1) and ACADEMY (Stage 17A, academy coach of club 1).
  * <ul>
  *   <li>not allowed + anonymous -> 302 to /login</li>
  *   <li>not allowed + logged in  -> 403</li>
@@ -54,6 +55,8 @@ class AccessMatrixTest {
         USERS.put("GOVERNMENT", "gov");
         USERS.put("GATE", "gate1");   // Stage 15A
         USERS.put("REFEREE", "ref1"); // Stage 16A
+        USERS.put("MEDICAL", "med1"); // Stage 16B
+        USERS.put("ACADEMY", "acad1"); // Stage 17A
     }
 
     @Autowired MockMvc mvc;
@@ -85,6 +88,8 @@ class AccessMatrixTest {
         if (url.startsWith("/government/")) return role.equals("GOVERNMENT");
         if (url.equals("/gate") || url.startsWith("/gate/")) return role.equals("GATE");
         if (url.equals("/referee") || url.startsWith("/referee/")) return role.equals("REFEREE");
+        if (url.equals("/medical") || url.startsWith("/medical/")) return role.equals("MEDICAL");
+        if (url.equals("/academy") || url.startsWith("/academy/")) return Set.of("ACADEMY", "DIRECTOR").contains(role);
         if (url.equals("/market/transfer-history")) return Set.of("DIRECTOR", "MANAGER", "ADMIN", "GOVERNMENT").contains(role);
         if (url.startsWith("/market/direct-transfer")) return role.equals("DIRECTOR");
         if (url.startsWith("/market/")) return method.equals("POST") ? role.equals("DIRECTOR") : Set.of("DIRECTOR", "MANAGER").contains(role);

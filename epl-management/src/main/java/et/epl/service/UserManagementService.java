@@ -36,8 +36,8 @@ import java.util.Set;
 @Service
 public class UserManagementService {
 
-    public static final Set<Role> DIRECTOR_MAY_CREATE = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.GATE);
-    private static final Set<Role> CLUB_ROLES = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.DIRECTOR, Role.GATE);
+    public static final Set<Role> DIRECTOR_MAY_CREATE = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.GATE, Role.MEDICAL, Role.ACADEMY);
+    private static final Set<Role> CLUB_ROLES = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.DIRECTOR, Role.GATE, Role.MEDICAL, Role.ACADEMY);
 
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
