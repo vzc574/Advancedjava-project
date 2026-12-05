@@ -9,6 +9,7 @@ public final class ViewDates {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private ViewDates() {
     }
@@ -19,5 +20,10 @@ public final class ViewDates {
 
     public static String dateTime(LocalDateTime d) {
         return d == null ? "-" : DATE_TIME.format(d);
+    }
+
+    /** HH:mm (Stage 15A: "already used at 15:42"). */
+    public static String time(LocalDateTime d) {
+        return d == null ? "-" : TIME.format(d);
     }
 }

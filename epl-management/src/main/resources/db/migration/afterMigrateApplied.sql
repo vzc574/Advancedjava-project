@@ -72,3 +72,14 @@ GRANT UPDATE (status, payment_method, payment_reference, confirmed_by, paid_at) 
 --  tickets: only scanning and cancelling
 GRANT UPDATE (status, scanned_at, scanned_by, gate) ON ${flyway:database}.tickets TO '${app_user}'@'${app_host}';
 --  ticket_settlements: INSERT ONLY (the SELECT, INSERT on the whole database above)
+
+-- ---- V12 (Stage 16A): referees and integrity reporting
+GRANT UPDATE (grade, home_city, status) ON ${flyway:database}.referees TO '${app_user}'@'${app_host}';
+GRANT DELETE ON ${flyway:database}.referee_conflicts TO '${app_user}'@'${app_host}';
+--  assignments: never deleted (history of every change, alert on late changes); only status, response, fee payment, publication
+GRANT UPDATE (status, decline_reason, responded_at, fee_paid, fee_reference, fee_paid_at, published) ON ${flyway:database}.referee_assignments TO '${app_user}'@'${app_host}';
+--  match reports: only the admin's verification; cards are insert only
+GRANT UPDATE (status, verified_by, verified_at) ON ${flyway:database}.match_reports TO '${app_user}'@'${app_host}';
+--  integrity reports: only status and outcome change; never deleted
+GRANT UPDATE (status, outcome_note, updated_at) ON ${flyway:database}.integrity_reports TO '${app_user}'@'${app_host}';
+--  referee_ratings: INSERT ONLY (one rating per referee and match)

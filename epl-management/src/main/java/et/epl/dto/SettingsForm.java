@@ -55,6 +55,15 @@ public class SettingsForm {
     @jakarta.validation.constraints.Max(value = 38, message = "{validation.settings.minAppearances}")
     private Integer statsMinAppearances;
 
+    /** Stage 15A: anti-scalping limits of the ticket sale (empty = keep the current value). */
+    @jakarta.validation.constraints.Min(value = 1, message = "{validation.settings.ticketPerOrder}")
+    @jakarta.validation.constraints.Max(value = 20, message = "{validation.settings.ticketPerOrder}")
+    private Integer ticketMaxPerOrder;
+
+    @jakarta.validation.constraints.Min(value = 1, message = "{validation.settings.ticketPerPhone}")
+    @jakarta.validation.constraints.Max(value = 50, message = "{validation.settings.ticketPerPhone}")
+    private Integer ticketMaxPerPhone;
+
     private boolean removeLogo;
 
     private boolean removeFavicon;

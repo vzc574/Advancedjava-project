@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{integrity.submittedTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div><h1 th:text="#{integrity.submittedTitle}">Thank you - report received</h1></div>
+</div>
+<section class="panel">
+  <div class="panel-body">
+    <p th:text="#{integrity.codeIntro}">Your tracking code:</p>
+    <p class="tracking-code"><code id="trackingCode" th:text="${trackingCode}">IR-ABCD-EFGH-JKMN</code></p>
+    <p class="alert alert-warning" th:text="#{integrity.codeOnce}">Write it down now: it is shown only this once.</p>
+    <a class="btn btn-outline" th:href="@{/integrity/status}" th:text="#{integrity.checkStatus}">Check the status</a>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

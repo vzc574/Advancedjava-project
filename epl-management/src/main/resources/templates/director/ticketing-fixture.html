@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{ticketing.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<th:block th:with="f=${s.fixture}">
+<div class="page-header">
+  <div>
+    <h1 th:text="${f.homeClub.name} + ' - ' + ${f.awayClub.name}">Match</h1>
+    <p><span th:text="${@fmt.dateTime(f.matchDate)}">date</span><th:block th:if="${f.stadium != null}"> &middot; <span th:text="${f.stadium.name}">Stadium</span></th:block>
+      &middot; <span class="badge" th:classappend="${@fmt.badge(f.status)}" th:text="${#messages.msgOrNull('enum.FixtureStatus.' + f.status)} ?: ${f.status}">SCHEDULED</span></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/director/ticketing}" th:text="#{ticketing.backToList}">Back to ticketing</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="cards" id="salesCards">
+  <div class="stat-card"><div class="stat-label" th:text="#{ticketing.stadiumCapacity}">Stadium capacity</div><div class="stat-value" th:text="${s.stadiumCapacity}">35000</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{ticketing.seatsOnSale}">Seats on sale</div><div class="stat-value" th:text="${s.capacity}">0</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{ticketing.paidTickets}">Paid tickets</div><div class="stat-value" th:text="${s.paidSeats}">0</div>
+    <div class="stat-note" th:text="#{ticketing.reservedNote(${s.sold})}">0 seats taken incl. waiting for payment</div></div>
+  <div class="stat-card stat-green"><div class="stat-label" th:text="#{ticketing.revenue}">Revenue so far</div><div class="stat-value" th:text="${@fmt.money(s.revenue)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{ticketing.scanned}">Scanned at the gates</div><div class="stat-value" id="scannedCount" th:text="${s.scanned}">0</div></div>
+</div>
+
+<section class="panel" id="sale">
+  <div class="panel-header"><h2 th:text="#{ticketing.sale}">Sale</h2>
+    <span class="badge badge-green" th:if="${f.ticketSalesOpen}" th:text="#{ticketing.open}">Open</span>
+    <span class="badge badge-grey" th:unless="${f.ticketSalesOpen}" th:text="#{ticketing.closed}">Closed</span></div>
+  <div class="panel-body">
+    <p class="muted" th:unless="${s.canEdit}" th:text="#{ticketing.notEditable}">The match is not upcoming any more: categories and the sale can no longer be changed.</p>
+    <th:block th:if="${s.canEdit}">
+      <form th:unless="${f.ticketSalesOpen}" th:action="@{/director/ticketing/{id}/open(id=${f.id})}" method="post" class="inline-form" th:data-confirm="#{ticketing.confirmOpen}">
+        <button type="submit" class="btn btn-primary" id="openSale" th:text="#{ticketing.openSale}">Open the sale</button></form>
+      <form th:if="${f.ticketSalesOpen}" th:action="@{/director/ticketing/{id}/close(id=${f.id})}" method="post" class="inline-form" th:data-confirm="#{ticketing.confirmClose}">
+        <button type="submit" class="btn btn-warning" id="closeSale" th:text="#{ticketing.closeSale}">Close the sale</button></form>
+      <a class="btn btn-outline" th:if="${f.ticketSalesOpen}" th:href="@{/tickets/fixture/{id}(id=${f.id})}" th:text="#{ticketing.publicPage}">Public page</a>
+    </th:block>
+    <p class="muted small" th:if="${online}" th:text="#{ticketing.payOnline}">Fans pay online.</p>
+    <p class="muted small" th:unless="${online}" th:text="#{ticketing.payManual}">Fans pay outside the system; confirm their payments below.</p>
+  </div>
+</section>
+
+<section class="panel" id="categories">
+  <div class="panel-header"><h2 th:text="#{tickets.categories}">Categories</h2>
+    <span class="muted small" th:text="#{ticketing.capacityRule(${s.stadiumCapacity})}">Total seats cannot exceed the stadium capacity.</span></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(s.categories)}"><p class="empty-state" th:text="#{ticketing.noCategories}">No categories yet.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(s.categories)}">
+    <table class="data-table" id="categoryTable">
+      <thead><tr><th th:text="#{tickets.category}">Category</th><th class="num" th:text="#{tickets.price}">Price</th><th class="num" th:text="#{ticketing.seats}">Seats</th>
+        <th th:text="#{ticketing.sold}">Sold</th><th class="num" th:text="#{ticketing.scanned}">Scanned</th><th th:if="${s.canEdit}"></th></tr></thead>
+      <tbody>
+        <tr th:each="l : ${s.categories}" th:with="c=${l.category}">
+          <th:block th:if="${s.canEdit}">
+            <td colspan="3">
+              <form th:action="@{/director/ticketing/{f}/categories/{c}(f=${f.id}, c=${c.id})}" method="post" class="category-edit">
+                <input type="text" name="name" th:value="${c.name}" maxlength="40" required th:aria-label="#{tickets.category}">
+                <input type="number" name="price" th:value="${c.price}" min="1" step="0.01" required th:aria-label="#{tickets.price}">
+                <input type="number" name="capacity" th:value="${c.capacity}" min="1" required th:aria-label="#{ticketing.seats}">
+                <button type="submit" class="btn btn-sm btn-outline" th:text="#{common.save}">Save</button>
+              </form>
+            </td>
+          </th:block>
+          <th:block th:unless="${s.canEdit}">
+            <td th:text="${c.name}">VIP</td><td class="num" th:text="${@fmt.money(c.price)}">ETB</td><td class="num" th:text="${c.capacity}">0</td>
+          </th:block>
+          <td><div class="progress"><div class="progress-bar" th:data-width="${c.capacity == 0 ? 0 : (c.sold * 100 / c.capacity)}"></div></div>
+            <span class="small" th:text="${c.sold} + ' / ' + ${c.capacity}">0 / 0</span></td>
+          <td class="num" th:text="${l.scanned}">0</td>
+          <td th:if="${s.canEdit}">
+            <form th:if="${c.sold == 0}" th:action="@{/director/ticketing/{f}/categories/{c}/delete(f=${f.id}, c=${c.id})}" method="post" class="inline-form" th:data-confirm="#{ticketing.confirmDelete}">
+              <button type="submit" class="btn btn-sm btn-danger" th:text="#{ticketing.delete}">Delete</button></form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body" th:if="${s.canEdit}">
+    <h3 th:text="#{ticketing.addCategory}">Add a category</h3>
+    <form id="categoryForm" th:action="@{/director/ticketing/{id}/categories(id=${f.id})}" th:object="${categoryForm}" method="post" novalidate>
+      <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">error</span></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name" th:text="#{tickets.category}">Category</label>
+          <input type="text" th:field="*{name}" maxlength="40" th:placeholder="#{ticketing.namePlaceholder}" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="price" th:text="#{ticketing.priceEtb}">Price (ETB)</label>
+          <input type="number" th:field="*{price}" min="1" step="0.01" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="capacity" th:text="#{ticketing.seats}">Seats</label>
+          <input type="number" th:field="*{capacity}" min="1" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}">error</span>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{ticketing.addCategory}">Add a category</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="pending">
+  <div class="panel-header"><h2 th:text="#{ticketing.pendingOrders}">Orders waiting for payment</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(s.pending)}"><p class="empty-state" th:text="#{ticketing.noPending}">No orders are waiting for payment.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(s.pending)}">
+    <p class="muted small panel-note" th:text="#{ticketing.confirmIntro}">Confirm a payment received outside the system (Telebirr app, bank, cash) with its reference. The fan gives the order code.</p>
+    <table class="data-table" id="pendingTable">
+      <thead><tr><th th:text="#{tickets.orderCode}">Order code</th><th th:text="#{tickets.category}">Category</th><th class="num" th:text="#{tickets.quantity}">Tickets</th>
+        <th class="num" th:text="#{tickets.total}">Total</th><th th:text="#{tickets.phone}">Phone</th><th th:text="#{ticketing.expires}">Expires</th><th th:text="#{ticketing.confirmPayment}">Confirm payment</th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${s.pending}">
+          <td><code th:text="${o.orderCode}">CODE</code></td>
+          <td th:text="${o.category.name}">VIP</td>
+          <td class="num" th:text="${o.quantity}">1</td>
+          <td class="num" th:text="${@fmt.money(o.total)}">ETB</td>
+          <td th:text="${s.masked(o)}">+251 91 *** **44</td>
+          <td th:text="${@fmt.dateTime(o.expiresAt)}">time</td>
+          <td>
+            <form th:action="@{/director/ticketing/{f}/orders/{o}/confirm(f=${f.id}, o=${o.id})}" method="post" class="confirm-payment"
+                  th:with="question=#{ticketing.confirmConfirm(${o.orderCode}, ${@fmt.money(o.total)})}" th:data-confirm="${question}">
+              <select name="method" th:aria-label="#{ticketing.method}">
+                <option th:each="m : ${methods}" th:value="${m}" th:text="${#messages.msgOrNull('enum.PaymentMethod.' + m)} ?: ${m}">TELEBIRR</option>
+              </select>
+              <input type="text" name="reference" maxlength="80" minlength="4" required th:placeholder="#{ticketing.reference}" th:aria-label="#{ticketing.reference}">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{ticketing.confirm}">Confirm</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="settlement">
+  <div class="panel-header"><h2 th:text="#{ticketing.settlement}">Settlement</h2></div>
+  <div class="panel-body">
+    <th:block th:if="${s.settlement != null}">
+      <dl class="info-list" id="settlementInfo">
+        <dt th:text="#{ticketing.gross}">Gross</dt><dd th:text="${@fmt.money(s.settlement.grossAmount)}">ETB</dd>
+        <dt th:text="#{ticketing.stadiumShare(${@fmt.percent(s.sharePercent)})}">Stadium share</dt><dd th:text="${@fmt.money(s.settlement.stadiumShare)}">ETB</dd>
+        <dt th:text="#{ticketing.net}">Net</dt><dd><strong th:text="${@fmt.money(s.settlement.netAmount)}">ETB</strong></dd>
+        <dt th:text="#{ticketing.ticketsSoldScanned}">Tickets sold / scanned</dt><dd th:text="${s.settlement.ticketsSold} + ' / ' + ${s.settlement.ticketsScanned}">0 / 0</dd>
+        <dt th:text="#{ticketing.settledAt}">Settled</dt><dd th:text="${@fmt.dateTime(s.settlement.settledAt)}">date</dd>
+      </dl>
+      <p class="muted small" th:text="#{ticketing.settledNote}">The TICKETS income is in Income; the stadium share waits for approval in Expenses.</p>
+    </th:block>
+    <th:block th:if="${s.settlement == null}">
+      <p th:text="#{ticketing.settleIntro(${@fmt.percent(s.sharePercent)})}">After the match: gross = all paid orders; the stadium share is requested as a STADIUM expense.</p>
+      <form th:if="${s.canSettle}" th:action="@{/director/ticketing/{id}/settle(id=${f.id})}" method="post" th:with="question=#{ticketing.confirmSettle(${@fmt.money(s.revenue)})}" th:data-confirm="${question}">
+        <button type="submit" class="btn btn-primary" id="settleButton" th:text="#{ticketing.settle}">Settle ticket revenue</button></form>
+      <p class="muted" th:unless="${s.canSettle}" th:text="#{ticketing.settleAfterMatch}">Possible once the result of the match is entered.</p>
+    </th:block>
+  </div>
+</section>
+
+<section class="panel" id="refunds" th:unless="${#lists.isEmpty(s.refunds)}">
+  <div class="panel-header"><h2 th:text="#{ticketing.refunds}">Refunds</h2></div>
+  <div class="panel-body flush table-wrap">
+    <p class="muted small panel-note" th:text="#{ticketing.refundsIntro}">The match was postponed: these paid orders were cancelled. Pay the money back by hand. Personal data - for refunds only.</p>
+    <table class="data-table" id="refundTable">
+      <thead><tr><th th:text="#{tickets.orderCode}">Order code</th><th th:text="#{tickets.name}">Name</th><th th:text="#{tickets.phone}">Phone</th>
+        <th class="num" th:text="#{tickets.total}">Total</th><th th:text="#{ticketing.method}">Method</th><th th:text="#{ticketing.reference}">Reference</th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${s.refunds}">
+          <td><code th:text="${o.orderCode}">CODE</code></td><td th:text="${o.buyerName}">name</td><td th:text="${o.buyerPhone}">phone</td>
+          <td class="num" th:text="${@fmt.money(o.total)}">ETB</td><td th:text="${o.paymentMethod}">TELEBIRR</td><td th:text="${o.paymentReference} ?: '-'">ref</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -15,6 +15,8 @@ public final class RoleUrls {
             case DIRECTOR -> "/director/dashboard";
             case ADMIN -> "/admin/dashboard";
             case GOVERNMENT -> "/government/dashboard";
+            case GATE -> "/gate/scan";
+            case REFEREE -> "/referee/dashboard";
         };
     }
 }

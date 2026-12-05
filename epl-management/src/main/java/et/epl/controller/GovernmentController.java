@@ -35,13 +35,17 @@ import java.io.IOException;
 @Controller
 public class GovernmentController {
 
+    private final et.epl.repository.TicketQueries ticketQueries;
+
     private final GovernmentFinanceService financeService;
     private final ReportService reportService;
     private final ClubRepository clubRepository;
     private final CurrentUser currentUser;
 
     public GovernmentController(GovernmentFinanceService financeService, ReportService reportService,
-                                ClubRepository clubRepository, CurrentUser currentUser) {
+                                ClubRepository clubRepository, CurrentUser currentUser,
+                                et.epl.repository.TicketQueries ticketQueries) {
+        this.ticketQueries = ticketQueries;
         this.financeService = financeService;
         this.reportService = reportService;
         this.clubRepository = clubRepository;
@@ -50,7 +54,10 @@ public class GovernmentController {
 
     @GetMapping("/government/club-finance/{id}")
     public String clubFinance(@PathVariable Integer id, Model model) {
-        model.addAttribute("p", financeService.page(id));
+        var page = financeService.page(id);
+        model.addAttribute("p", page);
+        // Stage 15A: ticket revenue per fixture of this club (totals only, no buyer data)
+        model.addAttribute("ticketRevenue", ticketQueries.fixtures(id, page.season()));
         model.addAttribute("clubs", clubRepository.findAllByOrderByNameAsc());
         model.addAttribute("reportTypes", ReportType.values());
         model.addAttribute("formats", ReportFormat.values());

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{tickets.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{tickets.title}">Buy tickets</h1>
+    <p th:text="#{tickets.intro}">Tickets for the coming home matches. Pay within 15 minutes; your tickets with QR codes are then on your order page and as PDF.</p>
+  </div>
+  <a class="btn btn-outline" href="#find" th:text="#{tickets.findMyTickets}">Find my tickets</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{tickets.onSale}">On sale</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(fixtures)}"><p class="empty-state" th:text="#{tickets.noneOnSale}">No ticket sale is open at the moment.</p></div>
+  <div class="panel-body flush" th:unless="${#lists.isEmpty(fixtures)}">
+    <div class="ticket-list" id="ticketFixtures">
+      <article class="ticket-fixture" th:each="sf : ${fixtures}" th:with="f=${sf.fixture}">
+        <div class="ticket-fixture-main">
+          <div class="ticket-fixture-date" th:text="${@fmt.dateTime(f.matchDate)}">20/12/2026 16:00</div>
+          <h3 class="ticket-fixture-teams"><span th:text="${f.homeClub.name}">Home</span> <span class="muted" th:text="#{tickets.vs}">vs</span> <span th:text="${f.awayClub.name}">Away</span></h3>
+          <div class="muted small" th:if="${f.stadium != null}" th:text="${f.stadium.name} + ', ' + ${f.stadium.city}">Stadium</div>
+        </div>
+        <div class="ticket-fixture-side">
+          <div class="ticket-price" th:text="${sf.minPrice.compareTo(sf.maxPrice) == 0} ? ${@fmt.money(sf.minPrice)} : #{tickets.priceFromTo(${@fmt.money(sf.minPrice)}, ${@fmt.money(sf.maxPrice)})}">ETB 100 - ETB 500</div>
+          <span class="badge badge-red" th:if="${sf.soldOut}" th:text="#{tickets.soldOut}">Sold out</span>
+          <a class="btn btn-primary" th:unless="${sf.soldOut}" th:href="@{/tickets/fixture/{id}(id=${f.id})}" th:text="#{tickets.buy}">Buy tickets</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="find">
+  <div class="panel-header"><h2 th:text="#{tickets.findMyTickets}">Find my tickets</h2></div>
+  <div class="panel-body">
+    <p class="muted" th:text="#{tickets.findIntro}">Enter the order code and the phone number you used for the order.</p>
+    <form id="findForm" th:action="@{/tickets/find}" th:object="${findForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="orderCode" th:text="#{tickets.orderCode}">Order code</label>
+          <input type="text" th:field="*{orderCode}" maxlength="40" autocomplete="off" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('orderCode')}" th:errors="*{orderCode}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="buyerPhone" th:text="#{tickets.phone}">Phone number</label>
+          <input type="tel" th:field="*{buyerPhone}" maxlength="20" placeholder="09XXXXXXXX" autocomplete="tel" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('buyerPhone')}" th:errors="*{buyerPhone}">error</span>
+          <span class="form-hint text-red" th:if="${#fields.hasGlobalErrors()}" th:each="e : ${#fields.globalErrors()}" th:text="${e}">error</span>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{tickets.find}">Find</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

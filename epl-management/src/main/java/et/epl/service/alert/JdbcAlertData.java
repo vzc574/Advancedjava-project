@@ -22,13 +22,18 @@ import java.util.function.Supplier;
 public class JdbcAlertData {
 
     private final OversightQueries queries;
+    private final et.epl.repository.TicketQueries ticketQueries;
+    private final et.epl.repository.RefereeQueries refereeQueries;
     private final BudgetService budgetService;
     private final SettingsService settings;
     private final Clock clock;
 
-    public JdbcAlertData(OversightQueries queries, BudgetService budgetService,
+    public JdbcAlertData(OversightQueries queries, et.epl.repository.TicketQueries ticketQueries,
+                         et.epl.repository.RefereeQueries refereeQueries, BudgetService budgetService,
                          SettingsService settings, Clock clock) {
         this.queries = queries;
+        this.ticketQueries = ticketQueries;
+        this.refereeQueries = refereeQueries;
         this.budgetService = budgetService;
         this.settings = settings;
         this.clock = clock;
@@ -100,6 +105,46 @@ public class JdbcAlertData {
             @Override
             public List<OversightQueries.Reconciliation> reconciliation() {
                 return once("reconciliation", () -> queries.reconciliation(null));
+            }
+
+            @Override
+            public List<et.epl.repository.TicketQueries.FixtureTickets> ticketFixtures() {
+                return once("ticketFixtures", () -> ticketQueries.fixtures(null, null));
+            }
+
+            @Override
+            public List<et.epl.repository.TicketQueries.Confirmation> ticketConfirmations() {
+                return once("ticketConfirmations", () -> ticketQueries.manualConfirmations(today.minusDays(30)));
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.MainWithClub> refereeMainWithClub() {
+                return once("refMain", refereeQueries::mainWithClub);
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.LateChange> refereeLateChanges() {
+                return once("refLate", () -> refereeQueries.lateChanges(24, today.minusDays(60).atStartOfDay()));
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.WaitingIntegrity> integrityWaiting() {
+                return once("integrityWaiting", refereeQueries::waitingIntegrity);
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.ReportVsSheet> refereeReports() {
+                return once("refReports", refereeQueries::reportsVsSheets);
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.UnpaidFee> refereeUnpaidFees() {
+                return once("refFees", refereeQueries::unpaidFees);
+            }
+
+            @Override
+            public List<et.epl.repository.RefereeQueries.OpenDecline> refereeOpenDeclines() {
+                return once("refDeclines", () -> refereeQueries.openDeclines(today.atStartOfDay()));
             }
         };
     }

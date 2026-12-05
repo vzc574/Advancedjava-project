@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{integrityAdmin.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{integrityAdmin.title}">Integrity reports</h1>
+    <p th:text="#{integrityAdmin.intro}">Confidential. Opening a report is recorded in the audit log.</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-body" th:if="${#lists.isEmpty(reports)}"><p class="empty-state" th:text="#{integrityAdmin.none}">No reports.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(reports)}">
+    <table class="data-table" id="integrityTable">
+      <thead><tr><th>#</th><th th:text="#{common.date}">Date</th><th th:text="#{integrity.category}">Category</th><th th:text="#{assignments.match}">Match</th>
+        <th th:text="#{integrityAdmin.evidence}">Evidence</th><th th:text="#{common.status}">Status</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${reports}">
+          <td th:text="${r.id}">1</td>
+          <td th:text="${@fmt.dateTime(r.createdAt)}">date</td>
+          <td th:text="${@fmt.label(r.category)}">MATCH_FIXING</td>
+          <td th:text="${r.fixture == null} ? '-' : ${r.fixture.homeClub.name} + ' - ' + ${r.fixture.awayClub.name}">match</td>
+          <td th:text="${r.evidencePath != null} ? #{common.yes} : #{common.no}">yes</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.status)}" th:text="${@fmt.label(r.status)}">RECEIVED</span></td>
+          <td><a class="btn btn-sm btn-outline" th:href="@{/admin/integrity/{id}(id=${r.id})}" th:text="#{integrityAdmin.open}">Open</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

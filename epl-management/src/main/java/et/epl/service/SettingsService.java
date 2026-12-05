@@ -44,10 +44,59 @@ public class SettingsService {
     public static final String SEASON_END = "season_end";
     /** Stage 13: minimum appearances for the "best average rating" table of /stats. */
     public static final String STATS_MIN_APPEARANCES = "stats_min_appearances";
+    /** Stage 15A anti-scalping limits: seats per ticket order, seats per phone number and fixture. */
+    public static final String TICKET_MAX_PER_ORDER = "ticket_max_per_order";
+    public static final String TICKET_MAX_PER_PHONE = "ticket_max_per_phone";
+
+    /** Stage 16A referee rules (edited on admin/referees). */
+    public static final String REFEREE_HOME_CITY_RULE = "referee_home_city_rule";
+    public static final String REFEREE_REST_DAYS = "referee_rest_days";
+    public static final String REFEREE_MAX_SAME_CLUB = "referee_max_same_club";
+    public static final String REFEREE_PUBLISH_HOURS = "referee_publish_hours";
+    public static final String REFEREE_RATINGS_VISIBLE = "referee_ratings_visible";
+    /** Fee keys: referee_fee_{grade}_{main|assistant|fourth}, e.g. referee_fee_national_a_main. */
+    public static final List<String> REFEREE_FEE_KEYS = feeKeys();
+
+    /** The referee keys (admin/referees form), in page order. */
+    public static final List<String> REFEREE_KEYS = refereeKeys();
 
     /** Every key, in the order of the settings page. */
-    public static final List<String> KEYS = List.of(APP_NAME, LEAGUE_NAME, LEAGUE_SHORT_NAME, LEAGUE_LOGO_URL, FAVICON_URL,
-            FOOTER_TEXT, CONTACT_EMAIL, CONTACT_PHONE, CURRENT_SEASON, SEASON_START, SEASON_END, STATS_MIN_APPEARANCES);
+    public static final List<String> KEYS = allKeys();
+
+    private static List<String> feeKeys() {
+        List<String> keys = new java.util.ArrayList<>();
+        for (String grade : List.of("fifa", "national_a", "national_b", "regional")) {
+            for (String role : List.of("main", "assistant", "fourth")) {
+                keys.add("referee_fee_" + grade + "_" + role);
+            }
+        }
+        return List.copyOf(keys);
+    }
+
+    private static List<String> refereeKeys() {
+        List<String> keys = new java.util.ArrayList<>(List.of(REFEREE_HOME_CITY_RULE, REFEREE_REST_DAYS, REFEREE_MAX_SAME_CLUB,
+                REFEREE_PUBLISH_HOURS, REFEREE_RATINGS_VISIBLE));
+        keys.addAll(REFEREE_FEE_KEYS);
+        return List.copyOf(keys);
+    }
+
+    private static List<String> allKeys() {
+        List<String> keys = new java.util.ArrayList<>(List.of(APP_NAME, LEAGUE_NAME, LEAGUE_SHORT_NAME, LEAGUE_LOGO_URL,
+                FAVICON_URL, FOOTER_TEXT, CONTACT_EMAIL, CONTACT_PHONE, CURRENT_SEASON, SEASON_START, SEASON_END,
+                STATS_MIN_APPEARANCES, TICKET_MAX_PER_ORDER, TICKET_MAX_PER_PHONE));
+        keys.addAll(refereeKeys());
+        return List.copyOf(keys);
+    }
+
+    /** Default fee of a grade and role in ETB (used when the setting is missing). */
+    static String defaultFee(String key) {
+        int grade = key.contains("fifa") ? 0 : key.contains("national_a") ? 1 : key.contains("national_b") ? 2 : 3;
+        int[] main = {6000, 5000, 4000, 3000};
+        int[] assistant = {4000, 3500, 3000, 2000};
+        int[] fourth = {3000, 2500, 2000, 1500};
+        int[] row = key.endsWith("_main") ? main : key.endsWith("_assistant") ? assistant : fourth;
+        return String.valueOf(row[grade]);
+    }
 
     private final SystemSettingRepository repository;
     private final UserRepository userRepository;
@@ -94,6 +143,14 @@ public class SettingsService {
         d.put(SEASON_START, start.toString());
         d.put(SEASON_END, end.toString());
         d.put(STATS_MIN_APPEARANCES, "5");
+        d.put(TICKET_MAX_PER_ORDER, "6");
+        d.put(TICKET_MAX_PER_PHONE, "10");
+        d.put(REFEREE_HOME_CITY_RULE, "true");
+        d.put(REFEREE_REST_DAYS, "3");
+        d.put(REFEREE_MAX_SAME_CLUB, "2");
+        d.put(REFEREE_PUBLISH_HOURS, "24");
+        d.put(REFEREE_RATINGS_VISIBLE, "false");
+        REFEREE_FEE_KEYS.forEach(k -> d.put(k, defaultFee(k)));
         return d;
     }
 
@@ -140,6 +197,59 @@ public class SettingsService {
             return Integer.parseInt(getOr(STATS_MIN_APPEARANCES, "5"));
         } catch (NumberFormatException e) {
             return 5;
+        }
+    }
+
+    /** Most seats in one ticket order (default 6). */
+    public int ticketMaxPerOrder() {
+        return intOr(TICKET_MAX_PER_ORDER, 6);
+    }
+
+    /** Most seats one phone number may hold for one fixture (default 10). */
+    public int ticketMaxPerPhone() {
+        return intOr(TICKET_MAX_PER_PHONE, 10);
+    }
+
+    /** Stage 16A: referees are never assigned to clubs of their home city (default on). */
+    public boolean refereeHomeCityRule() {
+        return !"false".equals(getOr(REFEREE_HOME_CITY_RULE, "true"));
+    }
+
+    /** Stage 16A: minimum full rest days between two matches of a referee (default 3). */
+    public int refereeRestDays() {
+        return intOr(REFEREE_REST_DAYS, 3);
+    }
+
+    /** Stage 16A: most matches the same MAIN referee may have with one club per season (default 2). */
+    public int refereeMaxSameClub() {
+        return intOr(REFEREE_MAX_SAME_CLUB, 2);
+    }
+
+    /** Stage 16A: assignments become visible to clubs and the public this many hours before kick-off (default 24). */
+    public int refereePublishHours() {
+        return intOr(REFEREE_PUBLISH_HOURS, 24);
+    }
+
+    /** Stage 16A: referees see their average rating during the season (default off: only after the season). */
+    public boolean refereeRatingsVisible() {
+        return "true".equals(getOr(REFEREE_RATINGS_VISIBLE, "false"));
+    }
+
+    /** Stage 16A: fee of a grade ("national_a") and role ("main" / "assistant" / "fourth") in ETB. */
+    public java.math.BigDecimal refereeFee(String grade, String role) {
+        String key = "referee_fee_" + grade + "_" + role;
+        try {
+            return new java.math.BigDecimal(getOr(key, defaultFee(key))).setScale(2, java.math.RoundingMode.HALF_UP);
+        } catch (NumberFormatException e) {
+            return new java.math.BigDecimal(defaultFee(key)).setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+    }
+
+    private int intOr(String key, int fallback) {
+        try {
+            return Integer.parseInt(getOr(key, String.valueOf(fallback)));
+        } catch (NumberFormatException e) {
+            return fallback;
         }
     }
 
@@ -220,6 +330,13 @@ public class SettingsService {
         return changed;
     }
 
+    private static int number(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        return value.matches("\\d{1,3}") ? Integer.parseInt(value) : -1;
+    }
+
     /** Season format, dates and order; the season start must be in the season's first year. */
     static void validate(Map<String, String> v) {
         String season = v.get(CURRENT_SEASON);
@@ -250,6 +367,29 @@ public class SettingsService {
         String min = v.get(STATS_MIN_APPEARANCES);
         if (min != null && (!min.matches("\\d{1,2}") || Integer.parseInt(min) < 1 || Integer.parseInt(min) > 38)) {
             throw new BusinessRuleException(Msg.t("error.settings.minAppearances"));
+        }
+        int perOrder = number(v.get(TICKET_MAX_PER_ORDER), 6);
+        int perPhone = number(v.get(TICKET_MAX_PER_PHONE), 10);
+        if (perOrder < 1 || perOrder > 20 || perPhone < 1 || perPhone > 50 || perPhone < perOrder) {
+            throw new BusinessRuleException(Msg.t("error.settings.ticketLimits"));
+        }
+        int rest = number(v.get(REFEREE_REST_DAYS), 3);
+        int sameClub = number(v.get(REFEREE_MAX_SAME_CLUB), 2);
+        int publish = number(v.get(REFEREE_PUBLISH_HOURS), 24);
+        if (rest < 0 || rest > 14 || sameClub < 1 || sameClub > 30 || publish < 1 || publish > 168) {
+            throw new BusinessRuleException(Msg.t("error.settings.refereeRules"));
+        }
+        for (String flag : List.of(REFEREE_HOME_CITY_RULE, REFEREE_RATINGS_VISIBLE)) {
+            String f = v.get(flag);
+            if (f != null && !f.equals("true") && !f.equals("false")) {
+                throw new BusinessRuleException(Msg.t("error.settings.refereeRules"));
+            }
+        }
+        for (String fee : REFEREE_FEE_KEYS) {
+            String f = v.get(fee);
+            if (f != null && !f.matches("\\d{1,7}(\\.\\d{1,2})?")) {
+                throw new BusinessRuleException(Msg.t("error.settings.refereeFee"));
+            }
         }
         String email = v.get(CONTACT_EMAIL);
         if (email != null && !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {

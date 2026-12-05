@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{gate.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{gate.title}">Scan tickets</h1>
+    <p th:if="${gateName != null}"><span th:text="#{gate.gateLabel}">Gate</span>: <strong id="gateName" th:text="${gateName}">Gate A</strong></p>
+  </div>
+  <form th:if="${gateName != null}" th:action="@{/gate/shift/end}" method="post" class="inline-form">
+    <button type="submit" class="btn btn-outline btn-sm" th:text="#{gate.endShift}">End shift</button></form>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" th:if="${gateName == null}" id="shift">
+  <div class="panel-header"><h2 th:text="#{gate.startShift}">Start of the shift</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/gate/shift}" method="post">
+      <div class="form-group">
+        <label for="gate" th:text="#{gate.whichGate}">Which gate are you at?</label>
+        <input type="text" id="gate" name="gate" maxlength="30" required th:placeholder="#{gate.gatePlaceholder}" autocomplete="off">
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{gate.start}">Start</button></div>
+    </form>
+  </div>
+</section>
+
+<th:block th:if="${gateName != null}">
+<div class="cards">
+  <div class="stat-card stat-green"><div class="stat-label" th:text="#{gate.scannedToday}">Scanned today</div><div class="stat-value" id="scanCounter" th:text="${day.scanned}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{gate.todaysMatch}">Today's match</div>
+    <div class="stat-value small-value" th:if="${#lists.isEmpty(day.fixtures)}" th:text="#{gate.noMatchToday}">No home match today</div>
+    <div class="stat-value small-value" th:each="f : ${day.fixtures}" th:text="${f.homeClub.name} + ' - ' + ${f.awayClub.name} + ' ' + ${#temporals.format(f.matchDate, 'HH:mm')}">match</div></div>
+</div>
+
+<section class="panel" id="gateScanner"
+         th:data-check-url="@{/gate/scan/check}" th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+         th:data-camera-error="#{gate.cameraError}" th:data-network-error="#{gate.networkError}">
+  <div class="panel-header"><h2 th:text="#{gate.camera}">Camera</h2></div>
+  <div class="panel-body">
+    <div class="scanner-box">
+      <video id="gateVideo" playsinline muted hidden></video>
+      <canvas id="gateCanvas" hidden></canvas>
+      <p class="muted" id="cameraHint" th:text="#{gate.cameraHint}">Point the camera at the QR code of the ticket.</p>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-primary btn-block" id="startCamera" th:text="#{gate.startCamera}">Start camera</button>
+      <button type="button" class="btn btn-outline btn-block" id="stopCamera" hidden th:text="#{gate.stopCamera}">Stop camera</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="manual">
+  <div class="panel-header"><h2 th:text="#{gate.manual}">Type the code</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/gate/scan}" method="post" id="manualForm">
+      <div class="form-group">
+        <label for="code" th:text="#{gate.code}">Ticket code</label>
+        <input type="text" id="code" name="code" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" required
+               th:placeholder="#{gate.codePlaceholder}">
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary btn-block" th:text="#{gate.check}">Check</button></div>
+    </form>
+  </div>
+</section>
+
+<div class="scan-result" id="scanResult" role="alert" aria-live="assertive"
+     th:classappend="${result != null} ? (${result.valid} ? 'ok' : 'bad') : ''" th:hidden="${result == null}">
+  <div class="scan-result-icon" id="scanIcon" th:text="${result != null and result.valid} ? '✔' : '✖'">✔</div>
+  <div class="scan-result-title" id="scanTitle" th:text="${result != null} ? ${result.title} : ''">VALID</div>
+  <div class="scan-result-detail" id="scanDetail" th:text="${result != null} ? ${result.detail} : ''">detail</div>
+  <div class="scan-result-hint" th:text="#{gate.tapToContinue}">Tap to continue</div>
+</div>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+<script src="/js/vendor/jsQR.js" th:src="@{/js/vendor/jsQR.js}"></script>
+<script src="/js/gate-scan.js" th:src="@{/js/gate-scan.js}"></script>
+</body>
+</html>

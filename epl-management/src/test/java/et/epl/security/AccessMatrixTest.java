@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * ROLE ACCESS MATRIX: EVERY URL of every controller (read from Spring MVC, so a new page is checked automatically)
- * for anonymous, PLAYER, MANAGER, DIRECTOR, ADMIN and GOVERNMENT.
+ * for anonymous, PLAYER, MANAGER, DIRECTOR, ADMIN, GOVERNMENT, GATE (Stage 15A) and REFEREE (Stage 16A).
  * <ul>
  *   <li>not allowed + anonymous -> 302 to /login</li>
  *   <li>not allowed + logged in  -> 403</li>
@@ -52,6 +52,8 @@ class AccessMatrixTest {
         USERS.put("DIRECTOR", "director1");
         USERS.put("ADMIN", "admin");
         USERS.put("GOVERNMENT", "gov");
+        USERS.put("GATE", "gate1");   // Stage 15A
+        USERS.put("REFEREE", "ref1"); // Stage 16A
     }
 
     @Autowired MockMvc mvc;
@@ -81,6 +83,8 @@ class AccessMatrixTest {
         if (url.startsWith("/director/")) return role.equals("DIRECTOR");
         if (url.startsWith("/admin/")) return role.equals("ADMIN");
         if (url.startsWith("/government/")) return role.equals("GOVERNMENT");
+        if (url.equals("/gate") || url.startsWith("/gate/")) return role.equals("GATE");
+        if (url.equals("/referee") || url.startsWith("/referee/")) return role.equals("REFEREE");
         if (url.equals("/market/transfer-history")) return Set.of("DIRECTOR", "MANAGER", "ADMIN", "GOVERNMENT").contains(role);
         if (url.startsWith("/market/direct-transfer")) return role.equals("DIRECTOR");
         if (url.startsWith("/market/")) return method.equals("POST") ? role.equals("DIRECTOR") : Set.of("DIRECTOR", "MANAGER").contains(role);
@@ -100,7 +104,11 @@ class AccessMatrixTest {
                 || url.startsWith("/news/") || url.equals("/login") || url.startsWith("/error")
                 || url.equals("/actuator/health")
                 // Stage 13: public player pages
-                || url.equals("/players") || url.startsWith("/players/") || url.equals("/stats") || url.equals("/trophies");
+                || url.equals("/players") || url.startsWith("/players/") || url.equals("/stats") || url.equals("/trophies")
+                // Stage 15A: public ticket sale
+                || url.equals("/tickets") || url.startsWith("/tickets/")
+                // Stage 16A: integrity reporting (anonymous)
+                || url.equals("/integrity") || url.startsWith("/integrity/");
     }
 
     record Endpoint(String method, String url) {

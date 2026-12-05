@@ -91,6 +91,32 @@
   </div>
 </section>
 
+<section class="panel" id="tickets">
+  <div class="panel-header"><h2 th:text="#{ticketRevenue.title}">Ticket revenue per match</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(ticketRevenue)}"><p class="empty-state" th:text="#{ticketRevenue.none}">No ticket sales yet.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(ticketRevenue)}">
+    <p class="muted small panel-note" th:text="#{ticketRevenue.note}">Totals only. Gross = paid orders; the stadium share goes to the stadium owner.</p>
+    <table class="data-table" id="ticketRevenueTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{ticketing.match}">Match</th><th class="num" th:text="#{ticketing.paidTickets}">Paid tickets</th>
+        <th class="num" th:text="#{ticketing.scanned}">Scanned</th><th class="num" th:text="#{ticketing.gross}">Gross</th>
+        <th class="num" th:text="#{ticketRevenue.stadiumShare}">Stadium share</th><th class="num" th:text="#{ticketing.net}">Net</th><th th:text="#{ticketing.settlement}">Settlement</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${ticketRevenue}">
+          <td th:text="${@fmt.dateTime(r.matchDate)}">date</td>
+          <td th:text="${r.match}">match</td>
+          <td class="num" th:text="${r.paidSeats}">0</td>
+          <td class="num" th:text="${r.scanned}">0</td>
+          <td class="num" th:text="${@fmt.money(r.settled ? r.settledGross : r.paidTotal)}">ETB</td>
+          <td class="num" th:text="${r.settled} ? ${@fmt.money(r.stadiumShare)} : '-'">ETB</td>
+          <td class="num" th:text="${r.settled} ? ${@fmt.money(r.netAmount)} : '-'">ETB</td>
+          <td><span class="badge badge-green" th:if="${r.settled}" th:text="#{ticketing.settled}">Settled</span>
+              <span class="badge badge-grey" th:unless="${r.settled}" th:text="#{ticketRevenue.open}">Open</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section class="panel" id="expenses">
   <div class="panel-header"><h2 th:text="#{government.govClubFinance.expensesThisSeason}">Expenses this season</h2></div>
   <div class="panel-body flush table-wrap">

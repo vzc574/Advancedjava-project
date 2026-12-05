@@ -75,4 +75,36 @@ public interface FixtureRepository extends JpaRepository<Fixture, Integer> {
 
     @Query("SELECT DISTINCT f.season FROM Fixture f ORDER BY f.season DESC")
     List<String> findSeasons();
+
+    // ===================================================================== Stage 15A: ticketing
+
+    /** Fixtures whose ticket sale is open and that are still to come (public /tickets). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub LEFT JOIN FETCH f.stadium "
+            + "WHERE f.ticketSalesOpen = true AND f.status = et.epl.entity.enums.FixtureStatus.SCHEDULED "
+            + "AND f.matchDate > :now ORDER BY f.matchDate")
+    List<Fixture> findOnSale(@Param("now") java.time.LocalDateTime now);
+
+    /** The HOME fixtures of a club from a moment on (director/ticketing). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub LEFT JOIN FETCH f.stadium "
+            + "WHERE f.homeClub.id = :clubId AND f.matchDate >= :from ORDER BY f.matchDate")
+    List<Fixture> findHomeFrom(@Param("clubId") Integer clubId, @Param("from") java.time.LocalDateTime from);
+
+    /** Stage 16A: SCHEDULED fixtures from a moment on (admin/referee-assignments). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub LEFT JOIN FETCH f.stadium "
+            + "WHERE f.status = et.epl.entity.enums.FixtureStatus.SCHEDULED AND f.matchDate >= :from ORDER BY f.matchDate, f.id")
+    List<Fixture> findScheduledFrom(@Param("from") java.time.LocalDateTime from);
+
+    /** Stage 16A: a club's fixtures (home and away) from a moment on, with both clubs (director/officials). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub LEFT JOIN FETCH f.stadium "
+            + "WHERE (f.homeClub.id = :clubId OR f.awayClub.id = :clubId) AND f.matchDate >= :from ORDER BY f.matchDate")
+    List<Fixture> findClubFrom(@Param("clubId") Integer clubId, @Param("from") java.time.LocalDateTime from);
+
+    /** Stage 16A: PLAYED fixtures of a season, newest first (ratings on admin/referee-assignments). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub "
+            + "WHERE f.status = et.epl.entity.enums.FixtureStatus.PLAYED AND f.season = :season ORDER BY f.matchDate DESC")
+    List<Fixture> findPlayedInSeason(@Param("season") String season);
+
+    /** Stage 16A: all fixtures of a season with both clubs, newest first (integrity report form). */
+    @Query("SELECT f FROM Fixture f JOIN FETCH f.homeClub JOIN FETCH f.awayClub WHERE f.season = :season ORDER BY f.matchDate DESC")
+    List<Fixture> findSeasonWithClubs(@Param("season") String season);
 }

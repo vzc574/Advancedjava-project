@@ -22,7 +22,8 @@ class GrantsTest {
 
     /** Tables the application may only add rows to (corrections are new rows). */
     private static final List<String> INSERT_ONLY = List.of("audit_log", "incomes", "government_funding",
-            "tv_distributions", "alert_reviews", "transfer_windows", "bids", "stock_movements");
+            "tv_distributions", "alert_reviews", "transfer_windows", "bids", "stock_movements", "ticket_settlements",
+            "referee_ratings", "match_report_cards");
 
     private Connection app() throws SQLException {
         return DriverManager.getConnection(TestDatabase.start(), "epl_app", TestDatabase.APP_PASSWORD);
@@ -59,6 +60,41 @@ class GrantsTest {
             assertEquals(0, st.executeUpdate("UPDATE player_match_stats SET adjusted_rating = adjusted_rating WHERE id = -1"));
             denied(st, "UPDATE player_match_stats SET minutes_played = 0 WHERE id = -1");
             denied(st, "DELETE FROM clubs WHERE id = -1");
+        }
+    }
+
+    /** Stage 15A: a ticket can only be scanned / cancelled; an order only changes status and payment data. */
+    @Test
+    void ticketsOnlyScanAndPaymentColumnsCanBeChanged() throws Exception {
+        try (Connection con = app(); Statement st = con.createStatement()) {
+            assertEquals(0, st.executeUpdate("UPDATE tickets SET status = 'USED', scanned_at = NOW(), gate = 'A' WHERE id = -1"));
+            denied(st, "UPDATE tickets SET ticket_code = 'x' WHERE id = -1");
+            denied(st, "UPDATE tickets SET order_id = 1 WHERE id = -1");
+            denied(st, "DELETE FROM tickets WHERE id = -1");
+            assertEquals(0, st.executeUpdate("UPDATE ticket_orders SET status = 'PAID', payment_reference = 'r' WHERE id = -1"));
+            denied(st, "UPDATE ticket_orders SET total = 0 WHERE id = -1");
+            denied(st, "UPDATE ticket_orders SET buyer_phone = 'x' WHERE id = -1");
+            denied(st, "DELETE FROM ticket_orders WHERE id = -1");
+            assertEquals(0, st.executeUpdate("UPDATE ticket_categories SET sold = sold WHERE id = -1"));
+        }
+    }
+
+    /** Stage 16A: assignments are never deleted and keep referee / fee; integrity reports keep their content and reporter data. */
+    @Test
+    void refereeAndIntegrityColumnRights() throws Exception {
+        try (Connection con = app(); Statement st = con.createStatement()) {
+            assertEquals(0, st.executeUpdate("UPDATE referee_assignments SET status = 'REPLACED', fee_paid = TRUE, "
+                    + "fee_reference = 'r' WHERE id = -1"));
+            denied(st, "UPDATE referee_assignments SET referee_id = 1 WHERE id = -1");
+            denied(st, "UPDATE referee_assignments SET fee = 0 WHERE id = -1");
+            denied(st, "DELETE FROM referee_assignments WHERE id = -1");
+            assertEquals(0, st.executeUpdate("UPDATE match_reports SET status = 'VERIFIED' WHERE id = -1"));
+            denied(st, "UPDATE match_reports SET home_score = 0 WHERE id = -1");
+            assertEquals(0, st.executeUpdate("UPDATE integrity_reports SET status = 'CLOSED', outcome_note = 'x' WHERE id = -1"));
+            denied(st, "UPDATE integrity_reports SET description = 'x' WHERE id = -1");
+            denied(st, "UPDATE integrity_reports SET reporter_contact_encrypted = NULL WHERE id = -1");
+            denied(st, "DELETE FROM integrity_reports WHERE id = -1");
+            assertEquals(0, st.executeUpdate("DELETE FROM referee_conflicts WHERE id = -1"));
         }
     }
 

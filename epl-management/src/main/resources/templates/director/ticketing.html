@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{ticketing.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{ticketing.title}">Ticketing</h1>
+    <p th:text="#{ticketing.intro}">Ticket categories and sales of your club's home matches, gate scanning on match day and the settlement after the match.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/director/staff-users}" th:text="#{ticketing.gateStaff}">Gate staff accounts</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{ticketing.homeFixtures}">Home matches</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(rows)}"><p class="empty-state" th:text="#{ticketing.noHomeFixtures}">No home matches.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(rows)}">
+    <table class="data-table" id="ticketingTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{ticketing.match}">Match</th><th th:text="#{common.status}">Status</th>
+        <th th:text="#{ticketing.sale}">Sale</th><th class="num" th:text="#{ticketing.soldCapacity}">Sold / seats</th><th th:text="#{ticketing.settlement}">Settlement</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rows}" th:with="f=${r.fixture}">
+          <td th:text="${@fmt.dateTime(f.matchDate)}">date</td>
+          <td th:text="${f.homeClub.name} + ' - ' + ${f.awayClub.name}">match</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(f.status)}" th:text="${#messages.msgOrNull('enum.FixtureStatus.' + f.status)} ?: ${f.status}">SCHEDULED</span></td>
+          <td><span class="badge badge-green" th:if="${f.ticketSalesOpen}" th:text="#{ticketing.open}">Open</span>
+              <span class="badge badge-grey" th:unless="${f.ticketSalesOpen}" th:text="#{ticketing.closed}">Closed</span></td>
+          <td class="num" th:text="${r.sold} + ' / ' + ${r.capacity}">0 / 0</td>
+          <td><span class="badge badge-green" th:if="${r.settled}" th:text="#{ticketing.settled}">Settled</span>
+              <span class="muted" th:unless="${r.settled}">-</span></td>
+          <td><a class="btn btn-sm btn-outline" th:href="@{/director/ticketing/{id}(id=${f.id})}" th:text="#{ticketing.manage}">Manage</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

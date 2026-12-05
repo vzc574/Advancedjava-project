@@ -178,6 +178,38 @@
   </section>
 </form>
 
+<section class="panel" id="refereeReport" th:if="${refReport != null}">
+  <div class="panel-header"><h2 th:text="#{matchSheet.report.title}">Referee report</h2>
+    <span class="badge" th:classappend="${@fmt.badge(refReport.report.status)}" th:text="${@fmt.label(refReport.report.status)}">SUBMITTED</span></div>
+  <div class="panel-body">
+    <p class="small muted" th:text="#{matchSheet.report.by(${refReport.report.referee.user.fullName}, ${@fmt.dateTime(refReport.report.submittedAt)})}">by</p>
+    <dl class="info-list">
+      <dt th:text="#{matchSheet.report.score}">Score</dt>
+      <dd th:text="${refReport.report.homeScore} + ' - ' + ${refReport.report.awayScore}">1 - 0</dd>
+      <dt th:text="#{refereePortal.cards}">Cards</dt>
+      <dd><span th:if="${#lists.isEmpty(refReport.report.cards)}">-</span>
+        <ul class="small" th:unless="${#lists.isEmpty(refReport.report.cards)}">
+          <li th:each="c : ${refReport.report.cards}" th:text="'(' + ${c.minute} + ') ' + ${@fmt.label(c.cardType)} + ': ' + ${c.player.firstName} + ' ' + ${c.player.lastName} + (${c.reason != null} ? ' (' + ${c.reason} + ')' : '')">card</li>
+        </ul></dd>
+      <dt th:text="#{refereePortal.incidents}">Incidents</dt>
+      <dd class="pre-wrap" th:text="${refReport.report.incidents} ?: '-'">-</dd>
+      <dt th:text="#{refereePortal.crowdIssues}">Crowd issues</dt>
+      <dd class="pre-wrap" th:text="${refReport.report.crowdIssues} ?: '-'">-</dd>
+    </dl>
+    <p class="alert alert-info" th:unless="${refReport.sheetSaved}" th:text="#{matchSheet.report.noSheet}">Save the match sheet to compare.</p>
+    <p class="alert alert-success" th:if="${refReport.sheetSaved and #lists.isEmpty(refReport.differences)}" id="reportMatches" th:text="#{matchSheet.report.same}">Same as the sheet.</p>
+    <div class="alert alert-danger" th:unless="${#lists.isEmpty(refReport.differences)}" id="reportDifferences">
+      <strong th:text="#{matchSheet.report.differences}">Differences:</strong>
+      <ul>
+        <li th:each="d : ${refReport.differences}"
+            th:text="${d.kind == 'SCORE'} ? #{matchSheet.report.diffScore(${d.sheet}, ${d.report})} : #{matchSheet.report.diffCards(${d.player}, ${d.sheet}, ${d.report})}">difference</li>
+      </ul>
+    </div>
+    <form th:if="${refReport.sheetSaved and refReport.report.status.name() == 'SUBMITTED'}" th:action="@{/admin/match-sheet/{id}/verify-report(id=${v.fixture.id})}" method="post" class="inline-form">
+      <button type="submit" class="btn btn-primary" id="verifyReport" th:text="#{matchSheet.report.verify}">Verify report</button></form>
+  </div>
+</section>
+
 <section class="panel" id="ratings" th:if="${v.played}">
   <div class="panel-header"><h2 th:text="#{admin.matchSheet.playerRatings}">Player ratings</h2></div>
   <div class="panel-body flush table-wrap">

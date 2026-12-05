@@ -39,11 +39,14 @@ public class AdminMatchSheetController {
     private final MatchResultService resultService;
     private final CurrentUser currentUser;
     private final AppProperties app;
+    private final et.epl.service.referee.MatchReportService matchReportService;
 
-    public AdminMatchSheetController(MatchResultService resultService, CurrentUser currentUser, AppProperties app) {
+    public AdminMatchSheetController(MatchResultService resultService, CurrentUser currentUser, AppProperties app,
+                                     et.epl.service.referee.MatchReportService matchReportService) {
         this.resultService = resultService;
         this.currentUser = currentUser;
         this.app = app;
+        this.matchReportService = matchReportService;
     }
 
     @GetMapping("/{id}")
@@ -69,6 +72,8 @@ public class AdminMatchSheetController {
         if (!model.containsAttribute("ratingForm")) {
             model.addAttribute("ratingForm", new RatingAdjustForm());
         }
+        // Stage 16A: the MAIN referee's report next to the sheet, with the differences
+        model.addAttribute("refReport", matchReportService.forSheet(id).orElse(null));
         return "admin/match-sheet";
     }
 
@@ -95,6 +100,19 @@ public class AdminMatchSheetController {
             ra.addFlashAttribute("sheetErrors", List.of(e.getMessage()));
         }
         return "redirect:/admin/match-sheet/" + id;
+    }
+
+    /** Stage 16A: the admin verifies the referee's report. */
+    @PostMapping("/{id}/verify-report")
+    public String verifyReport(@PathVariable Integer id, jakarta.servlet.http.HttpServletRequest request,
+                               org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        try {
+            matchReportService.verify(currentUser.get(), id, request.getRemoteAddr());
+            Flash.success(ra, et.epl.service.Msg.t("matchSheet.report.flash.verified"));
+        } catch (et.epl.service.BusinessRuleException e) {
+            Flash.error(ra, e.getMessage());
+        }
+        return "redirect:/admin/match-sheet/" + id + "#refereeReport";
     }
 
     @PostMapping("/{id}/rating/{statId}")

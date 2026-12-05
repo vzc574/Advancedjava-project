@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{refereePortal.reportTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{refereePortal.reportTitle}">Match report</h1>
+    <p><strong th:text="${r.fixture.homeClub.name} + ' - ' + ${r.fixture.awayClub.name}">Home - Away</strong> &middot;
+      <span th:text="${@fmt.dateTime(r.fixture.matchDate)}">date</span></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/referee/dashboard}" th:text="#{refereePortal.back}">Back</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<p class="alert alert-info" th:text="#{refereePortal.reportDeadline(${@fmt.dateTime(r.deadline)})}">Submit before ... It cannot be changed later.</p>
+
+<form th:action="@{/referee/match-report/{id}(id=${r.fixture.id})}" th:object="${reportForm}" method="post" novalidate id="reportForm"
+      th:data-confirm="#{refereePortal.confirmSubmit}">
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{refereePortal.finalScore}">Final score</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label for="homeScore" th:text="${r.fixture.homeClub.name}">Home</label>
+          <input type="number" th:field="*{homeScore}" min="0" max="30" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('homeScore')}" th:errors="*{homeScore}">error</span></div>
+        <div class="form-group"><label for="awayScore" th:text="${r.fixture.awayClub.name}">Away</label>
+          <input type="number" th:field="*{awayScore}" min="0" max="30" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('awayScore')}" th:errors="*{awayScore}">error</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{refereePortal.cards}">Cards</h2></div>
+    <div class="panel-body"><p class="small muted" th:text="#{refereePortal.cardsHint}">One row per card; a second yellow is entered as a second YELLOW.</p></div>
+    <div class="panel-body flush table-wrap">
+      <table class="data-table" id="cardsTable">
+        <thead><tr><th th:text="#{refereePortal.player}">Player</th><th th:text="#{refereePortal.minute}">Minute</th>
+          <th th:text="#{refereePortal.cardType}">Card</th><th th:text="#{referees.reason}">Reason</th></tr></thead>
+        <tbody>
+          <tr th:each="c, st : *{cards}">
+            <td><select th:field="*{cards[__${st.index}__].playerId}" th:attr="aria-label=#{refereePortal.player}">
+                <option value="" th:text="#{refereePortal.noCard}">-</option>
+                <optgroup th:label="${r.fixture.homeClub.name}">
+                  <option th:each="pl : ${r.homePlayers}" th:value="${pl.id}" th:text="${pl.shirtNumber != null ? pl.shirtNumber + '. ' : ''} + ${pl.firstName} + ' ' + ${pl.lastName}">player</option>
+                </optgroup>
+                <optgroup th:label="${r.fixture.awayClub.name}">
+                  <option th:each="pl : ${r.awayPlayers}" th:value="${pl.id}" th:text="${pl.shirtNumber != null ? pl.shirtNumber + '. ' : ''} + ${pl.firstName} + ' ' + ${pl.lastName}">player</option>
+                </optgroup>
+              </select></td>
+            <td><input type="number" th:field="*{cards[__${st.index}__].minute}" min="1" max="130" th:attr="aria-label=#{refereePortal.minute}"></td>
+            <td><select th:field="*{cards[__${st.index}__].type}" th:attr="aria-label=#{refereePortal.cardType}">
+                <option value="" th:text="#{refereePortal.noCard}">-</option>
+                <option th:each="t : ${cardTypes}" th:value="${t}" th:text="${@fmt.label(t)}">YELLOW</option>
+              </select></td>
+            <td><input type="text" th:field="*{cards[__${st.index}__].reason}" maxlength="150" th:attr="aria-label=#{referees.reason}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 th:text="#{refereePortal.incidentsTitle}">Incidents</h2></div>
+    <div class="panel-body">
+      <div class="form-group full"><label for="incidents" th:text="#{refereePortal.incidents}">Incidents</label>
+        <textarea th:field="*{incidents}" rows="5" maxlength="5000"></textarea>
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('incidents')}" th:errors="*{incidents}">error</span></div>
+      <div class="form-group full"><label for="crowdIssues" th:text="#{refereePortal.crowdIssues}">Crowd issues</label>
+        <textarea th:field="*{crowdIssues}" rows="4" maxlength="5000"></textarea>
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('crowdIssues')}" th:errors="*{crowdIssues}">error</span></div>
+    </div>
+  </section>
+
+  <div class="form-actions"><button type="submit" class="btn btn-primary" id="submitReport" th:text="#{refereePortal.submitReport}">Submit report</button></div>
+</form>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

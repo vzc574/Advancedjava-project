@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{referees.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{referees.title}">Referees</h1>
+    <p th:text="#{referees.intro}">Match officials, conflicts of interest, ratings and the rules of the assignments.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/referee-assignments}" th:text="#{nav.refereeAssignments}">Referee assignments</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+<th:block th:replace="~{fragments/users :: tempPassword}"></th:block>
+
+<section class="panel" id="list">
+  <div class="panel-header"><h2 th:text="#{referees.list}">Referees</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(referees)}"><p class="empty-state" th:text="#{referees.none}">No referees yet.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(referees)}">
+    <table class="data-table" id="refereesTable">
+      <thead><tr><th th:text="#{common.name}">Name</th><th th:text="#{referees.licence}">Licence</th><th th:text="#{referees.grade}">Grade</th>
+        <th th:text="#{referees.homeCity}">Home city</th><th th:text="#{common.status}">Status</th><th th:text="#{referees.change}">Change</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${referees}">
+          <td><strong th:text="${r.user.fullName}">Name</strong><div class="small muted" th:text="${r.user.username}">ref1</div></td>
+          <td th:text="${r.licenceNo}">ETH-REF-001</td>
+          <td th:text="${@fmt.label(r.grade)}">FIFA</td>
+          <td th:text="${r.homeCity}">Adama</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(r.status)}" th:text="${@fmt.label(r.status)}">ACTIVE</span></td>
+          <td>
+            <form th:action="@{/admin/referees/{id}(id=${r.id})}" method="post" class="inline-form">
+              <select name="grade" th:attr="aria-label=#{referees.grade}">
+                <option th:each="g : ${grades}" th:value="${g}" th:text="${@fmt.label(g)}" th:selected="${g == r.grade}">FIFA</option>
+              </select>
+              <input type="text" name="homeCity" th:value="${r.homeCity}" maxlength="60" required th:attr="aria-label=#{referees.homeCity}">
+              <select name="status" th:attr="aria-label=#{common.status}">
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${@fmt.label(s)}" th:selected="${s == r.status}">ACTIVE</option>
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline" th:text="#{common.save}">Save</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="new">
+  <div class="panel-header"><h2 th:text="#{referees.new}">New referee</h2></div>
+  <div class="panel-body">
+    <p class="small muted" th:text="#{referees.newHint}">An account with the role REFEREE is created with a temporary password.</p>
+    <form th:action="@{/admin/referees}" th:object="${refereeForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="fullName" th:text="#{common.name}">Name</label>
+          <input type="text" th:field="*{fullName}" maxlength="120" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">error</span></div>
+        <div class="form-group"><label for="username" th:text="#{common.username}">Username</label>
+          <input type="text" th:field="*{username}" maxlength="50" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">error</span></div>
+        <div class="form-group"><label for="licenceNo" th:text="#{referees.licence}">Licence</label>
+          <input type="text" th:field="*{licenceNo}" maxlength="30" required th:placeholder="#{referees.licenceExample}">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('licenceNo')}" th:errors="*{licenceNo}">error</span></div>
+        <div class="form-group"><label for="grade" th:text="#{referees.grade}">Grade</label>
+          <select th:field="*{grade}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="g : ${grades}" th:value="${g}" th:text="${@fmt.label(g)}">FIFA</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('grade')}" th:errors="*{grade}">error</span></div>
+        <div class="form-group"><label for="homeCity" th:text="#{referees.homeCity}">Home city</label>
+          <input type="text" th:field="*{homeCity}" maxlength="60" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('homeCity')}" th:errors="*{homeCity}">error</span></div>
+        <div class="form-group"><label for="email" th:text="#{referees.email}">E-mail (optional)</label>
+          <input type="email" th:field="*{email}" maxlength="120">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</span></div>
+        <div class="form-group"><label for="phone" th:text="#{referees.phone}">Phone (optional)</label>
+          <input type="tel" th:field="*{phone}" maxlength="30">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="createReferee" th:text="#{referees.create}">Create referee</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="conflicts">
+  <div class="panel-header"><h2 th:text="#{referees.conflicts}">Conflicts of interest</h2></div>
+  <div class="panel-body">
+    <p class="small muted" th:text="#{referees.conflictsHint}">A referee is never assigned to a match of a club he has a conflict with.</p>
+  </div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(conflicts)}">
+    <table class="data-table" id="conflictsTable">
+      <thead><tr><th th:text="#{referees.referee}">Referee</th><th th:text="#{common.club}">Club</th><th th:text="#{referees.reason}">Reason</th>
+        <th th:text="#{common.date}">Date</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${conflicts}">
+          <td th:text="${c.referee.user.fullName}">Referee</td>
+          <td th:text="${c.club.name}">Club</td>
+          <td th:text="${c.reason}">reason</td>
+          <td th:text="${@fmt.dateTime(c.declaredAt)}">date</td>
+          <td><form th:action="@{/admin/referees/conflicts/{id}/delete(id=${c.id})}" method="post" class="inline-form" th:data-confirm="#{referees.confirmDeleteConflict}">
+            <button type="submit" class="btn btn-sm btn-danger" th:text="#{referees.deleteConflict}">Remove</button></form></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body">
+    <form th:action="@{/admin/referees/conflicts}" th:object="${conflictForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="refereeId" th:text="#{referees.referee}">Referee</label>
+          <select th:field="*{refereeId}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="r : ${referees}" th:value="${r.id}" th:text="${r.user.fullName}">Referee</option>
+          </select></div>
+        <div class="form-group"><label for="clubId" th:text="#{common.club}">Club</label>
+          <select th:field="*{clubId}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">Club</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('clubId')}" th:errors="*{clubId}">error</span></div>
+        <div class="form-group full"><label for="reason" th:text="#{referees.reason}">Reason</label>
+          <input type="text" th:field="*{reason}" maxlength="255" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{referees.addConflict}">Add conflict</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="ranking">
+  <div class="panel-header"><h2 th:text="#{referees.ranking(${season})}">Ranking 2026/27</h2>
+    <form method="get" th:action="@{/admin/referees}" class="toolbar">
+      <input type="text" name="season" th:value="${season}" pattern="\d{4}/\d{2}" maxlength="7" th:attr="aria-label=#{common.season}">
+      <button type="submit" class="btn btn-sm btn-outline" th:text="#{common.show}">Show</button>
+    </form>
+  </div>
+  <div class="panel-body" th:if="${#lists.isEmpty(ranking)}"><p class="empty-state" th:text="#{referees.noRatings}">No ratings in this season.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(ranking)}">
+    <table class="data-table" id="rankingTable">
+      <thead><tr><th class="num">#</th><th th:text="#{referees.referee}">Referee</th><th th:text="#{referees.grade}">Grade</th>
+        <th class="num" th:text="#{referees.matches}">Matches</th><th class="num" th:text="#{referees.ratings}">Ratings</th><th class="num" th:text="#{referees.average}">Average</th></tr></thead>
+      <tbody>
+        <tr th:each="row : ${ranking}">
+          <td class="num" th:text="${row.position}">1</td>
+          <td th:text="${row.referee.user.fullName}">Referee</td>
+          <td th:text="${@fmt.label(row.referee.grade)}">FIFA</td>
+          <td class="num" th:text="${row.matches}">3</td>
+          <td class="num" th:text="${row.ratings}">3</td>
+          <td class="num"><strong th:text="${row.average}">7.50</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="settings">
+  <div class="panel-header"><h2 th:text="#{referees.settings}">Assignment rules and fees</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/referees/settings}" th:object="${settingsForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label><input type="checkbox" th:field="*{homeCityRule}"> <span th:text="#{referees.homeCityRule}">Not from the home city of a club</span></label></div>
+        <div class="form-group"><label><input type="checkbox" th:field="*{ratingsVisible}"> <span th:text="#{referees.ratingsVisible}">Referees see their rating during the season</span></label></div>
+        <div class="form-group"><label for="restDays" th:text="#{referees.restDays}">Rest days</label>
+          <input type="number" th:field="*{restDays}" min="0" max="14" required>
+          <span class="form-hint" th:text="#{referees.restDaysHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('restDays')}" th:errors="*{restDays}">error</span></div>
+        <div class="form-group"><label for="maxSameClub" th:text="#{referees.maxSameClub}">Max. same club</label>
+          <input type="number" th:field="*{maxSameClub}" min="1" max="30" required>
+          <span class="form-hint" th:text="#{referees.maxSameClubHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('maxSameClub')}" th:errors="*{maxSameClub}">error</span></div>
+        <div class="form-group"><label for="publishHours" th:text="#{referees.publishHours}">Publish hours</label>
+          <input type="number" th:field="*{publishHours}" min="1" max="168" required>
+          <span class="form-hint" th:text="#{referees.publishHoursHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('publishHours')}" th:errors="*{publishHours}">error</span></div>
+      </div>
+      <h3 th:text="#{referees.fees}">Fees per match (ETB)</h3>
+      <div class="table-wrap">
+        <table class="data-table" id="feesTable">
+          <thead><tr><th th:text="#{referees.grade}">Grade</th><th th:text="#{enum.AssignmentRole.MAIN}">Referee</th>
+            <th th:text="#{referees.assistant}">Assistant</th><th th:text="#{enum.AssignmentRole.FOURTH}">Fourth official</th></tr></thead>
+          <tbody>
+            <tr th:each="g : ${ {'fifa','national_a','national_b','regional'} }">
+              <td th:text="${#messages.msgOrNull('enum.RefereeGrade.' + #strings.toUpperCase(g))} ?: ${g}">FIFA</td>
+              <td th:each="role : ${ {'main','assistant','fourth'} }" th:with="k=${'referee_fee_' + g + '_' + role}">
+                <input type="number" min="0" step="0.01" required th:name="'fees[' + ${k} + ']'" th:value="${settingsForm.fees.get(k)}"
+                       th:attr="aria-label=${k}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveRefereeSettings" th:text="#{common.save}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

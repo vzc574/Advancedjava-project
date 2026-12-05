@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{assignments.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="${f.homeClub.name} + ' - ' + ${f.awayClub.name}">Home - Away</h1>
+    <p><span th:text="${@fmt.dateTime(f.matchDate)}">date</span> &middot;
+      <span class="badge" th:classappend="${@fmt.badge(f.status)}" th:text="${@fmt.label(f.status)}">SCHEDULED</span> &middot;
+      <span th:if="${published}" class="badge badge-green" th:text="#{assignments.public}">Public</span>
+      <span th:unless="${published}" class="badge badge-grey" th:text="#{assignments.secretUntil(${@fmt.dateTime(publishAt)})}">Secret until</span></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/referee-assignments}" th:text="#{assignments.back}">Back</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel" id="officials">
+  <div class="panel-header"><h2 th:text="#{assignments.officials}">Officials</h2>
+    <form th:if="${editable}" th:action="@{/admin/referee-assignments/{id}/suggest(id=${f.id})}" method="post" class="inline-form">
+      <button type="submit" class="btn btn-sm btn-outline" id="suggestButton" th:text="#{assignments.suggest}">Suggest</button></form>
+  </div>
+  <div class="panel-body">
+    <p class="small muted" th:if="${editable}" th:text="#{assignments.suggestHint}">The suggestion picks eligible referees with the fewest matches.</p>
+    <p class="alert alert-info" th:if="${editable and bigMatch}" th:text="#{assignments.bigMatch}">Top-6 match: FIFA or National A main referee.</p>
+    <p class="alert alert-warning" th:unless="${editable}" th:text="#{assignments.locked}">This match can no longer be changed.</p>
+    <form th:if="${editable}" th:action="@{/admin/referee-assignments/{id}(id=${f.id})}" th:object="${assignmentForm}" method="post" novalidate id="assignmentForm">
+      <div class="form-grid">
+        <div class="form-group" th:each="field, st : ${ {'main','assistant1','assistant2','fourth'} }" th:with="role=${roles[st.index]},sel=${field == 'main' ? assignmentForm.main : (field == 'assistant1' ? assignmentForm.assistant1 : (field == 'assistant2' ? assignmentForm.assistant2 : assignmentForm.fourth))}">
+          <label th:for="${field}" th:text="${@fmt.label(role)}">MAIN</label>
+          <select th:id="${field}" th:name="${field}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${candidates}" th:if="${c.eligibleFor(role)}" th:value="${c.referee.id}"
+                    th:selected="${sel == c.referee.id}"
+                    th:text="${c.referee.user.fullName} + ' (' + ${@fmt.label(c.referee.grade)} + ', ' + ${c.seasonMatches} + ')'">name</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveOfficials" th:text="#{assignments.save}">Save officials</button></div>
+    </form>
+    <dl class="info-list" th:unless="${editable}">
+      <th:block th:each="role : ${roles}" th:with="a=${active.get(role)}">
+        <dt th:text="${@fmt.label(role)}">MAIN</dt>
+        <dd th:text="${a == null} ? '-' : ${a.referee.user.fullName}">name</dd>
+      </th:block>
+    </dl>
+  </div>
+</section>
+
+<section class="panel" id="eligibility" th:if="${editable}">
+  <div class="panel-header"><h2 th:text="#{assignments.eligibility}">Eligibility</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="eligibilityTable">
+      <thead><tr><th th:text="#{referees.referee}">Referee</th><th th:text="#{referees.grade}">Grade</th><th th:text="#{referees.homeCity}">City</th>
+        <th class="num" th:text="#{assignments.seasonMatches}">Matches</th><th th:text="#{assignments.asMain}">As main referee</th><th th:text="#{assignments.asOther}">As assistant / fourth</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${candidates}">
+          <td th:text="${c.referee.user.fullName}">name</td>
+          <td th:text="${@fmt.label(c.referee.grade)}">FIFA</td>
+          <td th:text="${c.referee.homeCity}">city</td>
+          <td class="num" th:text="${c.seasonMatches}">0</td>
+          <td><span th:if="${#lists.isEmpty(c.mainReasons)}" class="badge badge-green" th:text="#{assignments.eligible}">Eligible</span>
+            <ul class="small" th:unless="${#lists.isEmpty(c.mainReasons)}"><li th:each="why : ${c.mainReasons}" th:text="${why}">reason</li></ul></td>
+          <td><span th:if="${#lists.isEmpty(c.otherReasons)}" class="badge badge-green" th:text="#{assignments.eligible}">Eligible</span>
+            <ul class="small" th:unless="${#lists.isEmpty(c.otherReasons)}"><li th:each="why : ${c.otherReasons}" th:text="${why}">reason</li></ul></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="ratings" th:if="${ratings != null}">
+  <div class="panel-header"><h2 th:text="#{assignments.ratings}">Ratings</h2></div>
+  <div class="panel-body" th:if="${#maps.isEmpty(active)}"><p class="empty-state" th:text="#{assignments.noOfficials}">No officials.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#maps.isEmpty(active)}">
+    <table class="data-table" id="ratingsTable">
+      <thead><tr><th th:text="#{assignments.role}">Role</th><th th:text="#{referees.referee}">Referee</th><th th:text="#{assignments.rating}">Rating</th></tr></thead>
+      <tbody>
+        <tr th:each="role : ${roles}" th:with="a=${active.get(role)}" th:if="${a != null}">
+          <td th:text="${@fmt.label(role)}">MAIN</td>
+          <td th:text="${a.referee.user.fullName}">name</td>
+          <td th:with="rt=${ratings.get(a.referee.id)}">
+            <th:block th:if="${rt != null}"><strong th:text="${rt.score}">7.5</strong> <span class="small muted" th:text="${rt.notes}">notes</span></th:block>
+            <form th:if="${rt == null}" th:action="@{/admin/referee-assignments/{id}/ratings(id=${f.id})}" method="post" class="inline-form">
+              <input type="hidden" name="refereeId" th:value="${a.referee.id}">
+              <input type="number" name="score" min="1" max="10" step="0.1" required th:attr="aria-label=#{assignments.rating}">
+              <input type="text" name="notes" maxlength="500" th:placeholder="#{assignments.notes}" th:attr="aria-label=#{assignments.notes}">
+              <button type="submit" class="btn btn-sm btn-primary" th:text="#{assignments.rateButton}">Rate</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="history">
+  <div class="panel-header"><h2 th:text="#{assignments.history}">History</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(history)}"><p class="empty-state" th:text="#{assignments.noHistory}">No assignments yet.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(history)}">
+    <table class="data-table" id="historyTable">
+      <thead><tr><th th:text="#{assignments.assignedAt}">Assigned</th><th th:text="#{assignments.role}">Role</th><th th:text="#{referees.referee}">Referee</th>
+        <th th:text="#{common.status}">Status</th><th class="num" th:text="#{assignments.fee}">Fee</th><th th:text="#{assignments.feeStatus}">Fee status</th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${history}">
+          <td th:text="${@fmt.dateTime(a.assignedAt)}">date</td>
+          <td th:text="${@fmt.label(a.role)}">MAIN</td>
+          <td th:text="${a.referee.user.fullName}">name</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(a.status)}" th:text="${@fmt.label(a.status)}">ASSIGNED</span>
+            <div class="small muted" th:if="${a.declineReason != null}" th:text="${a.declineReason}">reason</div></td>
+          <td class="num" th:text="${@fmt.money(a.fee)}">ETB 5,000</td>
+          <td><span th:if="${a.feePaid}" class="badge badge-green" th:text="#{assignments.paidRef(${a.feeReference})}">Paid</span>
+              <span th:unless="${a.feePaid}" class="muted">-</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

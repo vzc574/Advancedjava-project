@@ -27,7 +27,8 @@ import org.springframework.security.web.header.writers.StaticHeadersWriter;
  *       There is no inline JavaScript in any template. style-src-attr 'unsafe-inline' allows only style="..."
  *       ATTRIBUTES (progress-bar widths and club colours computed on the server), never &lt;style&gt; blocks or scripts.</li>
  *   <li>X-Content-Type-Options: nosniff; X-Frame-Options: DENY (+ frame-ancestors 'none');
- *       Referrer-Policy: strict-origin-when-cross-origin; Permissions-Policy: no camera, microphone, location, payment.</li>
+ *       Referrer-Policy: strict-origin-when-cross-origin; Permissions-Policy: no microphone, location, payment; the camera
+ *       only for this site (Stage 15A gate scanning).</li>
  *   <li>Strict-Transport-Security only in the prod profile (app.security.hsts=true), because it needs HTTPS.</li>
  * </ul>
  */
@@ -43,7 +44,8 @@ public class SecurityConfig {
     public static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self'; "
             + "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
             + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-    public static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+    /** Stage 15A: the camera only for this site (gate/scan reads ticket QR codes); everything else stays off. */
+    public static final String PERMISSIONS_POLICY = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
 
     public SecurityConfig(RoleBasedSuccessHandler successHandler, LoginFailureHandler failureHandler,
                           AuditLogoutHandler auditLogoutHandler,
@@ -71,6 +73,10 @@ public class SecurityConfig {
                         "/transparency.csv", "/news/**").permitAll()
                 // Stage 13: public player profiles, statistics and trophies
                 .requestMatchers("/players", "/players/**", "/stats", "/trophies").permitAll()
+                // Stage 15A: public ticket sale (no login; rate-limited by TicketRateLimiter)
+                .requestMatchers("/tickets", "/tickets/**").permitAll()
+                // Stage 16A: integrity reporting is open to everyone (anonymous reports)
+                .requestMatchers("/integrity", "/integrity/**").permitAll()
                 .requestMatchers("/login").permitAll()
                 // role areas
                 .requestMatchers("/player/**").hasRole("PLAYER")
@@ -86,6 +92,9 @@ public class SecurityConfig {
                 .requestMatchers("/ws", "/ws/**").hasAnyRole("DIRECTOR", "MANAGER")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/government/**").hasRole("GOVERNMENT")
+                // Stage 15A: ticket scanning at the stadium gates
+                .requestMatchers("/gate", "/gate/**").hasRole("GATE")
+                .requestMatchers("/referee", "/referee/**").hasRole("REFEREE")
                 // any logged-in user
                 .requestMatchers("/profile", "/profile/**", "/dashboard").authenticated()
                 // everything not listed above: must be logged in

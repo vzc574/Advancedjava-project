@@ -16,9 +16,20 @@ import java.util.concurrent.TimeUnit;
 public class WebConfig implements WebMvcConfigurer {
 
     private final ImageStorageService storage;
+    private final TicketRateLimiter ticketRateLimiter;
+    private final IntegrityRateLimiter integrityRateLimiter;
 
-    public WebConfig(ImageStorageService storage) {
+    public WebConfig(ImageStorageService storage, TicketRateLimiter ticketRateLimiter, IntegrityRateLimiter integrityRateLimiter) {
         this.storage = storage;
+        this.ticketRateLimiter = ticketRateLimiter;
+        this.integrityRateLimiter = integrityRateLimiter;
+    }
+
+    /** Stage 15A: rate limit of the public ticket pages. */
+    @Override
+    public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(ticketRateLimiter).addPathPatterns("/tickets", "/tickets/**");
+        registry.addInterceptor(integrityRateLimiter).addPathPatterns("/integrity", "/integrity/**");
     }
 
     @Override

@@ -129,6 +129,33 @@ public class ImageStorageService {
         return "documents/" + save(file, privateRoot.resolve("documents"), type);
     }
 
+    /** Stage 16A: max size of integrity evidence. */
+    public static final long MAX_EVIDENCE_BYTES = 10L * 1024 * 1024;
+
+    /**
+     * Stage 16A: saves the evidence file of an integrity report in the PRIVATE folder and returns its key
+     * ("evidence/<uuid>.<ext>"). JPG / PNG / PDF, max 10 MB. Metadata is removed where possible: images are decoded and
+     * written again (no EXIF / GPS / camera data); a PDF loses its document information and XMP metadata.
+     */
+    public String storeEvidence(MultipartFile file) {
+        FileType type = check(file, RECEIPT_TYPES, MAX_EVIDENCE_BYTES, "JPG, PNG or PDF", "10 MB");
+        byte[] clean;
+        try (InputStream in = file.getInputStream()) {
+            clean = MetadataStripper.strip(in.readAllBytes(), type);
+        } catch (IOException e) {
+            throw new BusinessRuleException(Msg.t("error.imageStorage.unreadable"));
+        }
+        String name = UUID.randomUUID() + type.extension;
+        Path dir = privateRoot.resolve("evidence");
+        try {
+            Files.createDirectories(dir);
+            Files.write(dir.resolve(name).normalize(), clean);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot save the uploaded file", e);
+        }
+        return "evidence/" + name;
+    }
+
     /** Opens a stored receipt or document. The CALLER must check that the user may see it. */
     public Resource loadReceipt(String key) {
         Path path = receiptPath(key);
@@ -158,7 +185,7 @@ public class ImageStorageService {
         if (key == null) {
             return null;
         }
-        for (String folder : new String[]{"receipts", "documents"}) {
+        for (String folder : new String[]{"receipts", "documents", "evidence"}) {
             String prefix = folder + "/";
             if (key.startsWith(prefix) && STORED_NAME.matcher(key.substring(prefix.length())).matches()) {
                 return privateRoot.resolve(folder).resolve(key.substring(prefix.length()));

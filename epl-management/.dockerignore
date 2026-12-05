@@ -1,0 +1,12 @@
+target/
+uploads/
+logs/
+backups/
+.git/
+.idea/
+.vscode/
+*.md
+.env
+*.env
+deploy/
+docs/

@@ -49,6 +49,8 @@
       <div class="nav-group-title" th:text="#{nav.group.club}">Club</div>
       <a th:href="@{/director/squad}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-squad}" href="/images/icons.svg#i-squad"></use></svg><span th:text="#{nav.squad}">Squad</span></a>
       <a th:href="@{/director/club-profile}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-shield}" href="/images/icons.svg#i-shield"></use></svg><span th:text="#{nav.clubProfile}">Club Profile</span></a>
+      <a th:href="@{/director/ticketing}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-ticket}" href="/images/icons.svg#i-ticket"></use></svg><span th:text="#{nav.ticketing}">Ticketing</span></a>
+      <a th:href="@{/director/officials}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-whistle}" href="/images/icons.svg#i-whistle"></use></svg><span th:text="#{nav.matchOfficials}">Match Officials</span></a>
       <a th:href="@{/director/staff-users}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-users}" href="/images/icons.svg#i-users"></use></svg><span th:text="#{nav.staffUsers}">Staff &amp; Users</span></a>
       <div class="nav-group-title" th:text="#{nav.group.transferMarket}">Transfer Market</div>
       <a th:href="@{/market/transfer-market}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-market}" href="/images/icons.svg#i-market"></use></svg><span th:text="#{nav.transferMarket}">Transfer Market</span></a>
@@ -70,6 +72,9 @@
       <a th:href="@{/admin/fixtures}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-calendar}" href="/images/icons.svg#i-calendar"></use></svg><span th:text="#{nav.fixturesResults}">Fixtures &amp; Results</span></a>
       <a th:href="@{/admin/fixtures(status='SCHEDULED')}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-whistle}" href="/images/icons.svg#i-whistle"></use></svg><span th:text="#{nav.enterResults}">Enter Results</span></a>
       <a th:href="@{/admin/discipline}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-card}" href="/images/icons.svg#i-card"></use></svg><span th:text="#{nav.discipline}">Discipline</span></a>
+      <a th:href="@{/admin/referees}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-whistle}" href="/images/icons.svg#i-whistle"></use></svg><span th:text="#{nav.referees}">Referees</span></a>
+      <a th:href="@{/admin/referee-assignments}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-calendar}" href="/images/icons.svg#i-calendar"></use></svg><span th:text="#{nav.refereeAssignments}">Referee Assignments</span></a>
+      <a th:href="@{/admin/integrity}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-flag}" href="/images/icons.svg#i-flag"></use></svg><span th:text="#{nav.integrityReports}">Integrity Reports</span></a>
       <a th:href="@{/admin/audit-log}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-audit}" href="/images/icons.svg#i-audit"></use></svg><span th:text="#{nav.auditLog}">Audit Log</span></a>
       <a th:href="@{/admin/news}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-news}" href="/images/icons.svg#i-news"></use></svg><span th:text="#{nav.news}">News</span></a>
       <a th:href="@{/admin/tv-rights}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-tv}" href="/images/icons.svg#i-tv"></use></svg><span th:text="#{nav.tvRights}">TV Rights</span></a>
@@ -87,8 +92,19 @@
       <a th:href="@{/government/funding}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-bank}" href="/images/icons.svg#i-bank"></use></svg><span th:text="#{nav.governmentFunding}">Government Funding</span></a>
       <a th:href="@{/government/reports}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-bell}" href="/images/icons.svg#i-bell"></use></svg><span th:text="#{nav.alertsReports}">Alerts &amp; Reports</span></a>
       <a th:href="@{/government/club-finance/1}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-eye}" href="/images/icons.svg#i-eye"></use></svg><span th:text="#{nav.clubFinance}">Club Finance</span></a>
+      <a th:href="@{/government/integrity}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-flag}" href="/images/icons.svg#i-flag"></use></svg><span th:text="#{nav.integrityReports}">Integrity Reports</span></a>
       <a th:href="@{/government/audit-log}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-audit}" href="/images/icons.svg#i-audit"></use></svg><span th:text="#{nav.auditLog}">Audit Log</span></a>
       <a th:href="@{/market/transfer-history}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-history}" href="/images/icons.svg#i-history"></use></svg><span th:text="#{nav.transferHistory}">Transfer History</span></a>
+    </th:block>
+
+    <th:block sec:authorize="hasRole('REFEREE')">
+      <div class="nav-group-title" th:text="#{nav.group.referee}">Referee</div>
+      <a th:href="@{/referee/dashboard}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-whistle}" href="/images/icons.svg#i-whistle"></use></svg><span th:text="#{nav.myMatches}">My Matches</span></a>
+    </th:block>
+
+    <th:block sec:authorize="hasRole('GATE')">
+      <div class="nav-group-title" th:text="#{nav.group.gate}">Stadium Gate</div>
+      <a th:href="@{/gate/scan}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-scan}" href="/images/icons.svg#i-scan"></use></svg><span th:text="#{nav.scanTickets}">Scan Tickets</span></a>
     </th:block>
 
     <!-- every logged-in role -->
@@ -101,7 +117,9 @@
       <a th:href="@{/players}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-player}" href="/images/icons.svg#i-player"></use></svg><span th:text="#{nav.players}">Players</span></a>
       <a th:href="@{/stats}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-stats}" href="/images/icons.svg#i-stats"></use></svg><span th:text="#{nav.statistics}">Statistics</span></a>
       <a th:href="@{/trophies}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-trophy}" href="/images/icons.svg#i-trophy"></use></svg><span th:text="#{nav.trophies}">Trophies</span></a>
+      <a th:href="@{/tickets}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-ticket}" href="/images/icons.svg#i-ticket"></use></svg><span th:text="#{nav.tickets}">Tickets</span></a>
       <a th:href="@{/transparency}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-eye}" href="/images/icons.svg#i-eye"></use></svg><span th:text="#{nav.transparency}">Transparency</span></a>
+      <a th:href="@{/integrity/report}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-flag}" href="/images/icons.svg#i-flag"></use></svg><span th:text="#{nav.reportIntegrity}">Report Match-Fixing</span></a>
       <div class="nav-group-title" th:text="#{nav.group.account}">Account</div>
       <a th:href="@{/profile}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-users}" href="/images/icons.svg#i-users"></use></svg><span th:text="#{nav.myProfile}">My Profile</span></a>
     </th:block>
@@ -116,7 +134,9 @@
       <a th:href="@{/players}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-player}" href="/images/icons.svg#i-player"></use></svg><span th:text="#{nav.players}">Players</span></a>
       <a th:href="@{/stats}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-stats}" href="/images/icons.svg#i-stats"></use></svg><span th:text="#{nav.statistics}">Statistics</span></a>
       <a th:href="@{/trophies}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-trophy}" href="/images/icons.svg#i-trophy"></use></svg><span th:text="#{nav.trophies}">Trophies</span></a>
+      <a th:href="@{/tickets}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-ticket}" href="/images/icons.svg#i-ticket"></use></svg><span th:text="#{nav.tickets}">Tickets</span></a>
       <a th:href="@{/transparency}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-eye}" href="/images/icons.svg#i-eye"></use></svg><span th:text="#{nav.transparency}">Transparency</span></a>
+      <a th:href="@{/integrity/report}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-flag}" href="/images/icons.svg#i-flag"></use></svg><span th:text="#{nav.reportIntegrity}">Report Match-Fixing</span></a>
       <div class="nav-group-title" th:text="#{nav.group.account}">Account</div>
       <a th:href="@{/login}"><svg class="nav-icon" aria-hidden="true"><use th:href="@{/images/icons.svg#i-login}" href="/images/icons.svg#i-login"></use></svg><span th:text="#{nav.login}">Login</span></a>
     </th:block>

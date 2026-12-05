@@ -55,6 +55,8 @@ public class AdminSettingsController {
             f.setSeasonStart(settings.seasonStart());
             f.setSeasonEnd(settings.seasonEnd());
             f.setStatsMinAppearances(settings.statsMinAppearances());
+            f.setTicketMaxPerOrder(settings.ticketMaxPerOrder());
+            f.setTicketMaxPerPhone(settings.ticketMaxPerPhone());
             model.addAttribute("settingsForm", f);
         }
         model.addAttribute("logoUrl", settings.get(SettingsService.LEAGUE_LOGO_URL));
@@ -87,6 +89,12 @@ public class AdminSettingsController {
             v.put(SettingsService.SEASON_START, iso(form.getSeasonStart()));
             v.put(SettingsService.SEASON_END, iso(form.getSeasonEnd()));
             v.put(SettingsService.STATS_MIN_APPEARANCES, String.valueOf(form.getStatsMinAppearances()));
+            if (form.getTicketMaxPerOrder() != null) {
+                v.put(SettingsService.TICKET_MAX_PER_ORDER, String.valueOf(form.getTicketMaxPerOrder()));
+            }
+            if (form.getTicketMaxPerPhone() != null) {
+                v.put(SettingsService.TICKET_MAX_PER_PHONE, String.valueOf(form.getTicketMaxPerPhone()));
+            }
             if (logo != null && !logo.isEmpty()) {
                 newLogo = storage.storeImage(logo, "branding", BRANDING_MAX_BYTES);
                 v.put(SettingsService.LEAGUE_LOGO_URL, newLogo);

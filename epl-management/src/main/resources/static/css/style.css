@@ -1418,3 +1418,55 @@ a.tab-btn { text-decoration: none; }
   a { color: #000000; text-decoration: underline; }
   .hero h1, .hero p, .stat-value, .highest-bid, .score { color: #000000 !important; }
 }
+
+
+/* =====================================================================
+   Stage 15A: digital ticketing (public ticket pages, director/ticketing, gate/scan)
+   ===================================================================== */
+.back-link { display: inline-block; margin-bottom: 6px; font-size: 0.9rem; }
+.ticket-list { display: flex; flex-direction: column; }
+.ticket-fixture { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.ticket-fixture:last-child { border-bottom: 0; }
+.ticket-fixture-date { font-size: 0.85rem; color: var(--text-muted); }
+.ticket-fixture-teams { margin: 2px 0; font-size: 1.15rem; }
+.ticket-fixture-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ticket-price { font-weight: 700; }
+.ticket-qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.ticket-qr { margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.ticket-qr img { width: 220px; height: 220px; background: #fff; padding: 6px; border-radius: var(--radius); image-rendering: pixelated; }
+.ticket-qr figcaption { display: flex; flex-direction: column; gap: 2px; }
+.ticket-code { font-size: 0.8rem; word-break: break-all; }
+.panel-note { padding: 10px 16px 0; margin: 0; }
+.category-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.category-edit input[type="text"] { flex: 1 1 120px; min-width: 100px; }
+.category-edit input[type="number"] { flex: 0 1 110px; width: 110px; }
+.confirm-payment { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.confirm-payment input { flex: 1 1 120px; min-width: 110px; }
+.scanner-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.scanner-box video { width: 100%; max-width: 480px; border-radius: var(--radius); background: #000; }
+.scan-result { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; cursor: pointer; }
+.scan-result[hidden] { display: none; }
+.scan-result.ok { background: #0B7A35; }
+.scan-result.bad { background: #B3141F; }
+.scan-result-icon { font-size: 7rem; line-height: 1; }
+.scan-result-title { font-size: 2.2rem; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.scan-result-detail { font-size: 1.3rem; overflow-wrap: anywhere; }
+.scan-result-hint { margin-top: 18px; font-size: 0.95rem; opacity: 0.85; }
+@media (max-width: 600px) {
+  .ticket-fixture-side { width: 100%; justify-content: space-between; }
+  .scan-result-title { font-size: 1.8rem; }
+}
+@media print {
+  .scan-result, .scanner-box { display: none !important; }
+  .ticket-qr { break-inside: avoid; }
+}
+
+/* ---- Stage 16A: referees and integrity reporting */
+.tracking-code code { font-size: 1.6rem; letter-spacing: .08em; padding: .4rem .8rem; display: inline-block; }
+.pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.match-meta.officials { font-size: .8rem; }
+ul.officials { margin: 0; padding-left: 1rem; }
+#cardsTable select, #cardsTable input { min-width: 6rem; }

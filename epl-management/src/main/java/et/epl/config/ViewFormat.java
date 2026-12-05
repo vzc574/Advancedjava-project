@@ -21,13 +21,13 @@ public class ViewFormat {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ENGLISH);
 
     private static final Set<String> GREEN = Set.of("PAID", "APPROVED", "ACTIVE", "PLAYED", "RESOLVED", "COMPLETED",
-            "REGISTERED", "SOLD", "LICENSED", "CREATE", "LOGIN", "WINNING", "WON", "ACCEPTED");
+            "REGISTERED", "SOLD", "LICENSED", "CREATE", "LOGIN", "WINNING", "WON", "ACCEPTED", "CONFIRMED", "VERIFIED");
     private static final Set<String> YELLOW = Set.of("PENDING", "PARTIAL", "IN_REVIEW", "REQUESTED", "SCHEDULED",
-            "OPEN", "UPDATE", "APPROVE", "AWAITING_SELLER", "AWAITING_PLAYER", "MEDIUM", "POSTPONED", "LATE");
+            "OPEN", "UPDATE", "APPROVE", "AWAITING_SELLER", "AWAITING_PLAYER", "MEDIUM", "POSTPONED", "LATE", "ASSIGNED", "SUBMITTED", "INVESTIGATING");
     private static final Set<String> RED = Set.of("UNPAID", "REJECTED", "DELETE",
-            "REJECT", "OUTBID", "HIGH", "NOT_LICENSED", "MISMATCH", "RED");
+            "REJECT", "OUTBID", "HIGH", "NOT_LICENSED", "MISMATCH", "RED", "DECLINED");
     /** Stage 14 colours: injured / unavailable orange, suspended purple (cancelled and closed stay grey). */
-    private static final Set<String> ORANGE = Set.of("INJURED", "UNAVAILABLE");
+    private static final Set<String> ORANGE = Set.of("INJURED", "UNAVAILABLE", "RECEIVED");
     private static final Set<String> PURPLE = Set.of("SUSPENDED");
 
     /** "ETB 25,000" */
@@ -79,6 +79,11 @@ public class ViewFormat {
             }
         }
         return sb.toString();
+    }
+
+    /** Stage 15A: a ticket code in groups of four, easier to read out and type at the gate. */
+    public String ticketCode(String code) {
+        return et.epl.service.ticket.TicketPdfWriter.grouped(code);
     }
 
     /** a wage month (first day) -> "October 2026" (Amharic: the month name from messages_am.properties) */

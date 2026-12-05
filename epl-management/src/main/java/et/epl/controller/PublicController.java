@@ -25,6 +25,9 @@ import java.nio.charset.StandardCharsets;
 @Controller
 public class PublicController {
 
+    private final et.epl.repository.TicketQueries ticketQueries;
+    private final et.epl.service.referee.RefereeAssignmentService refereeAssignments;
+
     private final HomeService homeService;
     private final FixtureQueryService fixtureQueryService;
     private final StandingsService standingsService;
@@ -34,7 +37,11 @@ public class PublicController {
 
     public PublicController(HomeService homeService, FixtureQueryService fixtureQueryService,
                             StandingsService standingsService, TransparencyService transparencyService,
-                            NewsService newsService, ClubPublicService clubPublicService) {
+                            NewsService newsService, ClubPublicService clubPublicService,
+                            et.epl.repository.TicketQueries ticketQueries,
+                            et.epl.service.referee.RefereeAssignmentService refereeAssignments) {
+        this.ticketQueries = ticketQueries;
+        this.refereeAssignments = refereeAssignments;
         this.homeService = homeService;
         this.fixtureQueryService = fixtureQueryService;
         this.standingsService = standingsService;
@@ -52,7 +59,11 @@ public class PublicController {
     @GetMapping("/fixtures")
     public String fixtures(@RequestParam(required = false) String season, @RequestParam(required = false) String week,
                            @RequestParam(required = false) String club, Model model) {
-        model.addAttribute("p", fixtureQueryService.page(season, week, club));
+        var page = fixtureQueryService.page(season, week, club);
+        model.addAttribute("p", page);
+        // Stage 16A: match officials, only once published (24 h before kick-off by default)
+        model.addAttribute("officials", refereeAssignments.publicOfficials(page.groups().stream()
+                .flatMap(g -> g.fixtures().stream()).map(et.epl.dto.FixtureRow::id).toList()));
         return "fixtures";
     }
 
@@ -69,6 +80,8 @@ public class PublicController {
         String s = transparencyService.seasonOrCurrent(season);
         model.addAttribute("t", transparencyService.forSeason(s));
         model.addAttribute("seasons", transparencyService.seasons());
+        // Stage 15A: ticket revenue per fixture (totals only, no buyer data)
+        model.addAttribute("ticketRevenue", ticketQueries.fixtures(null, s));
         return "transparency";
     }
 

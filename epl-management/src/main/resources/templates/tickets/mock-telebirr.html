@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{mockPay.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{mockPay.title}">Test payment (mock Telebirr)</h1>
+    <p th:text="#{mockPay.intro}">Development only: no money moves. Choose what the payment provider answers.</p>
+  </div>
+</div>
+<div class="alert alert-warning" th:text="#{mockPay.devOnly}">This page exists only in the dev profile.</div>
+<section class="panel">
+  <div class="panel-body">
+    <dl class="info-list">
+      <dt th:text="#{mockPay.transaction}">Transaction</dt><dd><code th:text="${txn.id}">MTB...</code></dd>
+      <dt th:text="#{mockPay.amount}">Amount</dt><dd><strong th:text="${@fmt.money(txn.amount)}">ETB 0</strong></dd>
+      <dt th:text="#{mockPay.status}">Status</dt><dd th:text="${txn.status}">WAITING</dd>
+    </dl>
+    <form th:action="@{/tickets/mock-telebirr/{id}(id=${txn.id})}" method="post" class="form-actions">
+      <button type="submit" name="result" value="success" class="btn btn-primary" id="mockSuccess" th:text="#{mockPay.success}">Payment succeeds</button>
+      <button type="submit" name="result" value="fail" class="btn btn-danger" id="mockFail" th:text="#{mockPay.fail}">Payment fails</button>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

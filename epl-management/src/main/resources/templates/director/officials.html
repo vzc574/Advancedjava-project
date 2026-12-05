@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{officials.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{officials.title}">Match officials</h1>
+    <p th:text="#{officials.intro}">Officials are announced shortly before kick-off.</p>
+  </div>
+</div>
+<section class="panel">
+  <div class="panel-body" th:if="${#lists.isEmpty(matches)}"><p class="empty-state" th:text="#{officials.none}">No upcoming matches.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(matches)}">
+    <table class="data-table" id="officialsTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{assignments.match}">Match</th><th th:text="#{assignments.officials}">Officials</th></tr></thead>
+      <tbody>
+        <tr th:each="m : ${matches}">
+          <td th:text="${@fmt.dateTime(m.fixture.matchDate)}">date</td>
+          <td th:text="${m.fixture.homeClub.name} + ' - ' + ${m.fixture.awayClub.name}">match</td>
+          <td>
+            <span th:unless="${m.published}" class="muted" th:text="#{officials.announcedAt(${@fmt.dateTime(m.publishAt)})}">Announced at</span>
+            <th:block th:if="${m.published}">
+              <span th:if="${#lists.isEmpty(m.officials)}" class="muted" th:text="#{officials.notAssigned}">Not assigned yet</span>
+              <ul class="small officials" th:unless="${#lists.isEmpty(m.officials)}">
+                <li th:each="o : ${m.officials}"><span th:text="${@fmt.label(o.role)}">MAIN</span>: <strong th:text="${o.name}">name</strong></li>
+              </ul>
+            </th:block>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -36,6 +36,15 @@ public final class Msg {
         return messageSource().getMessage(key, text, LocaleContextHolder.getLocale());
     }
 
+    /** Like {@link #t} but always in English: PDF files, whose built-in fonts have no Ethiopic letters (Stage 15A). */
+    public static String en(String key, Object... args) {
+        Object[] text = new Object[args.length];
+        for (int i = 0; i < args.length; i++) {
+            text[i] = args[i] == null ? "" : String.valueOf(args[i]);
+        }
+        return messageSource().getMessage(key, text, java.util.Locale.ENGLISH);
+    }
+
     /** The text of the key, or {@code fallback} when the key does not exist (enum labels, optional texts). */
     public static String orElse(String key, String fallback) {
         return messageSource().getMessage(key, null, fallback, LocaleContextHolder.getLocale());

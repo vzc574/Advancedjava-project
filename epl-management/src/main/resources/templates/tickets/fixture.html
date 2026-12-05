@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{tickets.buyTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<th:block th:with="f=${sale.fixture}">
+<div class="page-header">
+  <div>
+    <a class="back-link" th:href="@{/tickets}" th:text="#{tickets.backToList}">Back to tickets</a>
+    <h1><span th:text="${f.homeClub.name}">Home</span> <span class="muted" th:text="#{tickets.vs}">vs</span> <span th:text="${f.awayClub.name}">Away</span></h1>
+    <p><span th:text="${@fmt.dateTime(f.matchDate)}">date</span><th:block th:if="${f.stadium != null}"> &middot; <span th:text="${f.stadium.name} + ', ' + ${f.stadium.city}">Stadium</span></th:block></p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{tickets.categories}">Categories</h2></div>
+  <div class="panel-body flush table-wrap">
+    <table class="data-table" id="categoryTable">
+      <thead><tr><th th:text="#{tickets.category}">Category</th><th class="num" th:text="#{tickets.price}">Price</th><th th:text="#{tickets.availability}">Availability</th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${sale.categories}">
+          <td><strong th:text="${c.name}">VIP</strong></td>
+          <td class="num" th:text="${@fmt.money(c.price)}">ETB 500</td>
+          <td><span class="badge badge-red" th:if="${c.soldOut}" th:text="#{tickets.soldOut}">Sold out</span>
+              <span class="badge badge-green" th:unless="${c.soldOut}" th:text="#{tickets.seatsLeft(${c.available})}">120 left</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="buy" th:unless="${sale.soldOut}">
+  <div class="panel-header"><h2 th:text="#{tickets.yourOrder}">Your order</h2></div>
+  <div class="panel-body">
+    <form id="buyForm" th:action="@{/tickets/fixture/{id}(id=${f.id})}" th:object="${buyForm}" method="post" novalidate>
+      <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">error</span></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="categoryId" th:text="#{tickets.category}">Category</label>
+          <select th:field="*{categoryId}" required>
+            <option value="" th:text="#{tickets.chooseCategory}">Choose a category</option>
+            <option th:each="c : ${sale.categories}" th:unless="${c.soldOut}" th:value="${c.id}" th:text="${c.name} + ' - ' + ${@fmt.money(c.price)}">VIP</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="quantity" th:text="#{tickets.quantity}">Number of tickets</label>
+          <input type="number" th:field="*{quantity}" min="1" th:max="${maxPerOrder}" required>
+          <span class="form-hint" th:text="#{tickets.limits(${maxPerOrder}, ${maxPerPhone})}">Max 6 per order, 10 per phone number.</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="buyerName" th:text="#{tickets.name}">Your name</label>
+          <input type="text" th:field="*{buyerName}" maxlength="120" autocomplete="name" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('buyerName')}" th:errors="*{buyerName}">error</span>
+        </div>
+        <div class="form-group">
+          <label for="buyerPhone" th:text="#{tickets.phone}">Phone number</label>
+          <input type="tel" th:field="*{buyerPhone}" maxlength="20" placeholder="09XXXXXXXX" autocomplete="tel" required>
+          <span class="form-hint" th:text="#{tickets.phoneHint}">+2519XXXXXXXX or 09XXXXXXXX</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('buyerPhone')}" th:errors="*{buyerPhone}">error</span>
+        </div>
+        <div class="form-group full">
+          <label for="buyerEmail" th:text="#{tickets.emailOptional}">E-mail (optional)</label>
+          <input type="email" th:field="*{buyerEmail}" maxlength="120" autocomplete="email">
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('buyerEmail')}" th:errors="*{buyerEmail}">error</span>
+        </div>
+      </div>
+      <p class="muted small" th:text="#{tickets.privacy}">Your name and phone number are only seen by the home club, for refunds. They are never published.</p>
+      <p class="muted small" th:text="#{tickets.payWithin(${paymentMinutes})}">The seats are kept for 15 minutes; pay within that time.</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{tickets.reserve}">Reserve and pay</button></div>
+    </form>
+  </div>
+</section>
+<div class="alert alert-warning" th:if="${sale.soldOut}" th:text="#{tickets.fixtureSoldOut}">This match is sold out.</div>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

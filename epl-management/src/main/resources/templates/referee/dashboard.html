@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{refereePortal.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{refereePortal.title}">My matches</h1>
+    <p th:text="${p.referee.user.fullName} + ' &middot; ' + ${@fmt.label(p.referee.grade)} + ' &middot; ' + ${p.referee.licenceNo}">name</p>
+  </div>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<p class="alert alert-warning" th:if="${p.referee.status.name() != 'ACTIVE'}"
+   th:text="#{refereePortal.notActive(${@fmt.label(p.referee.status)})}">You are suspended.</p>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{refereePortal.upcomingCount}">Upcoming</div><div class="stat-value" th:text="${#lists.size(p.upcoming)}">0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{refereePortal.feesPaid}">Fees paid</div><div class="stat-value" th:text="${@fmt.money(p.feesPaid)}">ETB 0</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{refereePortal.feesOpen}">Fees open</div><div class="stat-value" th:text="${@fmt.money(p.feesOpen)}">ETB 0</div></div>
+</div>
+
+<section class="panel" id="upcoming">
+  <div class="panel-header"><h2 th:text="#{refereePortal.upcoming}">Upcoming assignments</h2></div>
+  <div class="panel-body"><p class="small muted" th:text="#{refereePortal.secrecy}">Keep your assignments confidential until they are published.</p></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(p.upcoming)}"><p class="empty-state" th:text="#{refereePortal.noUpcoming}">No upcoming assignments.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(p.upcoming)}">
+    <table class="data-table" id="upcomingTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{assignments.match}">Match</th><th th:text="#{assignments.role}">Role</th>
+        <th class="num" th:text="#{assignments.fee}">Fee</th><th th:text="#{common.status}">Status</th><th th:text="#{common.actions}">Actions</th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${p.upcoming}">
+          <td th:text="${@fmt.dateTime(a.fixture.matchDate)}">date</td>
+          <td th:text="${a.fixture.homeClub.name} + ' - ' + ${a.fixture.awayClub.name}">match</td>
+          <td th:text="${@fmt.label(a.role)}">MAIN</td>
+          <td class="num" th:text="${@fmt.money(a.fee)}">ETB 5,000</td>
+          <td><span class="badge" th:classappend="${@fmt.badge(a.status)}" th:text="${@fmt.label(a.status)}">ASSIGNED</span></td>
+          <td>
+            <th:block th:if="${a.active}">
+              <form th:if="${a.status.name() == 'ASSIGNED'}" th:action="@{/referee/assignments/{id}/confirm(id=${a.id})}" method="post" class="inline-form">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="#{refereePortal.confirm}">Confirm</button></form>
+              <form th:action="@{/referee/assignments/{id}/decline(id=${a.id})}" method="post" class="inline-form" th:data-confirm="#{refereePortal.confirmDecline}">
+                <input type="text" name="reason" minlength="5" maxlength="255" required th:placeholder="#{refereePortal.declineReason}" th:attr="aria-label=#{refereePortal.declineReason}">
+                <button type="submit" class="btn btn-sm btn-danger" th:text="#{refereePortal.decline}">Decline</button></form>
+            </th:block>
+            <span th:unless="${a.active}" class="muted">-</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="past">
+  <div class="panel-header"><h2 th:text="#{refereePortal.past}">Past matches</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(p.past)}"><p class="empty-state" th:text="#{refereePortal.noPast}">No past matches.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(p.past)}">
+    <table class="data-table" id="pastTable">
+      <thead><tr><th th:text="#{common.date}">Date</th><th th:text="#{assignments.match}">Match</th><th th:text="#{assignments.role}">Role</th>
+        <th class="num" th:text="#{assignments.fee}">Fee</th><th th:text="#{assignments.feeStatus}">Fee</th><th th:text="#{refereePortal.report}">Report</th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${p.past}">
+          <td th:text="${@fmt.dateTime(a.fixture.matchDate)}">date</td>
+          <td th:text="${a.fixture.homeClub.name} + ' - ' + ${a.fixture.awayClub.name}">match</td>
+          <td th:text="${@fmt.label(a.role)}">MAIN</td>
+          <td class="num" th:text="${@fmt.money(a.fee)}">ETB 5,000</td>
+          <td><span th:if="${a.feePaid}" class="badge badge-green" th:text="#{assignments.paidRef(${a.feeReference})}">Paid</span>
+              <span th:unless="${a.feePaid}" class="badge badge-yellow" th:text="#{refereePortal.feeOpen}">Not paid yet</span></td>
+          <td><a th:if="${#lists.contains(reportable, a.fixture.id)}" class="btn btn-sm btn-primary"
+                 th:href="@{/referee/match-report/{id}(id=${a.fixture.id})}" th:text="#{refereePortal.writeReport}">Write report</a>
+              <span th:unless="${#lists.contains(reportable, a.fixture.id)}" class="muted">-</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="ratings">
+  <div class="panel-header"><h2 th:text="#{refereePortal.ratings}">My ratings</h2></div>
+  <div class="panel-body" th:if="${#lists.isEmpty(p.ratings)}"><p class="empty-state" th:text="#{refereePortal.noRatings}">No ratings yet.</p></div>
+  <div class="panel-body flush table-wrap" th:unless="${#lists.isEmpty(p.ratings)}">
+    <table class="data-table">
+      <thead><tr><th th:text="#{common.season}">Season</th><th class="num" th:text="#{referees.ratings}">Ratings</th><th class="num" th:text="#{referees.average}">Average</th></tr></thead>
+      <tbody>
+        <tr th:each="s : ${p.ratings}">
+          <td th:text="${s.season}">2026/27</td>
+          <td class="num" th:text="${s.ratings}">3</td>
+          <td class="num"><strong th:if="${s.visible}" th:text="${s.average}">7.50</strong>
+            <span th:unless="${s.visible}" class="muted" th:text="#{refereePortal.ratingHidden}">After the season</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="conflicts">
+  <div class="panel-header"><h2 th:text="#{referees.conflicts}">Conflicts of interest</h2></div>
+  <div class="panel-body">
+    <p class="small muted" th:text="#{refereePortal.conflictsHint}">Declare every link to a club.</p>
+    <ul th:unless="${#lists.isEmpty(p.conflicts)}">
+      <li th:each="c : ${p.conflicts}"><strong th:text="${c.club.name}">Club</strong>: <span th:text="${c.reason}">reason</span></li>
+    </ul>
+    <form th:action="@{/referee/conflicts}" th:object="${conflictForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="clubId" th:text="#{common.club}">Club</label>
+          <select th:field="*{clubId}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${clubs}" th:value="${c.id}" th:text="${c.name}">Club</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('clubId')}" th:errors="*{clubId}">error</span></div>
+        <div class="form-group"><label for="reason" th:text="#{referees.reason}">Reason</label>
+          <input type="text" th:field="*{reason}" maxlength="255" required>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{refereePortal.declare}">Declare conflict</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

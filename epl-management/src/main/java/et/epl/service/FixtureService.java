@@ -48,6 +48,14 @@ public class FixtureService {
         this.auditService = auditService;
     }
 
+    /** Stage 15A: tells the ticketing that a fixture was postponed (no-op publisher in unit tests). */
+    private org.springframework.context.ApplicationEventPublisher domainEvents = event -> { };
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setDomainEvents(org.springframework.context.ApplicationEventPublisher domainEvents) {
+        this.domainEvents = domainEvents;
+    }
+
     public record Filter(String season, Integer week, Integer clubId, FixtureStatus status) {
     }
 
@@ -159,6 +167,8 @@ public class FixtureService {
         fixtureRepository.save(f);
         auditService.log(adminId, AuditAction.UPDATE, "fixtures", f.getId(), AuditJson.of("status", "SCHEDULED"),
                 AuditJson.of("status", "POSTPONED", "reason", reason.trim()), ip);
+        // Stage 15A: its ticket orders are cancelled / refunded and the seats released, in this transaction
+        domainEvents.publishEvent(new et.epl.event.FixturePostponedEvent(f.getId(), adminId, ip));
     }
 
     /** The booking of a fixture: home club, the stadium's rental fee, kick-off + 3 hours. */

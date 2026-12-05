@@ -86,6 +86,10 @@
             &middot; <span th:text="${f.stadiumName} ?: #{page.fixtures.stadiumToBeConfirmed}">stadium</span>
             &middot; <span class="badge" th:classappend="${f.status.name() == 'PLAYED'} ? 'badge-green' : (${f.status.name() == 'POSTPONED'} ? 'badge-red' : 'badge-yellow')"
                   th:text="${f.status}">SCHEDULED</span></div>
+          <div class="match-meta officials" th:if="${officials.get(f.id) != null}">
+            <span th:text="#{fixtures.officials}">Officials</span>:
+            <span th:each="o, st : ${officials.get(f.id)}"><span th:text="${@fmt.label(o.role)} + ' ' + ${o.name}">MAIN name</span><th:block th:unless="${st.last}"> &middot; </th:block></span>
+          </div>
         </div>
     </div>
   </div>

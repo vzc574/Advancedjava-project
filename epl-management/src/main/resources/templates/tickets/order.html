@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{tickets.orderTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">Tickets | EPL Manager</title>
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<th:block th:with="o=${v.order}, f=${v.order.fixture}">
+<div class="page-header">
+  <div>
+    <a class="back-link" th:href="@{/tickets}" th:text="#{tickets.backToList}">Back to tickets</a>
+    <h1 th:text="#{tickets.orderHeading(${o.orderCode})}">Order ABCD</h1>
+    <p><strong th:text="${f.homeClub.name} + ' - ' + ${f.awayClub.name}">match</strong> &middot; <span th:text="${@fmt.dateTime(f.matchDate)}">date</span><th:block th:if="${f.stadium != null}"> &middot; <span th:text="${f.stadium.name}">Stadium</span></th:block></p>
+  </div>
+  <span class="badge" id="orderStatus" th:classappend="${v.paid} ? 'badge-green' : (${v.pending} ? 'badge-yellow' : 'badge-red')"
+        th:text="${#messages.msgOrNull('enum.TicketOrderStatus.' + o.status)} ?: ${o.status}">PAID</span>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-info" th:text="#{tickets.keepCode}">Keep the order code: with your phone number it opens this page again (Find my tickets).</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="stat-label" th:text="#{tickets.category}">Category</div><div class="stat-value" th:text="${o.category.name}">VIP</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{tickets.quantity}">Tickets</div><div class="stat-value" th:text="${o.quantity}">2</div></div>
+  <div class="stat-card stat-blue"><div class="stat-label" th:text="#{tickets.total}">Total</div><div class="stat-value" th:text="${@fmt.money(o.total)}">ETB 1,000</div></div>
+  <div class="stat-card"><div class="stat-label" th:text="#{tickets.phone}">Phone</div><div class="stat-value small-value" th:text="${v.maskedPhone()}">+251 91 *** **44</div></div>
+</div>
+
+<section class="panel" id="payment" th:if="${v.pending}">
+  <div class="panel-header"><h2 th:text="#{tickets.payment}">Payment</h2></div>
+  <div class="panel-body">
+    <p th:text="#{tickets.payBefore(${@fmt.dateTime(o.expiresAt)})}">Pay before 20/12 15:15, otherwise the seats are released.</p>
+    <form th:if="${online}" th:action="@{/tickets/order/{c}/pay(c=${o.orderCode})}" method="post">
+      <button type="submit" class="btn btn-primary" id="payButton" th:text="#{tickets.payTelebirr(${@fmt.money(o.total)})}">Pay with Telebirr</button>
+    </form>
+    <div th:unless="${online}" class="alert alert-warning" id="manualPayment">
+      <p th:text="#{tickets.manualPay1(${@fmt.money(o.total)}, ${f.homeClub.name})}">Pay the amount to the club.</p>
+      <p th:text="#{tickets.manualPay2(${o.orderCode})}">Give the order code as the payment reason; the club confirms the payment and your tickets appear here.</p>
+    </div>
+  </div>
+</section>
+
+<div class="alert alert-danger" th:if="${!v.paid and !v.pending}" th:text="#{'tickets.statusText.' + ${o.status}}">This order has expired.</div>
+
+<section class="panel" id="tickets" th:if="${v.paid}">
+  <div class="panel-header"><h2 th:text="#{tickets.yourTickets}">Your tickets</h2>
+    <a class="btn btn-primary btn-sm" id="downloadPdf" th:href="@{/tickets/order/{c}/tickets.pdf(c=${o.orderCode})}" th:text="#{tickets.downloadPdf}">Download PDF tickets</a></div>
+  <div class="panel-body">
+    <p class="muted small" th:text="#{tickets.qrHint}">Show one QR code per person at the gate. Each ticket lets in one person, once.</p>
+    <div class="ticket-qr-grid">
+      <figure class="ticket-qr" th:each="t, st : ${v.tickets}">
+        <img th:src="@{/tickets/order/{c}/ticket/{id}/qr.png(c=${o.orderCode}, id=${t.id})}" src="" width="220" height="220"
+             th:alt="#{tickets.qrAlt(${st.count})}" alt="QR code">
+        <figcaption>
+          <strong th:text="#{tickets.ticketNo(${st.count}, ${st.size})}">Ticket 1 of 2</strong>
+          <span th:text="${t.category.name}">VIP</span>
+          <code class="ticket-code" th:text="${@fmt.ticketCode(t.ticketCode)}">0123 4567</code>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+</th:block>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

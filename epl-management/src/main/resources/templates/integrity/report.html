@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{integrity.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{integrity.title}">Report match-fixing or bribery</h1>
+    <p th:text="#{integrity.intro}">Confidential. You may stay anonymous.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/integrity/status}" th:text="#{integrity.checkStatus}">Check the status of a report</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<div class="alert alert-info">
+  <strong th:text="#{integrity.privacyTitle}">Your privacy</strong>
+  <ul class="small">
+    <li th:text="#{integrity.privacy1}">No login needed.</li>
+    <li th:text="#{integrity.privacy2}">Contact encrypted, only the league integrity officer sees it; never the clubs.</li>
+    <li th:text="#{integrity.privacy3}">Metadata removed from files.</li>
+  </ul>
+</div>
+
+<section class="panel">
+  <div class="panel-body">
+    <form th:action="@{/integrity/report(_csrf=${_csrf.token})}" th:object="${reportForm}" method="post" enctype="multipart/form-data" novalidate id="integrityForm">
+      <div class="form-grid">
+        <div class="form-group"><label for="category" th:text="#{integrity.category}">What happened?</label>
+          <select th:field="*{category}" required>
+            <option value="" th:text="#{common.choose}">Choose</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${@fmt.label(c)}">MATCH_FIXING</option>
+          </select>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">error</span></div>
+        <div class="form-group"><label for="fixtureId" th:text="#{integrity.fixture}">Match (optional)</label>
+          <select th:field="*{fixtureId}">
+            <option value="" th:text="#{integrity.noFixture}">No specific match</option>
+            <option th:each="f : ${fixtures}" th:value="${f.id}" th:text="${@fmt.date(f.matchDate.toLocalDate())} + ': ' + ${f.homeClub.name} + ' - ' + ${f.awayClub.name}">match</option>
+          </select></div>
+        <div class="form-group full"><label for="description" th:text="#{integrity.description}">Description</label>
+          <textarea th:field="*{description}" rows="8" minlength="20" maxlength="5000" required th:placeholder="#{integrity.descriptionHint}"></textarea>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</span></div>
+        <div class="form-group"><label for="evidence" th:text="#{integrity.evidence}">Evidence (optional)</label>
+          <input type="file" id="evidence" name="evidence" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+          <span class="form-hint" th:text="#{integrity.evidenceHint}">JPG, PNG or PDF, max 10 MB.</span></div>
+        <div class="form-group"><label for="contact" th:text="#{integrity.contact}">Contact (optional)</label>
+          <input type="text" th:field="*{contact}" maxlength="200" autocomplete="off">
+          <span class="form-hint" th:text="#{integrity.contactHint}">Phone or e-mail, only if you want to be contacted. Encrypted.</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('contact')}" th:errors="*{contact}">error</span></div>
+        <div class="form-group full" th:if="${loggedIn}"><label><input type="checkbox" th:field="*{identify}">
+          <span th:text="#{integrity.identify}">Add my name and account (encrypted).</span></label>
+          <span class="form-hint" th:text="#{integrity.identifyHint}">Otherwise the report is anonymous, also when logged in.</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" id="sendReport" th:text="#{integrity.send}">Send report</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

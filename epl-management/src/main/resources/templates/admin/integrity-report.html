@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{integrityAdmin.title} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{integrityAdmin.report(${r.id})}">Integrity report #1</h1>
+    <p><span th:text="${@fmt.label(r.category)}">MATCH_FIXING</span> &middot; <span th:text="${@fmt.dateTime(r.createdAt)}">date</span> &middot;
+      <span class="badge" th:classappend="${@fmt.badge(r.status)}" th:text="${@fmt.label(r.status)}">RECEIVED</span></p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/admin/integrity}" th:text="#{integrityAdmin.back}">Back</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<p class="alert alert-warning" th:text="#{integrityAdmin.confidential}">Confidential: never share the reporter's details with a club.</p>
+
+<section class="panel">
+  <div class="panel-header"><h2 th:text="#{integrityAdmin.details}">Details</h2></div>
+  <div class="panel-body">
+    <dl class="info-list">
+      <dt th:text="#{assignments.match}">Match</dt>
+      <dd th:text="${r.fixture == null} ? '-' : ${r.fixture.homeClub.name} + ' - ' + ${r.fixture.awayClub.name} + ' (' + ${@fmt.dateTime(r.fixture.matchDate)} + ')'">match</dd>
+      <dt th:text="#{integrityAdmin.reporter}">Reporter</dt>
+      <dd id="reporterContact" th:text="${r.reporterContact} ?: #{integrityAdmin.anonymous}">anonymous</dd>
+      <dt th:text="#{integrityAdmin.evidence}">Evidence</dt>
+      <dd><a th:if="${r.evidencePath != null}" th:href="@{/admin/integrity/{id}/evidence(id=${r.id})}" th:text="#{integrityAdmin.download}">Download</a>
+        <span th:if="${r.evidencePath == null}">-</span></dd>
+      <dt th:text="#{integrityAdmin.outcome}">Outcome note</dt>
+      <dd th:text="${r.outcomeNote} ?: '-'">note</dd>
+    </dl>
+    <h3 th:text="#{integrity.description}">Description</h3>
+    <p class="pre-wrap" th:text="${r.description}">text</p>
+  </div>
+</section>
+
+<section class="panel" th:if="${r.status.name() != 'CLOSED'}">
+  <div class="panel-header"><h2 th:text="#{integrityAdmin.changeStatus}">Change status</h2></div>
+  <div class="panel-body">
+    <form th:action="@{/admin/integrity/{id}/status(id=${r.id})}" th:object="${updateForm}" method="post" novalidate>
+      <div class="form-grid">
+        <div class="form-group"><label for="status" th:text="#{common.status}">Status</label>
+          <select th:field="*{status}" required>
+            <option th:each="s : ${statuses}" th:if="${s.name() != 'RECEIVED'}" th:value="${s}" th:text="${@fmt.label(s)}">INVESTIGATING</option>
+          </select></div>
+        <div class="form-group full"><label for="note" th:text="#{integrityAdmin.note}">Note</label>
+          <textarea th:field="*{note}" rows="3" maxlength="1000"></textarea>
+          <span class="form-hint" th:text="#{integrityAdmin.noteHint}">Required to close.</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('note')}" th:errors="*{note}">error</span></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button></div>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

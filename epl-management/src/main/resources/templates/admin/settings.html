@@ -93,6 +93,14 @@
           <input type="number" th:field="*{statsMinAppearances}" min="1" max="38" required>
           <span class="form-hint" th:text="#{settings.statsMinAppearancesHint}">hint</span>
           <span class="form-hint text-red" th:if="${#fields.hasErrors('statsMinAppearances')}" th:errors="*{statsMinAppearances}">error</span></div>
+        <div class="form-group"><label for="ticketMaxPerOrder" th:text="#{settings.ticketMaxPerOrder}">Tickets per order</label>
+          <input type="number" th:field="*{ticketMaxPerOrder}" min="1" max="20" required>
+          <span class="form-hint" th:text="#{settings.ticketMaxPerOrderHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('ticketMaxPerOrder')}" th:errors="*{ticketMaxPerOrder}">error</span></div>
+        <div class="form-group"><label for="ticketMaxPerPhone" th:text="#{settings.ticketMaxPerPhone}">Tickets per phone</label>
+          <input type="number" th:field="*{ticketMaxPerPhone}" min="1" max="50" required>
+          <span class="form-hint" th:text="#{settings.ticketMaxPerPhoneHint}">hint</span>
+          <span class="form-hint text-red" th:if="${#fields.hasErrors('ticketMaxPerPhone')}" th:errors="*{ticketMaxPerPhone}">error</span></div>
       </div>
     </div>
   </section>

@@ -36,8 +36,8 @@ import java.util.Set;
 @Service
 public class UserManagementService {
 
-    public static final Set<Role> DIRECTOR_MAY_CREATE = EnumSet.of(Role.PLAYER, Role.MANAGER);
-    private static final Set<Role> CLUB_ROLES = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.DIRECTOR);
+    public static final Set<Role> DIRECTOR_MAY_CREATE = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.GATE);
+    private static final Set<Role> CLUB_ROLES = EnumSet.of(Role.PLAYER, Role.MANAGER, Role.DIRECTOR, Role.GATE);
 
     private final UserRepository userRepository;
     private final PlayerRepository playerRepository;
@@ -95,6 +95,10 @@ public class UserManagementService {
     @Transactional
     public TemporaryPassword create(UserPrincipal actor, UserCreateForm form, String ip) {
         Role role = form.getRole();
+        if (role == Role.REFEREE) {
+            // Stage 16A: a referee account always comes with its referee record (licence, grade, home city)
+            throw new BusinessRuleException(Msg.t("error.userManagement.refereeOnRefereesPage"));
+        }
         Integer clubId;
         if (actor.getRole() == Role.DIRECTOR) {
             if (!DIRECTOR_MAY_CREATE.contains(role)) {

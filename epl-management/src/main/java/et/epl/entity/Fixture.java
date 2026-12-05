@@ -74,4 +74,8 @@ public class Fixture {
     /** Reason of the last reschedule or postponement. */
     @Column(name = "schedule_note", length = 255)
     private String scheduleNote;
+
+    /** Stage 15A: the home club's director opened the ticket sale of this fixture (director/ticketing). */
+    @Column(name = "ticket_sales_open", nullable = false)
+    private Boolean ticketSalesOpen = Boolean.FALSE;
 }

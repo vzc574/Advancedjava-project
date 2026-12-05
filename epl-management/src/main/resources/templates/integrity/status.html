@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="#{integrity.statusTitle} + ' | ' + (${site?.appName} ?: 'EPL Manager')">EPL Manager</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="icon" th:if="${site?.faviconUrl != null}" th:href="@{${site.faviconUrl}}">
+  <script src="/js/theme.js" th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+
+<!-- HEADER START -->
+<header th:replace="~{fragments/header :: header}"></header>
+<!-- HEADER END -->
+
+<div class="layout">
+
+<!-- SIDEBAR START -->
+<th:block th:replace="~{fragments/sidebar :: sidebar}"></th:block>
+<!-- SIDEBAR END -->
+
+  <div class="main">
+    <main class="content">
+<!-- PAGE CONTENT START -->
+<div class="page-header">
+  <div>
+    <h1 th:text="#{integrity.statusTitle}">Status of a report</h1>
+    <p th:text="#{integrity.statusIntro}">Only the status is shown.</p>
+  </div>
+  <a class="btn btn-outline" th:href="@{/integrity/report}" th:text="#{integrity.newReport}">New report</a>
+</div>
+
+<th:block th:replace="~{fragments/messages :: flash}"></th:block>
+
+<p class="alert alert-info" th:if="${reportStatus != null}" id="statusResult">
+  <span th:text="#{integrity.statusIs}">Status:</span>
+  <span class="badge" th:classappend="${@fmt.badge(reportStatus)}" th:text="${@fmt.label(reportStatus)}">RECEIVED</span>
+  <span class="small" th:text="${#messages.msgOrNull('integrity.statusText.' + reportStatus)} ?: ''">text</span>
+</p>
+<p class="alert alert-danger" th:if="${notFound}" id="statusNotFound" th:text="#{integrity.notFound}">No report with this code.</p>
+
+<section class="panel">
+  <div class="panel-body">
+    <form th:action="@{/integrity/status}" th:object="${statusForm}" method="post" novalidate class="toolbar">
+      <div class="form-group"><label for="code" th:text="#{integrity.code}">Tracking code</label>
+        <input type="text" th:field="*{code}" maxlength="30" required autocomplete="off" placeholder="IR-XXXX-XXXX-XXXX">
+        <span class="form-hint text-red" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">error</span></div>
+      <button type="submit" class="btn btn-primary" th:text="#{integrity.check}">Check</button>
+    </form>
+  </div>
+</section>
+<!-- PAGE CONTENT END -->
+    </main>
+
+<!-- FOOTER START -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<!-- FOOTER END -->
+  </div>
+</div>
+
+<span th:replace="~{fragments/footer :: appContext}"></span>
+<script src="/js/main.js" th:src="@{/js/main.js}"></script>
+</body>
+</html>

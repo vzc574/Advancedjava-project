@@ -31,6 +31,46 @@ public interface AlertData {
 
     List<OversightQueries.Reconciliation> reconciliation();
 
+    /** Stage 15A: ticket totals per fixture (no buyer data). Empty by default (tests of the older rules). */
+    default List<et.epl.repository.TicketQueries.FixtureTickets> ticketFixtures() {
+        return List.of();
+    }
+
+    /** Stage 15A: manual ticket payment confirmations of the last days. */
+    default List<et.epl.repository.TicketQueries.Confirmation> ticketConfirmations() {
+        return List.of();
+    }
+
+    /** Stage 16A: how often each MAIN referee had each club per season. */
+    default List<et.epl.repository.RefereeQueries.MainWithClub> refereeMainWithClub() {
+        return List.of();
+    }
+
+    /** Stage 16A: officials changed less than 24 hours before kick-off (recent matches). */
+    default List<et.epl.repository.RefereeQueries.LateChange> refereeLateChanges() {
+        return List.of();
+    }
+
+    /** Stage 16A: integrity reports still RECEIVED (id, category, date only). */
+    default List<et.epl.repository.RefereeQueries.WaitingIntegrity> integrityWaiting() {
+        return List.of();
+    }
+
+    /** Stage 16A: referee reports and match sheets of PLAYED matches. */
+    default List<et.epl.repository.RefereeQueries.ReportVsSheet> refereeReports() {
+        return List.of();
+    }
+
+    /** Stage 16A: unpaid fees of officials of PLAYED matches. */
+    default List<et.epl.repository.RefereeQueries.UnpaidFee> refereeUnpaidFees() {
+        return List.of();
+    }
+
+    /** Stage 16A: declined officials not replaced yet. */
+    default List<et.epl.repository.RefereeQueries.OpenDecline> refereeOpenDeclines() {
+        return List.of();
+    }
+
     record BudgetLine(int clubId, String clubName, String season, String category, BigDecimal planned, BigDecimal actual) {
     }
 }

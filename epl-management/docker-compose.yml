@@ -51,6 +51,8 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
       ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-League Administrator}
+      TICKET_QR_SECRET: ${TICKET_QR_SECRET:?set TICKET_QR_SECRET in .env (at least 32 characters)}
+      INTEGRITY_ENCRYPTION_KEY: ${INTEGRITY_ENCRYPTION_KEY:?set INTEGRITY_ENCRYPTION_KEY in .env (openssl rand -base64 32)}
       TZ: Africa/Addis_Ababa
     volumes:
       - uploads:/var/lib/epl/uploads
